@@ -1,0 +1,159 @@
+# ============================================================
+# Tourist Safety Platform
+# Shared repository ignore rules
+# ============================================================
+
+# ------------------------------------------------------------
+# Secrets and environment files
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Firebase / service-account credentials
+**/google-services.json
+**/GoogleService-Info.plist
+**/*service-account*.json
+**/*serviceAccount*.json
+
+# ------------------------------------------------------------
+# Node.js / JavaScript / TypeScript
+# ------------------------------------------------------------
+node_modules/
+**/node_modules/
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+
+# Build output
+dist/
+**/dist/
+build/
+.next/
+**/.next/
+out/
+**/out/
+.turbo/
+**/.turbo/
+
+# TypeScript incremental files
+*.tsbuildinfo
+
+# ------------------------------------------------------------
+# Test / coverage / browser automation output
+# ------------------------------------------------------------
+coverage/
+**/coverage/
+.nyc_output/
+
+playwright-report/
+test-results/
+blob-report/
+
+# ------------------------------------------------------------
+# Android / Gradle
+# ------------------------------------------------------------
+.gradle/
+**/.gradle/
+
+local.properties
+
+**/build/
+
+.idea/
+*.iml
+
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio generated navigation files
+.navigation/
+
+# ------------------------------------------------------------
+# Blockchain / Hardhat
+# ------------------------------------------------------------
+blockchain/artifacts/
+blockchain/cache/
+blockchain/typechain/
+blockchain/typechain-types/
+blockchain/coverage/
+
+# ------------------------------------------------------------
+# Python — if supporting scripts are introduced later
+# ------------------------------------------------------------
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+env/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ------------------------------------------------------------
+# Logs / temporary runtime files
+# ------------------------------------------------------------
+logs/
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+tmp/
+temp/
+.cache/
+
+# ------------------------------------------------------------
+# Local databases / generated local state
+# ------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+
+# ------------------------------------------------------------
+# IDE / editor files
+# ------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# Operating system files
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------
+# Miscellaneous generated files
+# ------------------------------------------------------------
+*.bak
+*.tmp
+*.temp
+
+# Never ignore package-manager lockfiles.
+# package-lock.json, pnpm-lock.yaml, yarn.lock, and Gradle
+# dependency-lock files should be committed when generated.
