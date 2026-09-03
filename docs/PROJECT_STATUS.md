@@ -484,7 +484,7 @@ Master Plan stages:
 
 - Stage 0 — Repository and Documentation: COMPLETE
 - Stage 1 — Engineering Foundation: COMPLETE
-- Stage 2 — PostgreSQL/PostGIS Foundation: IN PROGRESS — LOCAL GATE PASSED; COMMIT/PUSH/REMOTE CI PENDING
+- Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
 - Stage 3 — Authentication and Account Lifecycle: NOT STARTED
 - Stage 4 — Web Application Shell: NOT STARTED
 - Stage 5 — Coverage and Geospatial Engine: NOT STARTED
@@ -595,7 +595,7 @@ Stage 2 local progress:
 - local development tables are currently clean with 0 `coverage_regions` and 0 `risk_zones`;
 - disposable `tourist_safety_test` database is absent after E2E cleanup.
 
-Stage 2 has passed its complete local verification gate. It remains IN PROGRESS until the implementation is committed, pushed, and the updated GitHub Actions workflow passes remotely.
+Stage 2 is COMPLETE. The PostgreSQL/PostGIS foundation passed the full local gate, was committed and pushed, and the exact implementation commit passed the remote GitHub Actions CI gate.
 
 ---
 
@@ -628,7 +628,7 @@ Non-blocking observations:
 - Jest emits Node's VM Modules experimental warning because the CJS Jest setup loads NestJS 12 ESM packages through `NODE_OPTIONS=--experimental-vm-modules`;
 - the intentional E2E `/__test/error` case writes its synthetic internal exception and stack trace to server-side test logs, while the HTTP response remains correctly sanitized; production/test logging policy can be revisited during security hardening;
 - npm installation previously reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at 0 vulnerabilities;
-- Stage 2 remote GitHub Actions verification is still pending because the current Stage 2 implementation has not yet been committed or pushed.
+- Stage 2 implementation commit `8e67228` passed GitHub Actions CI run `33796819994` successfully.
 
 Security/current-state checks:
 
@@ -652,11 +652,11 @@ Remote tracking branch:
 
 Latest committed repository state:
 
-`d01f30a docs: record private repository decision`
+`8e67228 feat: establish PostgreSQL PostGIS foundation`
 
 Current Stage 2 state:
 
-- implementation exists locally and remains uncommitted;
+- implementation commit `8e67228` is committed and pushed to `origin/main`;
 - clean migration from an empty PostgreSQL database is verified;
 - PostGIS migration and MultiPolygon/SRID 4326 schema are verified;
 - entity/migration drift check passes;
@@ -668,7 +668,8 @@ Current Stage 2 state:
 - 6 API E2E tests pass;
 - dependency audit reports 0 vulnerabilities;
 - disposable test database cleanup is verified;
-- development database is clean.
+- development database is clean;
+- GitHub Actions CI run `33796819994` for implementation commit `8e67228` completed successfully.
 
 Repository visibility decision:
 
@@ -677,7 +678,7 @@ Repository visibility decision:
 
 Exact next action:
 
-**Review and stage the complete Stage 2 change set, inspect the staged diff for unintended files or secrets, commit the Stage 2 implementation, push `main`, and verify the updated GitHub Actions CI run.**
+**Begin Stage 3 — Authentication and Account Lifecycle.**
 
 Stage 2 completion gate:
 
@@ -685,13 +686,16 @@ Stage 2 completion gate:
 
 Current gate position:
 
-`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION: PASSED`
+`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
 
-Next gate:
+Stage 2 remote verification:
 
-`COMMIT → PUSH → REMOTE CI`
+- implementation commit: `8e67228907c8089b5dceed8c1ff3a6eab417f852`;
+- GitHub Actions workflow: `CI`;
+- run ID: `33796819994`;
+- result: `completed / success`.
 
-Do not begin Stage 3 authentication work until Stage 2 is committed, pushed, and the remote CI result is verified.
+Stage 3 may now proceed.
 
 Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 2 progress.
 
