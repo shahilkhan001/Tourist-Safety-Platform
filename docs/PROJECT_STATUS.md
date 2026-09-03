@@ -455,16 +455,17 @@ Current state:
 - `.gitignore` contains the initial shared repository ignore rules;
 - all four initial Stage 0 files have passed structural verification.
 
-No application code has been generated yet.
+Application foundation scaffolding now exists under `apps/web` and `apps/api`; Stage 1 engineering work is in progress and remains uncommitted while the foundation gate is completed.
 
 ---
+
 
 ## 20. Implementation Roadmap Status
 
 Master Plan stages:
 
 - Stage 0 — Repository and Documentation: COMPLETE
-- Stage 1 — Engineering Foundation: READY TO START
+- Stage 1 — Engineering Foundation: IN PROGRESS
 - Stage 2 — PostgreSQL/PostGIS Foundation: NOT STARTED
 - Stage 3 — Authentication and Account Lifecycle: NOT STARTED
 - Stage 4 — Web Application Shell: NOT STARTED
@@ -489,64 +490,120 @@ Master Plan stages:
 - Stage 23 — Production-Demo Deployment: NOT STARTED
 - Stage 24 — Final Documentation and Portfolio Handover: NOT STARTED
 
-Stage 0 repository creation, documentation, structural validation, pre-commit review, secret scan, first commit, GitHub push, and local/remote verification are complete.
+Stage 0 remains complete.
 
-Stage 0 has no remaining work.
+Stage 1 completed progress:
+
+- standardized Node `24.20.0` and npm `11.19.0`;
+- added `.nvmrc`, npm engine constraints, and root workspace configuration;
+- configured workspaces for `apps/web`, `apps/api`, and future `packages/*`;
+- created one root `package-lock.json`;
+- scaffolded Next.js `16.3.4` Web application with TypeScript, Tailwind CSS, App Router, ESLint, and `src/`;
+- scaffolded NestJS 12 API with TypeScript, Jest, Oxlint, and Prettier;
+- normalized workspace names to `@tourist-safety/web` and `@tourist-safety/api`;
+- retained Next-maintained `apps/web/AGENTS.md`;
+- removed generated framework README files, `CLAUDE.md`, and unused Nest deployment tooling;
+- upgraded `ts-jest` to `29.4.12` for Jest 30 / TypeScript 6 compatibility;
+- added the API TypeScript `rootDir` configuration required by TypeScript 6;
+- added `cross-env` and portable Jest VM-module configuration for NestJS 12 ESM dependencies;
+- explicitly reviewed and approved only the required install scripts for `@parcel/watcher@2.6.0` and `unrs-resolver@1.12.2`;
+- verified `npm audit` reports `0 vulnerabilities`;
+- verified no common credential patterns or `.env` files are present;
+- verified dependency/build directories are ignored and no nested Git repositories or lockfiles were created;
+- Web and API production builds pass;
+- Web ESLint and API Oxlint pass;
+- API unit test passes;
+- API E2E test passes;
+- production runtime verification passes: API HTTP 200 with `Hello World!`, Web HTTP 200;
+- temporary runtime processes and review files were cleaned after verification.
+
+- added `@nestjs/config@12.0.0` and Zod `4.5.4` for validated API configuration;
+- established tracked `apps/api/.env.example` with only current runtime variables (`NODE_ENV` and `PORT`);
+- added centralized Zod validation with safe defaults and TCP port-range validation;
+- added unit coverage for defaults, coercion, invalid environment names, and invalid ports;
+- verified invalid runtime configuration fails fast with exit code `1` and does not open a listener;
+
+- added a dedicated `HealthModule` with `GET /health` operational health endpoint;
+- health responses expose service status, service name, UTC timestamp, and process uptime without sensitive runtime details;
+- added health-service unit coverage and `/health` E2E coverage;
+- verified the production-built API serves `/health` with the expected JSON and HTTP `200`;
+
+- added server-generated UUID request IDs exposed through `X-Request-Id`;
+- added structured HTTP completion logging with request ID, method, path, status code, and duration while excluding request bodies and query data;
+- added a global API exception filter with consistent JSON error responses tied to the same request ID;
+- verified expected 4xx messages remain useful while unexpected 5xx responses hide internal exception messages and stack traces from clients;
+- verified build, lint, unit tests, and E2E tests with request IDs, structured 404 handling, and internal-error redaction;
+
+- added `.github/workflows/ci.yml` for pushes and pull requests targeting `main`, plus manual workflow dispatch;
+- CI uses the project `.nvmrc`, npm dependency caching, `npm ci`, dependency audit, build, lint, unit tests, and API E2E tests;
+- added the root `test:e2e` script so local and CI verification use the same command;
+- reproduced CI locally from a clean `npm ci` install with Node `24.20.0` and npm `11.19.0`;
+- verified the clean CI-style install has no unreviewed lifecycle scripts and `0 vulnerabilities`;
+- verified build, lint, all unit tests, and all API E2E tests pass after the clean install;
+
+Stage 1 is not complete. Remaining work is the final local repository/security verification, commit/push, and verification of the GitHub Actions CI run.
 
 ---
 
 ## 21. Working Method
 
-Development instructions should remain controlled.
+Preferred workflow:
 
-Preferred terminal workflow:
-
-- use Git Bash;
+- use Git Bash for normal project work;
 - inspect before assuming;
-- provide one to three related commands at a time;
-- use `&&` for logically related commands where appropriate;
-- stop on failure;
-- review complete terminal output before continuing;
-- never request or paste secret values into chat;
-- never stage secrets;
-- do not install unnecessary tools early.
+- use small related command batches and `&&` where appropriate;
+- stop on failure and review complete output;
+- create/modify project files through terminal commands where practical;
+- never request, paste, stage, or commit secrets;
+- avoid unnecessary dependencies and infrastructure.
 
-Large project files should preferably be generated through Git Bash commands rather than manual editor copy/paste.
+Environment notes:
+
+- NVM for Windows activation may require Administrator PowerShell;
+- Git Bash currently aliases `node` to `winpty node.exe`;
+- redirected/background Node processes should use the real Node executable instead of the `winpty` alias.
 
 ---
 
 ## 22. Current Known Issues
 
-No application implementation issues exist yet because application development has not started.
+No blocking build, lint, unit-test, E2E-test, dependency-audit, or runtime issue is currently present.
 
-Current documentation issue resolved:
+Non-blocking observations:
 
-- the first Master Plan paste caused Markdown formatting loss after Section 104;
-- Sections 104–140 were repaired;
-- automated validation confirmed 140 numbered Master Plan sections.
+- Jest emits Node's VM Modules experimental warning because the CJS Jest setup loads NestJS 12 ESM packages through `NODE_OPTIONS=--experimental-vm-modules`;
+- npm installation reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at `0 vulnerabilities`;
+- `apps/web/node_modules` is intentional npm workspace placement because the Web uses TypeScript 5 while the API currently uses TypeScript 6;
+- Stage 1 CI is configured and locally validated; the first remote GitHub Actions run remains pending until push.
+
+No project secrets or `.env` files have been introduced.
 
 ---
 
 ## 23. Exact Next Step
 
-Stage 0 is complete.
+Current branch:
 
-Verified foundation state:
+`main`
 
-- local branch: `main`;
-- remote tracking branch: `origin/main`;
-- foundation commit: `b1535915d90732cfadbee65c3387a28e8faedb78`;
-- local and remote commit hashes matched after push;
-- working tree was clean after verification.
+Remote tracking branch:
 
-Current stage:
+`origin/main`
 
-**Stage 1 — Engineering Foundation**
+Latest committed state:
+
+`e336d0b docs: mark repository foundation complete`
+
+Current Stage 1 work remains intentionally uncommitted until the engineering foundation gate is complete.
 
 Exact next action:
 
-**Inspect the local development-tool versions and then design/bootstrap the monorepo foundation without adding application features prematurely.**
+**Run the final Stage 1 repository and security verification, then stage, commit, push, and verify the first GitHub Actions CI run.**
 
-Stage 1 will establish the Web/API engineering baseline, TypeScript configuration, package/workspace structure, linting, formatting, testing foundation, environment conventions, CI direction, structured errors/logging, and health endpoint.
+After remaining Stage 1 work:
 
-Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires reconsideration.
+`BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH`
+
+Do not begin Stage 2 PostgreSQL/PostGIS work until Stage 1 passes its completion gate.
+
+Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.

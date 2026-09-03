@@ -1,0 +1,6 @@
+# Normalize repository text files to LF across platforms.
+* text=auto eol=lf
+
+# Native Windows command scripts conventionally use CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
