@@ -600,14 +600,20 @@ Latest Stage 1 implementation commit:
 
 Stage 1 engineering foundation is complete, committed, pushed, and remotely CI-verified.
 
+Repository visibility decision:
+
+- `shahilkhan001/Tourist-Safety-Platform` is intentionally kept **PRIVATE** during development;
+- it was briefly changed to public after Stage 1 and then returned to private after reconsidering research-publication and potential IP/patent options;
+- future public release of source code or detailed implementation material should be a deliberate decision rather than a Stage completion requirement;
+
 Exact next action:
 
-**Change the GitHub repository from private to public, verify public visibility, then begin Stage 2 — PostgreSQL/PostGIS Foundation.**
+**Begin Stage 2 — PostgreSQL/PostGIS Foundation while keeping the development repository private.**
 
 Stage 1 completion gate:
 
 `BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
 
-Do not begin Stage 2 PostgreSQL/PostGIS work until public repository visibility is verified.
+Stage 2 may proceed with the repository private. Keep source private during development while research-publication and potential IP options remain under consideration.
 
 Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.
