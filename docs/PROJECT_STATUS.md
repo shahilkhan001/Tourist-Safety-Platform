@@ -440,25 +440,43 @@ Synthetic load/resilience testing may still test higher concurrency.
 
 ## 19. Repository Files Currently Created
 
-Current initial files:
+Repository foundation remains in place:
 
 - `.gitignore`
 - `README.md`
 - `docs/PROJECT_MASTER_PLAN.md`
 - `docs/PROJECT_STATUS.md`
 
+Stage 1 application foundation exists under:
+
+- `apps/web`
+- `apps/api`
+- `.github/workflows/ci.yml`
+
+Stage 2 database foundation now additionally includes:
+
+- `infra/docker-compose.yml`
+- `infra/.env.example`
+- `apps/api/.env.example`
+- `apps/api/src/database/database-url.ts`
+- `apps/api/src/database/database.config.ts`
+- `apps/api/src/database/data-source.ts`
+- `apps/api/src/database/migrations/1788457740000-InitialGeospatialFoundation.ts`
+- `apps/api/src/geography/entities/coverage-region.entity.ts`
+- `apps/api/src/geography/entities/risk-zone.entity.ts`
+- `apps/api/scripts/run-e2e.mjs`
+- `apps/api/scripts/seed-dev.mjs`
+
 Current state:
 
-- `PROJECT_MASTER_PLAN.md` is populated and structurally validated;
-- `PROJECT_STATUS.md` is populated;
-- `README.md` contains the initial professional project overview;
-- `.gitignore` contains the initial shared repository ignore rules;
-- all four initial Stage 0 files have passed structural verification.
-
-Application foundation scaffolding now exists under `apps/web` and `apps/api`; Stage 1 engineering work is in progress and remains uncommitted while the foundation gate is completed.
+- Stage 0 repository/documentation foundation is committed and complete;
+- Stage 1 engineering foundation is committed, pushed, and remotely CI-verified;
+- Stage 2 implementation is present locally and has passed the full local Stage 2 gate;
+- real local environment files `apps/api/.env` and `infra/.env` remain ignored and untracked;
+- Stage 2 changes are not yet committed or pushed;
+- `PROJECT_MASTER_PLAN.md` has not been changed for routine Stage 2 implementation progress.
 
 ---
-
 
 ## 20. Implementation Roadmap Status
 
@@ -466,7 +484,7 @@ Master Plan stages:
 
 - Stage 0 — Repository and Documentation: COMPLETE
 - Stage 1 — Engineering Foundation: COMPLETE
-- Stage 2 — PostgreSQL/PostGIS Foundation: NOT STARTED
+- Stage 2 — PostgreSQL/PostGIS Foundation: IN PROGRESS — LOCAL GATE PASSED; COMMIT/PUSH/REMOTE CI PENDING
 - Stage 3 — Authentication and Account Lifecycle: NOT STARTED
 - Stage 4 — Web Application Shell: NOT STARTED
 - Stage 5 — Coverage and Geospatial Engine: NOT STARTED
@@ -547,6 +565,38 @@ Stage 1 completed progress:
 
 Stage 1 is COMPLETE. The engineering foundation passed local verification, was pushed to GitHub, and passed the remote GitHub Actions CI gate.
 
+Stage 2 local progress:
+
+- confirmed PostgreSQL + PostGIS as the database technology and Supabase as the managed development/demo provider direction;
+- established local PostgreSQL/PostGIS through Docker using `postgis/postgis:17-3.5`;
+- bound the local development PostgreSQL port to `127.0.0.1` rather than all host interfaces;
+- verified PostgreSQL 17 and PostGIS 3.5.2 locally;
+- configured TypeORM with `synchronize: false` and disabled automatic extension installation;
+- made migrations authoritative for PostGIS installation and application schema changes;
+- removed the unnecessary TypeORM-created `uuid-ossp` extension while retaining working `gen_random_uuid()`;
+- established the initial `CoverageRegion` and `RiskZone` entities only, deferring later-stage domain models until their owning stages;
+- standardized geographic storage on `geometry(MultiPolygon, 4326)`, accepting Polygon input through PostGIS coercion while rejecting incompatible non-areal geometry;
+- added GiST indexes for both spatial geometry columns and a normal index for `risk_zones.coverage_region_id`;
+- added foreign-key, non-negative warning-distance, and validity-period constraints;
+- verified clean migration from a freshly recreated empty database;
+- verified PostGIS installs through the migration under the `extensions` schema on a fresh database;
+- verified TypeORM entity/migration synchronization with no schema drift;
+- verified spatial behavior including inside/outside checks, SRID 4326, canonical MultiPolygon storage, and rejection of incompatible Point geometry;
+- added shared runtime database configuration and required `DATABASE_URL` validation;
+- integrated TypeORM into NestJS runtime without enabling schema synchronization;
+- retained lightweight `GET /health` liveness and added database-aware `GET /health/ready`;
+- established a disposable `tourist_safety_test` PostgreSQL/PostGIS E2E database that is migrated before tests and dropped afterward;
+- verified the E2E runner does not modify the normal `tourist_safety` development database;
+- added a GitHub Actions PostGIS service and dedicated CI `TEST_DATABASE_URL`;
+- added a synthetic-only, repeatable, idempotent, reversible local development seed;
+- verified seed data is explicitly synthetic and is removed cleanly after testing;
+- full local Stage 2 gate passes: root build, root lint, 10 unit tests, 6 API E2E tests, dependency audit, migration status, schema-drift check, database-state verification, environment-ignore verification, secret-pattern scan, and diff check;
+- `npm audit --audit-level=high` reports 0 vulnerabilities;
+- local development tables are currently clean with 0 `coverage_regions` and 0 `risk_zones`;
+- disposable `tourist_safety_test` database is absent after E2E cleanup.
+
+Stage 2 has passed its complete local verification gate. It remains IN PROGRESS until the implementation is committed, pushed, and the updated GitHub Actions workflow passes remotely.
+
 ---
 
 ## 21. Working Method
@@ -571,16 +621,22 @@ Environment notes:
 
 ## 22. Current Known Issues
 
-No blocking build, lint, unit-test, E2E-test, dependency-audit, or runtime issue is currently present.
+No blocking build, lint, unit-test, E2E-test, migration, spatial-schema, dependency-audit, or local runtime issue is currently present.
 
 Non-blocking observations:
 
 - Jest emits Node's VM Modules experimental warning because the CJS Jest setup loads NestJS 12 ESM packages through `NODE_OPTIONS=--experimental-vm-modules`;
-- npm installation reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at `0 vulnerabilities`;
-- `apps/web/node_modules` is intentional npm workspace placement because the Web uses TypeScript 5 while the API currently uses TypeScript 6;
-- Stage 1 CI is configured and verified successfully on GitHub Actions for engineering-foundation commit `1069664`.
+- the intentional E2E `/__test/error` case writes its synthetic internal exception and stack trace to server-side test logs, while the HTTP response remains correctly sanitized; production/test logging policy can be revisited during security hardening;
+- npm installation previously reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at 0 vulnerabilities;
+- Stage 2 remote GitHub Actions verification is still pending because the current Stage 2 implementation has not yet been committed or pushed.
 
-No project secrets or `.env` files have been introduced.
+Security/current-state checks:
+
+- `apps/api/.env` is ignored;
+- `infra/.env` is ignored;
+- no scanned credential/private-key patterns were found in pending tracked or untracked project files;
+- no known project secret has been introduced into tracked source;
+- the repository remains intentionally private during development.
 
 ---
 
@@ -594,26 +650,49 @@ Remote tracking branch:
 
 `origin/main`
 
-Latest Stage 1 implementation commit:
+Latest committed repository state:
 
-`1069664 feat: establish engineering foundation`
+`d01f30a docs: record private repository decision`
 
-Stage 1 engineering foundation is complete, committed, pushed, and remotely CI-verified.
+Current Stage 2 state:
+
+- implementation exists locally and remains uncommitted;
+- clean migration from an empty PostgreSQL database is verified;
+- PostGIS migration and MultiPolygon/SRID 4326 schema are verified;
+- entity/migration drift check passes;
+- NestJS runtime database integration passes;
+- `/health/ready` passes against the real disposable test database;
+- synthetic local seed strategy is verified and reversible;
+- local Stage 2 build/lint/test/security/manual-verification gate passes;
+- 10 unit tests pass;
+- 6 API E2E tests pass;
+- dependency audit reports 0 vulnerabilities;
+- disposable test database cleanup is verified;
+- development database is clean.
 
 Repository visibility decision:
 
-- `shahilkhan001/Tourist-Safety-Platform` is intentionally kept **PRIVATE** during development;
-- it was briefly changed to public after Stage 1 and then returned to private after reconsidering research-publication and potential IP/patent options;
-- future public release of source code or detailed implementation material should be a deliberate decision rather than a Stage completion requirement;
+- `shahilkhan001/Tourist-Safety-Platform` remains intentionally **PRIVATE** during development;
+- future public release remains a deliberate publication/IP decision and is not a Stage 2 completion requirement.
 
 Exact next action:
 
-**Begin Stage 2 — PostgreSQL/PostGIS Foundation while keeping the development repository private.**
+**Review and stage the complete Stage 2 change set, inspect the staged diff for unintended files or secrets, commit the Stage 2 implementation, push `main`, and verify the updated GitHub Actions CI run.**
 
-Stage 1 completion gate:
+Stage 2 completion gate:
 
-`BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
+`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI`
 
-Stage 2 may proceed with the repository private. Keep source private during development while research-publication and potential IP options remain under consideration.
+Current gate position:
+
+`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION: PASSED`
+
+Next gate:
+
+`COMMIT → PUSH → REMOTE CI`
+
+Do not begin Stage 3 authentication work until Stage 2 is committed, pushed, and the remote CI result is verified.
+
+Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 2 progress.
 
 Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.

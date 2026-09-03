@@ -63,6 +63,22 @@ describe('Application (e2e)', () => {
     expectRequestId(response);
   });
 
+  it('/health/ready (GET)', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(200);
+
+    expect(response.body).toEqual({
+      status: 'ok',
+      service: 'tourist-safety-api',
+      database: 'up',
+      timestamp: expect.any(String),
+    });
+
+    expect(Number.isNaN(Date.parse(response.body.timestamp))).toBe(false);
+    expectRequestId(response);
+  });
+
   it('generates a new request ID for each request', async () => {
     const firstResponse = await request(app.getHttpServer()).get('/').expect(200);
     const secondResponse = await request(app.getHttpServer())

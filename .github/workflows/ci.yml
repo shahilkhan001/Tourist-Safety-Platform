@@ -22,6 +22,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: tourist_safety_app
+          POSTGRES_PASSWORD: tourist-safety-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tourist_safety_app -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://tourist_safety_app:tourist-safety-ci-password@127.0.0.1:5432/tourist_safety_test
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
