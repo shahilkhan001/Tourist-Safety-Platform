@@ -465,7 +465,7 @@ Application foundation scaffolding now exists under `apps/web` and `apps/api`; S
 Master Plan stages:
 
 - Stage 0 — Repository and Documentation: COMPLETE
-- Stage 1 — Engineering Foundation: IN PROGRESS
+- Stage 1 — Engineering Foundation: COMPLETE
 - Stage 2 — PostgreSQL/PostGIS Foundation: NOT STARTED
 - Stage 3 — Authentication and Account Lifecycle: NOT STARTED
 - Stage 4 — Web Application Shell: NOT STARTED
@@ -541,7 +541,11 @@ Stage 1 completed progress:
 - verified the clean CI-style install has no unreviewed lifecycle scripts and `0 vulnerabilities`;
 - verified build, lint, all unit tests, and all API E2E tests pass after the clean install;
 
-Stage 1 is not complete. Remaining work is the final local repository/security verification, commit/push, and verification of the GitHub Actions CI run.
+- pushed engineering-foundation commit `1069664` to `origin/main`;
+- verified GitHub Actions CI run `33729884966` for commit `1069664` completed successfully;
+- verified every remote CI step passed: dependency installation, audit, build, lint, unit tests, and API E2E tests;
+
+Stage 1 is COMPLETE. The engineering foundation passed local verification, was pushed to GitHub, and passed the remote GitHub Actions CI gate.
 
 ---
 
@@ -574,7 +578,7 @@ Non-blocking observations:
 - Jest emits Node's VM Modules experimental warning because the CJS Jest setup loads NestJS 12 ESM packages through `NODE_OPTIONS=--experimental-vm-modules`;
 - npm installation reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at `0 vulnerabilities`;
 - `apps/web/node_modules` is intentional npm workspace placement because the Web uses TypeScript 5 while the API currently uses TypeScript 6;
-- Stage 1 CI is configured and locally validated; the first remote GitHub Actions run remains pending until push.
+- Stage 1 CI is configured and verified successfully on GitHub Actions for engineering-foundation commit `1069664`.
 
 No project secrets or `.env` files have been introduced.
 
@@ -590,20 +594,20 @@ Remote tracking branch:
 
 `origin/main`
 
-Latest committed state:
+Latest Stage 1 implementation commit:
 
-`e336d0b docs: mark repository foundation complete`
+`1069664 feat: establish engineering foundation`
 
-Current Stage 1 work remains intentionally uncommitted until the engineering foundation gate is complete.
+Stage 1 engineering foundation is complete, committed, pushed, and remotely CI-verified.
 
 Exact next action:
 
-**Run the final Stage 1 repository and security verification, then stage, commit, push, and verify the first GitHub Actions CI run.**
+**Change the GitHub repository from private to public, verify public visibility, then begin Stage 2 — PostgreSQL/PostGIS Foundation.**
 
-After remaining Stage 1 work:
+Stage 1 completion gate:
 
-`BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH`
+`BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
 
-Do not begin Stage 2 PostgreSQL/PostGIS work until Stage 1 passes its completion gate.
+Do not begin Stage 2 PostgreSQL/PostGIS work until public repository visibility is verified.
 
 Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.
