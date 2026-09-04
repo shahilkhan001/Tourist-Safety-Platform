@@ -485,7 +485,7 @@ Master Plan stages:
 - Stage 0 — Repository and Documentation: COMPLETE
 - Stage 1 — Engineering Foundation: COMPLETE
 - Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
-- Stage 3 — Authentication and Account Lifecycle: IN PROGRESS — FULL LOCAL GATE PASSED
+- Stage 3 — Authentication and Account Lifecycle: COMPLETE
 - Stage 4 — Web Application Shell: NOT STARTED
 - Stage 5 — Coverage and Geospatial Engine: NOT STARTED
 - Stage 6 — Tourist Location and Geofencing: NOT STARTED
@@ -648,7 +648,7 @@ Stage 3 local/backend progress:
 - real `apps/api/.env` and `infra/.env` files remain ignored, with only example env files tracked;
 - no real Supabase secret was added to tracked source.
 
-Stage 3 is not yet marked COMPLETE because the implementation commit still needs to be created, pushed, and verified by the exact remote GitHub Actions CI run.
+Stage 3 is COMPLETE. The reviewed implementation passed the full local gate, was committed and pushed to `origin/main`, and the exact implementation commit passed the remote GitHub Actions CI gate.
 
 ---
 
@@ -708,11 +708,13 @@ Remote tracking branch:
 
 Latest committed repository state:
 
-`68eca64`
+`fbbd1cf`
 
 Current Stage 3 state:
 
-- Stage 3 Authentication and Account Lifecycle backend implementation has passed the complete local gate and staged-diff review;
+- Stage 3 Authentication and Account Lifecycle backend implementation passed the complete local gate and staged-diff review;
+- implementation commit `fbbd1cf69d7a18b8f73ef5055303ea3ff6b6a268` was committed and pushed to `origin/main`;
+- GitHub Actions CI run `33875434829` for the exact implementation commit completed successfully;
 - Supabase Auth provider abstraction and verified JWT-claim handling are implemented;
 - public tourist bootstrap, application-account/status authorization, and PostgreSQL-backed RBAC are implemented;
 - tourist profile and emergency-contact APIs are implemented with strict validation and ownership enforcement;
@@ -736,7 +738,7 @@ Repository visibility decision:
 
 Exact next action:
 
-**Create the Stage 3 implementation commit, push it to `origin/main`, and verify the exact GitHub Actions CI run.**
+**Begin Stage 4 — Web Application Shell.**
 
 Stage 3 gate:
 
@@ -744,13 +746,16 @@ Stage 3 gate:
 
 Current gate position:
 
-The final full local Stage 3 gate passes after all review fixes: root production build, root lint, 39 API unit tests, 31 API E2E tests, dependency audit, migration status, schema-drift check, environment-ignore verification, secret-pattern scan, and diff validation.
+`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
 
-Pending gate steps:
+Stage 3 remote verification:
 
-`COMMIT → PUSH → REMOTE CI`
+- implementation commit: `fbbd1cf69d7a18b8f73ef5055303ea3ff6b6a268`;
+- GitHub Actions workflow: `CI`;
+- run ID: `33875434829`;
+- result: `completed / success`.
 
-Do not mark Stage 3 COMPLETE until the implementation commit is pushed and the exact commit passes the remote GitHub Actions CI gate.
+Stage 4 may now proceed.
 
 Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 3 progress.
 
