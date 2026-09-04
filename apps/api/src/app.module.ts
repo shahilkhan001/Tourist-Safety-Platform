@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AccountsModule } from './accounts/accounts.module';
+import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { createDatabaseOptions } from './database/database.config';
 import { HealthModule } from './health/health.module';
@@ -24,6 +26,8 @@ import { HealthModule } from './health/health.module';
         retryDelay: 2000,
       }),
     }),
+    AuthModule,
+    AccountsModule,
     HealthModule,
   ],
   controllers: [AppController],

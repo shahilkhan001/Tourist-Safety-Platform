@@ -1,4 +1,8 @@
 import type { DataSourceOptions } from 'typeorm';
+import { AccountDeletionRequest } from '../accounts/entities/account-deletion-request.entity';
+import { EmergencyContact } from '../accounts/entities/emergency-contact.entity';
+import { TouristProfile } from '../accounts/entities/tourist-profile.entity';
+import { User } from '../accounts/entities/user.entity';
 import { CoverageRegion } from '../geography/entities/coverage-region.entity';
 import { RiskZone } from '../geography/entities/risk-zone.entity';
 import { parsePostgresDatabaseUrl } from './database-url';
@@ -8,7 +12,14 @@ type PostgresDataSourceOptions = Extract<
   { type: 'postgres' }
 >;
 
-export const databaseEntities = [CoverageRegion, RiskZone];
+export const databaseEntities = [
+  User,
+  TouristProfile,
+  EmergencyContact,
+  AccountDeletionRequest,
+  CoverageRegion,
+  RiskZone,
+];
 
 export function createDatabaseOptions(
   databaseUrl: string,

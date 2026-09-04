@@ -485,7 +485,7 @@ Master Plan stages:
 - Stage 0 — Repository and Documentation: COMPLETE
 - Stage 1 — Engineering Foundation: COMPLETE
 - Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
-- Stage 3 — Authentication and Account Lifecycle: NOT STARTED
+- Stage 3 — Authentication and Account Lifecycle: IN PROGRESS — FULL LOCAL GATE PASSED
 - Stage 4 — Web Application Shell: NOT STARTED
 - Stage 5 — Coverage and Geospatial Engine: NOT STARTED
 - Stage 6 — Tourist Location and Geofencing: NOT STARTED
@@ -597,6 +597,59 @@ Stage 2 local progress:
 
 Stage 2 is COMPLETE. The PostgreSQL/PostGIS foundation passed the full local gate, was committed and pushed, and the exact implementation commit passed the remote GitHub Actions CI gate.
 
+Stage 3 local/backend progress:
+
+- selected Supabase Auth for managed authentication while PostgreSQL remains authoritative for application roles and account status;
+- configured the Supabase project for email/password authentication, public signup, and required email confirmation;
+- anonymous sign-in, phone/SMS authentication, social providers, and manual account linking remain disabled;
+- kept the development Site URL at `http://localhost:3000` and intentionally left redirect URLs unset until the Stage 4 callback/reset routes actually exist;
+- the built-in Supabase email service currently has a low development-only auth-email limit; custom SMTP remains deferred until it is genuinely needed;
+- added `@supabase/supabase-js@2.115.0` to the API and retained all real provider credentials outside tracked source;
+- added a provider abstraction around Supabase Auth so business logic does not depend directly on Supabase-specific APIs;
+- access-token verification uses verified Supabase claims through `auth.getClaims()` and fails closed when claims are missing or invalid;
+- Supabase JWT `role` is never trusted for application authorization;
+- normalized verified identity data to provider user ID, optional email, and verified authentication-method references;
+- added the Stage 3 account migration with `users`, `tourist_profiles`, `emergency_contacts`, and `account_deletion_requests`;
+- application roles are constrained to `TOURIST`, `SOC_OPERATOR`, `SOC_SUPERVISOR`, and `RESPONDER`;
+- application account states are constrained to `ACTIVE`, `DISABLED`, `DELETION_PENDING`, and `DELETED`;
+- `auth_user_id` is unique and the internal application user UUID remains separate from the Supabase Auth user ID;
+- public `POST /api/v1/auth/bootstrap` always provisions `TOURIST`, ignores attempted privileged-role input, and is idempotent;
+- added provider-identity, application-account/status, and application-role authorization guards;
+- added reusable role metadata through `RequireRoles`;
+- application authorization reads the PostgreSQL user role rather than provider claims;
+- disabled, deletion-pending, and deleted application users are blocked from ordinary protected API access even if an older provider JWT can still verify;
+- added `GET /api/v1/me`;
+- added tourist profile update through `PATCH /api/v1/me/profile`;
+- added authenticated emergency-contact create/list/update/delete APIs under `/api/v1/me/emergency-contacts`;
+- request payloads use strict Zod validation;
+- emergency-contact ownership is always scoped by both contact ID and authenticated tourist ID;
+- IDOR/BOLA attempts against another tourist's emergency contacts return not-found without exposing whether the foreign resource exists;
+- added recent-password-authentication verification using detailed Supabase AMR timestamps;
+- recent password authentication currently requires a verified `password` AMR timestamp no older than five minutes, with limited clock-skew tolerance;
+- AMR entries without a trustworthy timestamp do not satisfy the recent-auth requirement;
+- initiating account deletion from `ACTIVE` requires exact final confirmation plus recent password authentication; an already-persisted `DELETION_PENDING` operation may recover with a valid provider token because provider deletion may already make fresh reauthentication impossible;
+- self-service deletion is tourist-only and cannot be used by privileged SOC/responder accounts;
+- deletion first places the application account in `DELETION_PENDING`, immediately blocking normal application access;
+- successful provider deletion removes current Stage 3 tourist-profile/emergency-contact PII, records a completed deletion request, and leaves a minimal application-user tombstone in `DELETED` state;
+- definitely missing provider-admin configuration restores the application account to `ACTIVE` and records a controlled failure;
+- ambiguous provider failures fail closed by leaving the account `DELETION_PENDING`;
+- failed provider deletion can be retried;
+- a fresh deletion request in `PROCESSING` rejects concurrent retries, while a stale `PROCESSING` request becomes recoverable after the five-minute processing lease;
+- Supabase `user_not_found` during provider deletion is treated as idempotent success because the desired provider state is already satisfied;
+- the original account-deletion `requested_at` timestamp is preserved across retries;
+- if provider deletion succeeded but local finalization failed, a later retry skips the already-completed provider deletion and retries only local finalization;
+- deletion orchestration will be extended as incident, device, notification, Digital ID, media, and other user-owned models are introduced in their owning stages;
+- E2E suites are serialized to one Jest worker because they intentionally share one disposable migrated PostgreSQL test database;
+- Stage 3 local gate currently passes root Web/API build, root lint, all API unit tests, all API E2E tests, dependency audit, migration status, schema-drift verification, environment-ignore checks, secret-pattern scan, and diff check;
+- current final local-gate totals are 39 passing API unit tests and 31 passing API E2E tests;
+- `npm audit --audit-level=high` reports 0 vulnerabilities;
+- both database migrations are applied to the development database;
+- TypeORM reports no entity/migration schema drift;
+- real `apps/api/.env` and `infra/.env` files remain ignored, with only example env files tracked;
+- no real Supabase secret was added to tracked source.
+
+Stage 3 is not yet marked COMPLETE because the implementation commit still needs to be created, pushed, and verified by the exact remote GitHub Actions CI run.
+
 ---
 
 ## 21. Working Method
@@ -629,6 +682,9 @@ Non-blocking observations:
 - the intentional E2E `/__test/error` case writes its synthetic internal exception and stack trace to server-side test logs, while the HTTP response remains correctly sanitized; production/test logging policy can be revisited during security hardening;
 - npm installation previously reported deprecation warnings for `eslint@9.39.5` and transitive `glob@10.5.0`, while `npm audit` remains at 0 vulnerabilities;
 - Stage 2 implementation commit `8e67228` passed GitHub Actions CI run `33796819994` successfully.
+- Supabase built-in email delivery is suitable only for current development use and has a low auth-email rate limit; custom SMTP must be reviewed before production/demo scale requires it.
+- authentication callback, email-verification landing, and password-reset UI routes are intentionally deferred until Stage 4 rather than inventing redirect paths now.
+- live provider account deletion requires a server-only Supabase secret in runtime configuration; CI and automated tests use provider mocks and do not require hosted credentials.
 
 Security/current-state checks:
 
@@ -652,51 +708,50 @@ Remote tracking branch:
 
 Latest committed repository state:
 
-`8e67228 feat: establish PostgreSQL PostGIS foundation`
+`68eca64`
 
-Current Stage 2 state:
+Current Stage 3 state:
 
-- implementation commit `8e67228` is committed and pushed to `origin/main`;
-- clean migration from an empty PostgreSQL database is verified;
-- PostGIS migration and MultiPolygon/SRID 4326 schema are verified;
-- entity/migration drift check passes;
-- NestJS runtime database integration passes;
-- `/health/ready` passes against the real disposable test database;
-- synthetic local seed strategy is verified and reversible;
-- local Stage 2 build/lint/test/security/manual-verification gate passes;
-- 10 unit tests pass;
-- 6 API E2E tests pass;
+- Stage 3 Authentication and Account Lifecycle backend implementation has passed the complete local gate and staged-diff review;
+- Supabase Auth provider abstraction and verified JWT-claim handling are implemented;
+- public tourist bootstrap, application-account/status authorization, and PostgreSQL-backed RBAC are implemented;
+- tourist profile and emergency-contact APIs are implemented with strict validation and ownership enforcement;
+- explicit IDOR/BOLA tests pass;
+- recent-password-authentication proof using verified AMR timestamps is implemented and tested;
+- tourist self-service account deletion state handling is implemented and tested, including fail-closed provider failures and local-finalization recovery;
+- Stage 3 account migration is applied and TypeORM reports no schema drift;
+- root production build passes;
+- root lint passes with 0 API warnings/errors;
+- 39 API unit tests pass;
+- 31 API E2E tests pass;
 - dependency audit reports 0 vulnerabilities;
-- disposable test database cleanup is verified;
-- development database is clean;
-- GitHub Actions CI run `33796819994` for implementation commit `8e67228` completed successfully.
+- real environment files remain ignored;
+- tracked secret-pattern scan produced no finding;
+- `git diff --check` passes.
 
 Repository visibility decision:
 
 - `shahilkhan001/Tourist-Safety-Platform` remains intentionally **PRIVATE** during development;
-- future public release remains a deliberate publication/IP decision and is not a Stage 2 completion requirement.
+- future public release remains a deliberate publication/IP decision and is not a Stage 3 completion requirement.
 
 Exact next action:
 
-**Begin Stage 3 — Authentication and Account Lifecycle.**
+**Create the Stage 3 implementation commit, push it to `origin/main`, and verify the exact GitHub Actions CI run.**
 
-Stage 2 completion gate:
+Stage 3 gate:
 
 `IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI`
 
 Current gate position:
 
-`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI: PASSED`
+The final full local Stage 3 gate passes after all review fixes: root production build, root lint, 39 API unit tests, 31 API E2E tests, dependency audit, migration status, schema-drift check, environment-ignore verification, secret-pattern scan, and diff validation.
 
-Stage 2 remote verification:
+Pending gate steps:
 
-- implementation commit: `8e67228907c8089b5dceed8c1ff3a6eab417f852`;
-- GitHub Actions workflow: `CI`;
-- run ID: `33796819994`;
-- result: `completed / success`.
+`COMMIT → PUSH → REMOTE CI`
 
-Stage 3 may now proceed.
+Do not mark Stage 3 COMPLETE until the implementation commit is pushed and the exact commit passes the remote GitHub Actions CI gate.
 
-Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 2 progress.
+Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 3 progress.
 
 Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.

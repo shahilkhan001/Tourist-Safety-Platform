@@ -3,6 +3,11 @@ import { validateEnvironment } from './environment';
 const validDatabaseUrl =
   'postgresql://tourist_safety_app:test-password@localhost:5433/tourist_safety';
 
+const validSupabaseConfig = {
+  SUPABASE_URL: 'https://example-project.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+};
+
 describe('validateEnvironment', () => {
   it('uses safe defaults when optional values are not provided', () => {
     expect(
@@ -27,6 +32,36 @@ describe('validateEnvironment', () => {
       NODE_ENV: 'production',
       PORT: 8080,
       DATABASE_URL: validDatabaseUrl,
+    });
+  });
+
+  it('accepts Supabase verification configuration', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        ...validSupabaseConfig,
+      }),
+    ).toEqual({
+      NODE_ENV: 'development',
+      PORT: 3001,
+      DATABASE_URL: validDatabaseUrl,
+      ...validSupabaseConfig,
+    });
+  });
+
+  it('accepts an optional server-only Supabase secret key', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        ...validSupabaseConfig,
+        SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
+      }),
+    ).toEqual({
+      NODE_ENV: 'development',
+      PORT: 3001,
+      DATABASE_URL: validDatabaseUrl,
+      ...validSupabaseConfig,
+      SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
     });
   });
 
@@ -65,6 +100,50 @@ describe('validateEnvironment', () => {
         NODE_ENV: 'development',
         PORT: '70000',
         DATABASE_URL: validDatabaseUrl,
+      }),
+    ).toThrow('Invalid environment configuration');
+  });
+
+  it('rejects a Supabase URL without a publishable key', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        SUPABASE_URL: validSupabaseConfig.SUPABASE_URL,
+      }),
+    ).toThrow(
+      'SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be configured together.',
+    );
+  });
+
+  it('rejects a publishable key without a Supabase URL', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        SUPABASE_PUBLISHABLE_KEY:
+          validSupabaseConfig.SUPABASE_PUBLISHABLE_KEY,
+      }),
+    ).toThrow(
+      'SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be configured together.',
+    );
+  });
+
+  it('rejects a Supabase secret without verification configuration', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
+      }),
+    ).toThrow(
+      'SUPABASE_SECRET_KEY requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.',
+    );
+  });
+
+  it('rejects an invalid Supabase URL', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        SUPABASE_URL: 'not-a-url',
+        SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
       }),
     ).toThrow('Invalid environment configuration');
   });
