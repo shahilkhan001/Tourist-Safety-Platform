@@ -486,7 +486,7 @@ Master Plan stages:
 - Stage 1 — Engineering Foundation: COMPLETE
 - Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
 - Stage 3 — Authentication and Account Lifecycle: COMPLETE
-- Stage 4 — Web Application Shell: NOT STARTED
+- Stage 4 — Web Application Shell: IN PROGRESS — WEB/AUTH FOUNDATION
 - Stage 5 — Coverage and Geospatial Engine: NOT STARTED
 - Stage 6 — Tourist Location and Geofencing: NOT STARTED
 - Stage 7 — Core SOS: NOT STARTED
@@ -650,6 +650,19 @@ Stage 3 local/backend progress:
 
 Stage 3 is COMPLETE. The reviewed implementation passed the full local gate, was committed and pushed to `origin/main`, and the exact implementation commit passed the remote GitHub Actions CI gate.
 
+Stage 4 local progress:
+
+- Stage 4 Web Application Shell is now in progress;
+- added web dependencies `@supabase/ssr@0.12.6` and `@supabase/supabase-js@2.115.0`;
+- established a tracked web environment example with a local Nest API base URL and public Supabase configuration placeholders only;
+- established validated public web configuration that fails closed on partial Supabase configuration;
+- added separate Supabase browser and server client foundations;
+- added the Next.js 16 `src/proxy.ts` session-refresh foundation for auth-sensitive routes only;
+- Proxy is not treated as the application authorization layer; NestJS remains authoritative for application roles and status;
+- added a shared Nest API request helper with optional bearer-token forwarding and safe HTTP error handling;
+- added an explicit browser-to-Nest CORS contract using the configured web origin; wildcard CORS is not used and credential cookies are not accepted by the Nest API;
+- real hosted Supabase values remain outside tracked source.
+
 ---
 
 ## 21. Working Method
@@ -760,3 +773,51 @@ Stage 4 may now proceed.
 Do not change `PROJECT_MASTER_PLAN.md` for routine Stage 3 progress.
 
 Do not restart the legacy audit or redesign the agreed architecture unless a concrete implementation constraint requires it.
+
+## Stage 4 checkpoint — 2026-09-05
+
+**Status:** IN PROGRESS — public/pre-authentication shell and authentication integration foundation implemented. Authenticated Tourist/SOC shells and live provider verification are still pending.
+
+**Committed baseline entering this work:** `29c97dd3f23e90e294f12a52378ee208f51d1bfc` (`docs: mark authentication and account lifecycle complete`).
+
+### Meaningful progress since the previous checkpoint
+
+- Added `@supabase/ssr` + Supabase browser/server clients for the Next.js app.
+- Added validated public web environment handling and shared API client.
+- Added Next.js 16 `proxy.ts` session refresh/claim validation for `/auth/*`, `/tourist/*`, and `/soc/*`.
+- Added exact-origin NestJS CORS for the local web origin with Authorization/Content-Type/X-Request-Id support.
+- Real local Supabase URL/publishable-key configuration is present only in ignored environment files; no secret values were committed or pasted.
+- Built public Home, Safety guide, and Emergency guidance pages with responsive navigation, footer rules, loading-safe static imagery, accessibility foundation, and truthful platform wording.
+- Added real scenic public/pre-auth visual identity using optimized local WebP assets. Expensive backdrop blur/masked effects were intentionally avoided after manual performance testing.
+- Home hero navigation/viewport alignment, transparent Safety-first panel, and public same-route navigation behavior were manually refined and verified.
+- Safety guide and Emergency guidance were simplified to remove repetitive sections; Emergency guidance now uses a compact 2x2 action-card layout.
+- Built Sign in, Create account, Check email, Forgot password, Reset password, auth error, and `/auth/confirm` flows.
+- Public registration has no privileged role selection; privileged roles remain backend-provisioned.
+- Login resolves the authoritative backend account and routes TOURIST to `/tourist`, SOC_OPERATOR/SOC_SUPERVISOR to `/soc`; unsupported roles fail closed.
+- Signup uses `emailRedirectTo=/auth/confirm?flow=signup`.
+- Password recovery uses `redirectTo=/auth/confirm?flow=recovery`.
+- `/auth/confirm` supports both token-hash OTP verification and PKCE `code` exchange, then bootstraps the application account for signup or forwards recovery to reset-password.
+- Supabase URL Configuration now has `Site URL = http://localhost:3000` and allowed local redirect `http://localhost:3000/**`.
+- New Supabase Free projects using default SMTP cannot edit auth email templates. No custom SMTP or paid service was enabled. Development will therefore keep the default templates and use their PKCE redirect/code flow.
+- Manual browser verification completed for the public and auth pages; scrolling is currently smooth after removal of expensive blur effects.
+- Web production builds and API CORS/unit checks passed during implementation.
+
+### Current constraints / known unfinished work
+
+- `/tourist` is not implemented yet, so a successful signup callback would currently redirect to a missing route.
+- `/soc` is not implemented yet.
+- Logout/session-ending UI is not implemented yet.
+- Do not spend a real signup/reset email until the authenticated Tourist shell and route protection are in place.
+- Supabase default SMTP on the current Free setup has restrictive development delivery/rate limits; use controlled test emails only.
+- No live end-to-end provider signup, email-confirmation, recovery, or reset test has been performed yet.
+- Stage 4 web automated E2E coverage has not yet been established.
+- The project remains private during development because of possible research/patent/IP considerations.
+- The three replacement Unsplash assets selected during Stage 4 have their original image URLs recorded in the public-image provenance README. Resolve canonical photo-page/photographer attribution before any deliberate public production release.
+
+### Exact next step
+
+Implement the first real authenticated `/tourist` shell with server/provider-session validation, authoritative backend account resolution, role/status enforcement, unauthenticated redirect handling, and logout. Then perform one controlled real signup test:
+
+`Register → Supabase confirmation email → default confirmation link → PKCE code → /auth/confirm → cookie session → Nest bootstrap → /tourist`.
+
+After that, verify password recovery/reset, then build the SOC shell and continue the remaining Stage 4 loading/error/empty/accessibility/test work.

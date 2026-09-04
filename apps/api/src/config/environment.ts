@@ -7,6 +7,11 @@ const environmentSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    WEB_ORIGIN: z
+      .string()
+      .url()
+      .default('http://localhost:3000')
+      .transform((value) => new URL(value).origin),
     DATABASE_URL: z
       .string()
       .min(1)

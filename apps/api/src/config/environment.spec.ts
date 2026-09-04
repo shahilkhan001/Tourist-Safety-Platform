@@ -3,6 +3,8 @@ import { validateEnvironment } from './environment';
 const validDatabaseUrl =
   'postgresql://tourist_safety_app:test-password@localhost:5433/tourist_safety';
 
+const defaultWebOrigin = 'http://localhost:3000';
+
 const validSupabaseConfig = {
   SUPABASE_URL: 'https://example-project.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
@@ -17,6 +19,7 @@ describe('validateEnvironment', () => {
     ).toEqual({
       NODE_ENV: 'development',
       PORT: 3001,
+      WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
     });
   });
@@ -31,8 +34,42 @@ describe('validateEnvironment', () => {
     ).toEqual({
       NODE_ENV: 'production',
       PORT: 8080,
+      WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
     });
+  });
+
+  it('accepts an explicit WEB_ORIGIN', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        WEB_ORIGIN: 'https://tourist-safety.example',
+      }),
+    ).toEqual({
+      NODE_ENV: 'development',
+      PORT: 3001,
+      WEB_ORIGIN: 'https://tourist-safety.example',
+      DATABASE_URL: validDatabaseUrl,
+    });
+  });
+
+  it('normalizes WEB_ORIGIN to an origin', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        WEB_ORIGIN:
+          'https://tourist-safety.example/some/path?query=value',
+      }).WEB_ORIGIN,
+    ).toBe('https://tourist-safety.example');
+  });
+
+  it('rejects an invalid WEB_ORIGIN', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        WEB_ORIGIN: 'not-a-valid-url',
+      }),
+    ).toThrow('Invalid environment configuration');
   });
 
   it('accepts Supabase verification configuration', () => {
@@ -44,6 +81,7 @@ describe('validateEnvironment', () => {
     ).toEqual({
       NODE_ENV: 'development',
       PORT: 3001,
+      WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
       ...validSupabaseConfig,
     });
@@ -59,6 +97,7 @@ describe('validateEnvironment', () => {
     ).toEqual({
       NODE_ENV: 'development',
       PORT: 3001,
+      WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
       ...validSupabaseConfig,
       SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
