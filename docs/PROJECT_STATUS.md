@@ -487,7 +487,7 @@ Master Plan stages:
 - Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
 - Stage 3 — Authentication and Account Lifecycle: COMPLETE
 - Stage 4 — Web Application Shell: COMPLETE
-- Stage 5 — Coverage and Geospatial Engine: LOCAL COMPLETE — COMMIT/PUSH/REMOTE CI PENDING
+- Stage 5 — Coverage and Geospatial Engine: COMPLETE
 - Stage 6 — Tourist Location and Geofencing: NOT STARTED
 - Stage 7 — Core SOS: NOT STARTED
 - Stage 8 — Incident Lifecycle and SOC: NOT STARTED
@@ -1025,11 +1025,11 @@ Deferred work remains intentionally deferred rather than incomplete Stage 4 work
 
 ---
 
-## Stage 5 locally complete — 2026-09-06
+## Stage 5 complete — 2026-09-06
 
-**Stage 5 local gate: PASSED.**
+**Stage 5 local and remote gates: PASSED.**
 
-Stage 5 — Coverage and Geospatial Engine has completed local implementation, automated testing, database verification, security review, and pilot-data verification. Commit, push, and remote GitHub Actions verification remain before the stage is marked fully complete.
+Stage 5 — Coverage and Geospatial Engine completed local implementation, automated testing, database verification, security review, pilot-data verification, commit, push, and remote GitHub Actions verification. Stage 5 is complete locally and remotely.
 
 ### Implemented geospatial domain
 
@@ -1120,12 +1120,19 @@ Stage 5 — Coverage and Geospatial Engine has completed local implementation, a
 - post-hardening targeted API lint/build passed and API E2E increased to 56/56 passing tests;
 - `Stage5OperationalAudit1788634500000` applied successfully and TypeORM remained drift-free.
 
+### Stage 5 remote verification
+
+- implementation commit: `493820b` — `feat: complete Stage 5 geospatial engine`;
+- full implementation commit SHA: `493820b62fc1de3d8f28e442eecd53e64cc5379e`;
+- implementation commit pushed successfully to `origin/main`;
+- GitHub Actions CI run `33990474826` completed successfully for the exact implementation commit;
+- remote CI verified the repository build, lint, automated-test, and configured CI gates for Stage 5;
+- Stage 5 is therefore COMPLETE locally and remotely.
+
 ### Stage boundary
 
 Stage 5 intentionally does **not** implement Tourist location persistence, geofence entry/exit state, approaching-zone state, geofence notifications, or background/mobile location acquisition. Those capabilities belong to Stage 6 — Tourist Location and Geofencing.
 
 ### Exact next step
 
-Review and stage only the intended Stage 5 source, migration, seed, test, and status files; inspect the complete staged diff; commit and push Stage 5; then verify the GitHub Actions CI run.
-
-If remote CI succeeds, mark Stage 5 fully COMPLETE and begin Stage 6 — Tourist Location and Geofencing.
+Begin Stage 6 — Tourist Location and Geofencing according to `docs/PROJECT_MASTER_PLAN.md`.
