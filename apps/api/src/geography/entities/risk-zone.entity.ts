@@ -10,9 +10,22 @@ import {
   UpdateDateColumn,
   type Geometry,
 } from 'typeorm';
+import { User } from '../../accounts/entities/user.entity';
+import {
+  RiskZoneCategory,
+  RiskZoneSeverity,
+} from '../geography.enums';
 import { CoverageRegion } from './coverage-region.entity';
 
 @Entity({ name: 'risk_zones' })
+@Check(
+  'chk_risk_zones_category',
+  `"category" IN ('LANDSLIDE', 'FLOOD', 'ROAD_CLOSURE', 'RESTRICTED_AREA', 'HIGH_ALTITUDE', 'SEVERE_WEATHER', 'CROWD', 'OTHER')`,
+)
+@Check(
+  'chk_risk_zones_severity',
+  `"severity" IN ('LOW', 'MODERATE', 'HIGH', 'EXTREME')`,
+)
 @Check(
   'chk_risk_zones_warning_distance_nonnegative',
   `"warning_distance_m" IS NULL OR "warning_distance_m" >= 0`,
@@ -44,19 +57,37 @@ export class RiskZone {
   })
   coverageRegion!: CoverageRegion;
 
+  @Index('idx_risk_zones_created_by_user_id')
+  @Column({
+    name: 'created_by_user_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  createdByUserId!: string | null;
+
+  @ManyToOne(() => User, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({
+    name: 'created_by_user_id',
+    referencedColumnName: 'id',
+    foreignKeyConstraintName: 'fk_risk_zones_created_by_user',
+  })
+  createdByUser!: User | null;
+
   @Column({ type: 'varchar', length: 160 })
   name!: string;
 
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
-  // Category values remain extensible until Stage 5 locks the domain.
   @Column({ type: 'varchar', length: 64 })
-  category!: string;
+  category!: RiskZoneCategory;
 
-  // Geographic risk severity is intentionally separate from incident priority.
+  // Geographic zone severity is intentionally separate from incident priority.
   @Column({ type: 'varchar', length: 32 })
-  severity!: string;
+  severity!: RiskZoneSeverity;
 
   @Index('idx_risk_zones_geometry', { spatial: true })
   @Column('geometry', {

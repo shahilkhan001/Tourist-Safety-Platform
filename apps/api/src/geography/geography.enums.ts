@@ -1,0 +1,17 @@
+export enum RiskZoneCategory {
+  LANDSLIDE = 'LANDSLIDE',
+  FLOOD = 'FLOOD',
+  ROAD_CLOSURE = 'ROAD_CLOSURE',
+  RESTRICTED_AREA = 'RESTRICTED_AREA',
+  HIGH_ALTITUDE = 'HIGH_ALTITUDE',
+  SEVERE_WEATHER = 'SEVERE_WEATHER',
+  CROWD = 'CROWD',
+  OTHER = 'OTHER',
+}
+
+export enum RiskZoneSeverity {
+  LOW = 'LOW',
+  MODERATE = 'MODERATE',
+  HIGH = 'HIGH',
+  EXTREME = 'EXTREME',
+}

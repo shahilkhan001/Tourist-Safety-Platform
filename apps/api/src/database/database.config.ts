@@ -1,4 +1,5 @@
 import type { DataSourceOptions } from 'typeorm';
+import { AuditLog } from '../audit/entities/audit-log.entity';
 import { AccountDeletionRequest } from '../accounts/entities/account-deletion-request.entity';
 import { EmergencyContact } from '../accounts/entities/emergency-contact.entity';
 import { TouristProfile } from '../accounts/entities/tourist-profile.entity';
@@ -13,6 +14,7 @@ type PostgresDataSourceOptions = Extract<
 >;
 
 export const databaseEntities = [
+  AuditLog,
   User,
   TouristProfile,
   EmergencyContact,

@@ -486,8 +486,8 @@ Master Plan stages:
 - Stage 1 — Engineering Foundation: COMPLETE
 - Stage 2 — PostgreSQL/PostGIS Foundation: COMPLETE
 - Stage 3 — Authentication and Account Lifecycle: COMPLETE
-- Stage 4 — Web Application Shell: IN PROGRESS — WEB/AUTH FOUNDATION
-- Stage 5 — Coverage and Geospatial Engine: NOT STARTED
+- Stage 4 — Web Application Shell: COMPLETE
+- Stage 5 — Coverage and Geospatial Engine: LOCAL COMPLETE — COMMIT/PUSH/REMOTE CI PENDING
 - Stage 6 — Tourist Location and Geofencing: NOT STARTED
 - Stage 7 — Core SOS: NOT STARTED
 - Stage 8 — Incident Lifecycle and SOC: NOT STARTED
@@ -1022,3 +1022,110 @@ Stage 4 now includes the public/authentication foundation, verified Supabase + B
 Deferred work remains intentionally deferred rather than incomplete Stage 4 work, including scheduled cleanup of stale unconfirmed authentication identities and the production privileged-account invitation-management workflow.
 
 **Exact next step:** begin Stage 5 according to `docs/PROJECT_MASTER_PLAN.md`.
+
+---
+
+## Stage 5 locally complete — 2026-09-06
+
+**Stage 5 local gate: PASSED.**
+
+Stage 5 — Coverage and Geospatial Engine has completed local implementation, automated testing, database verification, security review, and pilot-data verification. Commit, push, and remote GitHub Actions verification remain before the stage is marked fully complete.
+
+### Implemented geospatial domain
+
+- Added Stage 5 geographic category vocabulary:
+  `LANDSLIDE`, `FLOOD`, `ROAD_CLOSURE`, `RESTRICTED_AREA`, `HIGH_ALTITUDE`, `SEVERE_WEATHER`, `CROWD`, and `OTHER`.
+- Added geographic severity vocabulary:
+  `LOW`, `MODERATE`, `HIGH`, and `EXTREME`; this remains intentionally separate from later incident-priority terminology.
+- Added forward migration `Stage5GeospatialDomain1788631800000`.
+- Added `risk_zones.created_by_user_id` as a nullable FK to `users.id` with `ON DELETE SET NULL`.
+- Added database constraints for the allowed risk-zone categories and severities.
+- Retained `geometry(MultiPolygon, 4326)` as the authoritative spatial representation.
+- Existing and new TypeORM entities match the migrated database with no schema drift.
+
+### Point-evaluation engine
+
+- Added `GeographyService` and typed evaluation contracts.
+- Coverage is available only when a coordinate is covered by an active `CoverageRegion`.
+- Unsupported/unmapped coordinates return no mapped coverage rather than being represented as safe.
+- Point construction consistently uses longitude first with SRID 4326.
+- `ST_Covers` is used so polygon boundaries count as inside.
+- Nearby-zone search uses a GiST-index-friendly geometry bounding-box prefilter plus exact geography `ST_DWithin` distance filtering.
+- Manual query-plan verification confirmed `idx_risk_zones_geometry` is used for the optimized nearby-zone candidate search.
+- Zero-radius searches are handled explicitly without an empty geography buffer excluding containing zones.
+- Caller-controlled nearby radius is limited to 50,000 metres.
+- Distance-to-boundary is calculated against `ST_Boundary(geometry)` using geography metres rather than generic polygon distance.
+- Temporal validity follows half-open semantics:
+  `valid_from <= at < valid_until`, with null endpoints supported.
+- Automated coverage includes mapped/unmapped areas, inactive coverage, polygon boundaries, zero radius, nearby-versus-outside-radius behavior, positive boundary distance, severity, inactive zones, and exact validity boundaries.
+
+### Authenticated geography API
+
+- Added authenticated `POST /api/v1/geography/evaluate` with a JSON request body so precise coordinates are not placed in the request URL.
+- Request coordinates, radius, optional evaluation time, and unexpected fields are validated with strict Zod schemas; ISO datetimes reject impossible calendar dates.
+- Tourist, SOC Operator, and SOC Supervisor may perform general geography evaluation.
+- Responder does not receive unrestricted general-geography access at this stage.
+- Stage 5 does not persist Tourist location history; Tourist location acquisition and geofence state belong to Stage 6.
+
+### SOC risk-zone management
+
+- Added SOC risk-zone list/detail APIs for SOC Operator and SOC Supervisor.
+- Added Supervisor-only create, update, activate, and deactivate operations.
+- Tourist, Responder, and SOC Operator mutation attempts are rejected.
+- Creator attribution comes from the authenticated Supervisor application principal rather than client-supplied identity data.
+- Polygon input is normalized to MultiPolygon.
+- Geometry is validated in PostGIS for polygonal type, 2D dimensionality, non-empty geometry, validity, and coordinate range.
+- Risk-zone geometry must be spatially covered by its selected `CoverageRegion` using boundary-inclusive `ST_CoveredBy` validation.
+- Coverage-region references are validated.
+- Effective validity intervals are validated during create/update.
+- Non-synthetic zones require source and source-reference metadata.
+- Risk zones are deactivated/reactivated rather than hard-deleted.
+- Added a generic `AuditLog` foundation for privileged operational actions.
+- Successful Supervisor risk-zone create, update, activate, and deactivate mutations write authenticated actor audit records in the same database transaction as the mutation.
+
+### Synthetic Sikkim pilot dataset
+
+- Replaced the obsolete Stage 2 placeholder seed with a reversible Stage 5 pilot seed.
+- Added one clearly synthetic Gangtok–Tsomgo coverage region and four clearly synthetic demonstration risk zones.
+- Pilot categories include landslide, road closure, high altitude, and severe weather.
+- Every pilot hazard is explicitly marked synthetic and must not be interpreted as an official hazard declaration or administrative boundary.
+- Seed uses deterministic IDs and is idempotent.
+- `db:seed:dev`, repeat application, `db:seed:dev:clear`, and reapplication were all verified.
+- Persisted pilot geometries are valid MultiPolygons.
+- Manual spatial verification proved:
+  - a point inside the synthetic landslide zone is inside one zone;
+  - a nearby point is outside the polygon but finds the zone within 1 km;
+  - an outside-pilot point correctly reports no mapped coverage.
+
+### Stage 5 local verification
+
+- dependency audit: 0 vulnerabilities;
+- full monorepo build: passed;
+- full monorepo lint: passed with zero warnings/errors;
+- API unit tests: 42/42 passed;
+- API E2E tests: 56/56 passed;
+- Web Playwright regression suite: 18/18 passed;
+- disposable E2E database creation/migrations/cleanup: passed;
+- TypeORM schema drift check: clean;
+- local migration status: all four current migrations applied, including `Stage5OperationalAudit1788634500000`;
+- development pilot seed apply/idempotence/clear/reapply: passed;
+- real local environment files remain ignored and untracked;
+- targeted Stage 5 secret-pattern scan returned no matches;
+- `git diff --check` returned no whitespace errors; CRLF-to-LF notices are working-tree normalization warnings only.
+- post-review hardening changed geography evaluation from GET/query parameters to POST/JSON body;
+- strict ISO datetime validation rejects impossible calendar dates;
+- API warning-distance validation is bounded to the PostgreSQL integer representation;
+- selected CoverageRegion spatial containment is enforced for risk-zone create/update;
+- privileged risk-zone mutations are transactionally audit-logged with the authenticated Supervisor actor;
+- post-hardening targeted API lint/build passed and API E2E increased to 56/56 passing tests;
+- `Stage5OperationalAudit1788634500000` applied successfully and TypeORM remained drift-free.
+
+### Stage boundary
+
+Stage 5 intentionally does **not** implement Tourist location persistence, geofence entry/exit state, approaching-zone state, geofence notifications, or background/mobile location acquisition. Those capabilities belong to Stage 6 — Tourist Location and Geofencing.
+
+### Exact next step
+
+Review and stage only the intended Stage 5 source, migration, seed, test, and status files; inspect the complete staged diff; commit and push Stage 5; then verify the GitHub Actions CI run.
+
+If remote CI succeeds, mark Stage 5 fully COMPLETE and begin Stage 6 — Tourist Location and Geofencing.

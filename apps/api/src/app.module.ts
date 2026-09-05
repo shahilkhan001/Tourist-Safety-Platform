@@ -7,6 +7,7 @@ import { AccountsModule } from './accounts/accounts.module';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { createDatabaseOptions } from './database/database.config';
+import { GeographyModule } from './geography/geography.module';
 import { HealthModule } from './health/health.module';
 
 @Module({
@@ -28,6 +29,7 @@ import { HealthModule } from './health/health.module';
     }),
     AuthModule,
     AccountsModule,
+    GeographyModule,
     HealthModule,
   ],
   controllers: [AppController],
