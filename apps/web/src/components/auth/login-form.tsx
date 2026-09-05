@@ -1,9 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  useRouter,
-} from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   useState,
   type FormEvent,
@@ -12,13 +10,29 @@ import {
   destinationForAccount,
   resolveSignedInAccount,
 } from '@/lib/api/accounts';
+import { PasswordVisibilityButton } from '@/components/auth/password-visibility-button';
+import {
+  isPlausibleEmailAddress,
+  suggestCommonEmailAddress,
+} from '@/lib/auth/email-validation';
 import { getBrowserSupabaseClient } from '@/lib/supabase/browser';
 
 export function LoginForm() {
   const router = useRouter();
 
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] =
+    useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] =
+    useState(false);
+
+  const emailSuggestion =
+    emailTouched
+      ? suggestCommonEmailAddress(email)
+      : null;
+  const [showPassword, setShowPassword] =
+    useState(false);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -27,8 +41,20 @@ export function LoginForm() {
     setMessage(null);
 
     const form = new FormData(event.currentTarget);
-    const email = String(form.get('email') ?? '').trim();
-    const password = String(form.get('password') ?? '');
+    const email = String(
+      form.get('email') ?? '',
+    ).trim();
+    const password = String(
+      form.get('password') ?? '',
+    );
+
+    if (!isPlausibleEmailAddress(email)) {
+      setEmailTouched(true);
+      setMessage(
+        'Enter a valid email address before signing in.',
+      );
+      return;
+    }
 
     const client = getBrowserSupabaseClient();
 
@@ -49,7 +75,9 @@ export function LoginForm() {
         });
 
       if (error) {
-        if (error.code === 'email_not_confirmed') {
+        if (
+          error.code === 'email_not_confirmed'
+        ) {
           setMessage(
             'Confirm your email address before signing in.',
           );
@@ -62,7 +90,8 @@ export function LoginForm() {
         return;
       }
 
-      const accessToken = data.session?.access_token;
+      const accessToken =
+        data.session?.access_token;
 
       if (!accessToken) {
         setMessage(
@@ -73,7 +102,9 @@ export function LoginForm() {
 
       try {
         const account =
-          await resolveSignedInAccount(accessToken);
+          await resolveSignedInAccount(
+            accessToken,
+          );
 
         const destination =
           destinationForAccount(account);
@@ -106,7 +137,9 @@ export function LoginForm() {
       onSubmit={handleSubmit}
     >
       <div className="form-field">
-        <label htmlFor="login-email">Email address</label>
+        <label htmlFor="login-email">
+          Email address
+        </label>
         <input
           id="login-email"
           name="email"
@@ -114,25 +147,94 @@ export function LoginForm() {
           autoComplete="email"
           required
           maxLength={320}
+          value={email}
+          aria-invalid={
+            emailTouched &&
+            !isPlausibleEmailAddress(email)
+          }
+          aria-describedby={
+            emailTouched &&
+            !isPlausibleEmailAddress(email)
+              ? 'login-email-error'
+              : undefined
+          }
+          onChange={(event) =>
+            setEmail(event.currentTarget.value)
+          }
+          onBlur={() => setEmailTouched(true)}
         />
+
+        {emailTouched &&
+        email.length > 0 &&
+        !isPlausibleEmailAddress(email) ? (
+          <p
+            id="login-email-error"
+            className="field-validation field-validation--error"
+          >
+            Enter a valid email address, for example
+            name@example.com.
+          </p>
+        ) : null}
+
+        {emailSuggestion ? (
+          <div
+            id="login-email-suggestion"
+            className="email-suggestion"
+            role="status"
+          >
+            <span>
+              Did you mean{' '}
+              <strong>{emailSuggestion}</strong>?
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEmail(emailSuggestion);
+                setEmailTouched(true);
+                setMessage(null);
+              }}
+            >
+              Use this address
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <div className="form-field">
         <div className="form-label-row">
-          <label htmlFor="login-password">Password</label>
+          <label htmlFor="login-password">
+            Password
+          </label>
 
           <Link href="/auth/forgot-password">
             Forgot password?
           </Link>
         </div>
 
-        <input
-          id="login-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
+        <div className="password-input">
+          <input
+            id="login-password"
+            name="password"
+            type={
+              showPassword
+                ? 'text'
+                : 'password'
+            }
+            autoComplete="current-password"
+            required
+          />
+
+          <PasswordVisibilityButton
+            visible={showPassword}
+            inputId="login-password"
+            onToggle={() =>
+              setShowPassword(
+                (current) => !current,
+              )
+            }
+          />
+        </div>
       </div>
 
       {message ? (

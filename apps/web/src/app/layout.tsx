@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { PublicFooter } from '@/components/public/public-footer';
 import { PublicHeader } from '@/components/public/public-header';
+import 'flag-icons/css/flag-icons.min.css';
 import './globals.css';
 
 export const metadata: Metadata = {

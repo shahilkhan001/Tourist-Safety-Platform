@@ -36,8 +36,10 @@ export const createEmergencyContactSchema = z
     phoneNumber: z
       .string()
       .trim()
-      .min(1)
-      .max(32),
+      .regex(
+        /^\+[1-9]\d{7,14}$/,
+        'Phone number must use international format, for example +919876543210.',
+      ),
     email: z
       .string()
       .trim()

@@ -218,6 +218,18 @@ describe('Tourist profile and emergency contacts (e2e)', () => {
         phoneNumber: '',
       })
       .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Local Number Contact',
+        phoneNumber: '9876543210',
+      })
+      .expect(400);
   });
 
   it('prevents IDOR updates and deletes against another tourist contact', async () => {

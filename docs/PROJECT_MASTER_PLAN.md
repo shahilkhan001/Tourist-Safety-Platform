@@ -322,6 +322,34 @@ The initial project may rely on verified email if free phone verification is not
 
 ---
 
+### 9.1 Stale Unconfirmed Authentication Identity Cleanup
+
+Creating a public signup may create a hosted authentication identity before email confirmation is completed. Presence in the authentication provider must not by itself be treated as an active Tourist application account.
+
+Unconfirmed authentication identities that never complete registration must be eligible for automatic cleanup after a **configurable grace period**.
+
+Cleanup must be conservative and server-controlled. An identity may be automatically removed only when all applicable checks establish that:
+
+- its email remains unconfirmed;
+- it is older than the configured grace period;
+- it has no corresponding application user/account;
+- it has not completed Tourist bootstrap;
+- it is not associated with an active privileged-account invitation or other protected operational workflow.
+
+The grace period must be configuration rather than a hard-coded business constant so deployment policy can be adjusted without source changes.
+
+The cleanup mechanism should run as a scheduled backend/administrative maintenance process using server-only provider administration credentials. It must never expose provider administrative credentials to the browser or Android client.
+
+Confirmed users and identities that already have application accounts must never be removed by this stale-registration cleanup process.
+
+Privileged SOC invitation identities require their own lifecycle rules and must not be treated as ordinary abandoned Tourist signups.
+
+Cleanup execution should produce appropriate structured operational logging/audit information without recording authentication secrets.
+
+The scheduled cleanup job is deferred from the Stage 4 application-shell work and should be implemented during later account-lifecycle/security hardening.
+
+---
+
 ## 10. Self-Service Account Deletion
 
 Self-service account deletion is a **P0 requirement**.
@@ -387,6 +415,63 @@ Their lifecycle may include:
 Historical audit records associated with legitimate operational actions must remain traceable even if an operational account is later deactivated.
 
 ---
+
+### 12.1 SOC Workspace and Privileged-Account Provisioning
+
+The platform has two primary authenticated application workspaces rather than three separate applications:
+
+- the **Tourist workspace**, used by `TOURIST`;
+- the **Safety Operations Center (SOC) workspace**, used by `SOC_OPERATOR` and `SOC_SUPERVISOR`.
+
+`SOC_SUPERVISOR` is the administrative role inside the SOC workspace. A Supervisor may access permitted operator functionality plus higher-privilege administrative capabilities such as staff-account management, invitation management, operator disablement, higher-risk configuration, and audit information.
+
+Public account registration must continue to create only `TOURIST`.
+
+Tourist authentication is shared across supported Tourist clients. The same Tourist identity may authenticate through the web application and the native Android Tourist application, with both clients using the same authentication provider, backend authorization rules, and application data.
+
+SOC credentials do not grant access to the Tourist application. If a future SOC mobile experience is required, it must be designed explicitly rather than exposing Tourist-mobile functionality to privileged operational accounts.
+
+Privileged operational accounts are **invite-only** after the initial trusted bootstrap.
+
+The platform must never use a permanent shared "admin code", reusable secret registration code, default administrator password, or client-selected privileged role.
+
+An operations invitation must instead be:
+
+- unique;
+- generated with cryptographically strong randomness;
+- bound to the intended account/email where appropriate;
+- single-use;
+- time-limited/expiring;
+- revocable before acceptance;
+- stored server-side using a non-reversible representation such as a secure token hash where practical;
+- associated server-side with the role being granted.
+
+The invited user must not choose or modify the privileged role during activation. The backend invitation record determines whether the resulting account is `SOC_OPERATOR` or, when explicitly authorized, `SOC_SUPERVISOR`.
+
+A typical operations activation flow is:
+
+`Supervisor creates invitation → backend records role + expiring token → invitee opens operations activation flow → identity is verified/created → backend validates and consumes invitation → privileged application account is provisioned → invitation becomes unusable`
+
+After activation, the invitation token is no longer required for ordinary login. Operations users authenticate through the normal operations login flow, while backend PostgreSQL application-role and account-status checks remain authoritative.
+
+SOC Operator and SOC Supervisor accounts should require MFA before production operational use. High-risk actions should also support recent-authentication requirements where appropriate.
+
+The first `SOC_SUPERVISOR` for a fresh deployment must be provisioned through a trusted out-of-band bootstrap mechanism available only to the deployment/project owner. There must be no default supervisor credentials and no public first-admin registration endpoint.
+
+After the first Supervisor exists, controlled SOC administration may allow a Supervisor to:
+
+- invite `SOC_OPERATOR` accounts;
+- revoke unused invitations;
+- disable or manage operator accounts;
+- inspect relevant staff-account audit history.
+
+Creating or elevating another `SOC_SUPERVISOR` must use stronger safeguards than ordinary operator invitation, including explicit authorization, audit logging, and recent authentication/MFA where appropriate.
+
+Every privileged-account creation, invitation, acceptance, role change, disablement, and other sensitive staff-account action must produce an appropriate audit event.
+
+During development, directly creating a hosted authentication identity and provisioning its corresponding local PostgreSQL role may be used only as a controlled testing/bootstrap technique. It is not the finished production provisioning workflow.
+
+The SOC invitation-management UI/API is not required merely to complete the Stage 4 shell. It should be implemented with the later SOC operational-administration work while preserving these rules.
 
 ## 13. Geographic Scope
 

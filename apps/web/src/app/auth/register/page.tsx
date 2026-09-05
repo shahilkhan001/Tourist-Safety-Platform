@@ -9,7 +9,7 @@ export default function RegisterPage() {
       imageSrc="/images/public/signup.webp"
       eyebrow="Tourist registration"
       title="Create your tourist account"
-      description="Register with an email address you can verify. Privileged operations roles are provisioned separately and are never available through public registration."
+      description="Register with an email address you can verify."
       footer={
         <p>
           Already registered?{' '}

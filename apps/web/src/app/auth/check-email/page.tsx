@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { ResendConfirmationButton } from '@/components/auth/resend-confirmation-button';
 
 export default function CheckEmailPage() {
   return (
     <AuthShell
       eyebrow="Email verification"
       title="Check your email"
-      description="If registration was accepted, the authentication provider will send a confirmation message to the address you supplied."
+      description="If registration was accepted, a confirmation message will be sent to the address you supplied."
       footer={
         <p>
           Already confirmed?{' '}
@@ -29,11 +30,7 @@ export default function CheckEmailPage() {
           to sign in. Delivery can take a short time.
         </p>
 
-        <p className="field-help">
-          For this development project, the built-in Supabase
-          email service has a low sending limit. Avoid repeatedly
-          requesting confirmation messages.
-        </p>
+        <ResendConfirmationButton />
       </div>
     </AuthShell>
   );

@@ -821,3 +821,172 @@ Implement the first real authenticated `/tourist` shell with server/provider-ses
 `Register → Supabase confirmation email → default confirmation link → PKCE code → /auth/confirm → cookie session → Nest bootstrap → /tourist`.
 
 After that, verify password recovery/reset, then build the SOC shell and continue the remaining Stage 4 loading/error/empty/accessibility/test work.
+
+---
+
+## Stage 4 checkpoint — 2026-09-05 — authenticated application shell and SOC account model
+
+**Status:** IN PROGRESS — public/authentication foundation, authenticated Tourist shell, authenticated SOC shell, core Tourist account-management UI, route-state foundation, and initial Playwright E2E foundation are implemented locally. Final Stage 4 verification and commit/push are still pending.
+
+### Meaningful progress since the previous Stage 4 checkpoint
+
+- Committed Stage 4 public/authentication baseline `c7171458802f022c7e937fab4ef00b16042bf59a` remains the latest pushed implementation baseline; subsequent Stage 4 authenticated-shell/account work is currently uncommitted.
+- Added server-side authenticated application-account resolution for protected Next.js routes.
+- `/tourist` requires a valid provider session plus authoritative backend `TOURIST` / `ACTIVE` application state.
+- Added responsive Tourist application shell, navigation, sign-out, dashboard foundation, truthful empty states, profile, emergency contacts, and account-management routes.
+- Tourist profile editing is functional end-to-end through the authenticated Nest API and PostgreSQL.
+- Emergency-contact create/read/update/delete is functional end-to-end and persists through refresh.
+- Emergency-contact phone numbers now use international E.164 storage, `libphonenumber-js` client validation, country calling-code selection, dynamic examples, searchable custom country picker, keyboard controls, click-outside behavior, and adaptive up/down placement.
+- Live Tourist account deletion was verified end-to-end: recent password reauthentication, Nest deletion orchestration, Supabase provider deletion, Tourist profile/contact PII removal, application-user `DELETED` tombstone, completed deletion request, local-session redirect, and inability to reuse the deleted provider credentials.
+- A server-only Supabase secret key is configured only in the ignored local API environment and was never added to tracked source.
+- Added `/soc` authenticated shell for `SOC_OPERATOR` and `SOC_SUPERVISOR`.
+- A temporary development SOC identity was created in Supabase Auth and explicitly provisioned in local PostgreSQL as `SOC_OPERATOR` / `ACTIVE` for Stage 4 verification.
+- Public registration remains unable to create privileged roles.
+- Normal SOC login was manually verified through Supabase authentication, failed Tourist bootstrap, authoritative `/me` fallback, backend `SOC_OPERATOR` resolution, and redirect to `/soc`.
+- Cross-role routing is enforced at the application shell: SOC Operator/Supervisor visiting `/tourist` is routed to `/soc`; Tourist visiting `/soc` is routed to `/tourist`; unsupported/inactive states fail closed.
+- After SOC sign-out, both `/soc` and `/tourist` were manually verified to return `307` redirects to `/auth/login`.
+- Added global application error boundary and custom not-found page.
+- Added route-level Tourist and SOC loading states with accessible live/busy semantics and reduced-motion handling.
+- Web lint and production build pass with the new route boundaries and authenticated shells.
+- Installed `@playwright/test`.
+- Added `apps/web/playwright.config.ts`.
+- Added initial Stage 4 Playwright coverage for public pages, authentication screens, custom 404 behavior, and unauthenticated Tourist/SOC redirects.
+- Added web `test:e2e` and `test:e2e:headed` scripts.
+- The Playwright test source currently passes web lint.
+- `npm audit` after Playwright installation reports 0 vulnerabilities.
+
+### Locked SOC / privileged-account architecture decision
+
+The platform has **two primary authenticated workspaces**:
+
+- Tourist workspace for `TOURIST`;
+- SOC workspace for `SOC_OPERATOR` and `SOC_SUPERVISOR`.
+
+`SOC_SUPERVISOR` is the administrative SOC role rather than a separate third application/dashboard. Supervisors receive permitted operator capabilities plus privileged administration features.
+
+Tourist accounts remain public self-registration accounts and may use the same identity across the web Tourist application and native Android Tourist application.
+
+Privileged SOC accounts must never use public self-registration, client-selected roles, permanent shared admin codes, or default admin credentials.
+
+After initial bootstrap, SOC accounts will use an **invite-only activation model** based on unique, cryptographically random, single-use, expiring and revocable invitation tokens. The backend invitation record determines the privileged role; the invitee cannot select or escalate it.
+
+The first `SOC_SUPERVISOR` in a fresh deployment must be created through a trusted out-of-band owner/bootstrap process. Afterward, authorized Supervisors may invite/manage SOC Operators. Creating another Supervisor requires stronger authorization, recent authentication/MFA where appropriate, and audit logging.
+
+The temporary directly provisioned `SOC_OPERATOR` used during Stage 4 is development/testing infrastructure only and is not the final production privileged-account workflow.
+
+SOC Operator and SOC Supervisor accounts remain planned for mandatory MFA before production operational use.
+
+The detailed invitation-management API/UI is intentionally deferred to later SOC operational-administration implementation and is **not required to close the Stage 4 shell**.
+
+### Remaining Stage 4 work
+
+- install the Playwright Chromium browser runtime and execute the initial Stage 4 web E2E suite;
+- expand/fix E2E coverage if the first run exposes real issues;
+- configure a suitable free custom SMTP provider for Supabase Auth before Stage 4 closes;
+- perform controlled live signup/email-confirmation verification;
+- verify password-recovery/reset;
+- verify sign-out again as needed with a retained test account;
+- perform the consolidated Stage 4 UI/accessibility/correction pass after functional work is complete;
+- clean obsolete/duplicate CSS where appropriate without redesigning approved UI;
+- run final root build, lint, API unit/E2E tests, web E2E, dependency/security checks, environment/secret checks, and `git diff --check`;
+- update this status after the final gate;
+- commit and push;
+- verify remote GitHub Actions CI.
+
+### Exact next step
+
+Install only the Chromium browser required by Playwright, then run the new Stage 4 web E2E suite against the current application.
+
+Stage 4 remains:
+
+`IMPLEMENT → BUILD → LINT → TEST → SECURITY CHECK → MANUAL VERIFICATION → COMMIT → PUSH → REMOTE CI`
+
+Current position: **TEST — initial Playwright browser/runtime execution is next.**
+
+---
+
+## Stage 4 checkpoint — 2026-09-05 — live auth verification and final review
+
+**Status:** IN PROGRESS — Stage 4 functional implementation and live authentication verification are substantially complete. Final consolidated gate, commit, push, and remote CI remain.
+
+### Authentication and email delivery verified
+
+- Brevo Free transactional SMTP is configured as Supabase Custom SMTP using a verified development sender and privately stored SMTP credentials.
+- Supabase remains the authentication provider; Brevo is email transport only.
+- Confirm-signup email template now uses the SSR token-hash callback:
+  `/auth/confirm?token_hash=...&type=email&flow=signup`.
+- Live Tourist registration was verified end-to-end:
+  `register → Brevo confirmation email → token-hash callback → verified Supabase session → Nest Tourist bootstrap → /tourist`.
+- An unconfirmed Tourist identity was manually verified to be unable to sign in.
+- Confirmation-email resend is implemented and manually verified.
+- Check Email displays the exact pending destination email, supports resend with a client cooldown, and provides a Wrong email / Change email path.
+- Public auth forms now include malformed-email validation and common-provider typo suggestions without rejecting legitimate uncommon/custom domains.
+- Signup, sign-in, and password-reset fields have accessible password visibility controls.
+- Signup and reset-password screens provide live password-policy feedback for length, uppercase, lowercase, number, and symbol requirements.
+- Supabase recovery email template now uses the SSR recovery token-hash callback.
+- Live password recovery was verified end-to-end:
+  `forgot password → Brevo recovery email → recovery callback → reset password → provider sign-out → login with new password`.
+- Recovery success messaging remains account-enumeration resistant.
+
+### Web quality and UI corrections
+
+- Playwright browser/runtime is installed for Chromium.
+- Playwright now uses the canonical local origin `http://localhost:3000`; using `127.0.0.1` prevented correct Next development hydration/HMR in the test browser.
+- Stage 4 web Playwright suite passes **18/18 tests**.
+- Tests cover public/auth routes, 404, signed-out Tourist/SOC protection, malformed email handling, email typo suggestion, password requirements, password visibility, Check Email state, and reset-password UI.
+- Emergency-contact country selection now uses consistent SVG flags instead of OS-dependent Unicode flag emoji.
+- Emergency-contact country picker retains search, keyboard operation, calling codes, E.164 serialization, dynamic phone examples, and adaptive up/down placement.
+- Emergency-contact email is optional contact information and is not treated as an authenticated/verified third-party identity.
+- Emergency-contact Relationship and Email address fields are labeled optional; Phone number remains required.
+- Obsolete CSS from the earlier native country `<select>` implementation was removed during final cleanup.
+
+### Deferred account-lifecycle requirement
+
+A public Supabase signup creates an unconfirmed provider identity before confirmation. Stale unconfirmed identities that never become application accounts must later be removed automatically after a configurable grace period.
+
+The eventual cleanup job must require at minimum:
+
+`unconfirmed identity + older than configured grace period + no corresponding application user + no protected privileged invitation/workflow`.
+
+It must be server-only, use provider administrative credentials securely, never delete confirmed/application users, and keep privileged invitation lifecycle separate.
+
+Implementation is deferred to later account-lifecycle/security hardening rather than expanding Stage 4.
+
+### Exact next step
+
+Run the complete Stage 4 local gate:
+
+`BUILD → LINT → API UNIT → API E2E → WEB E2E → SECURITY/AUDIT → SECRET/ENV CHECK → DIFF REVIEW → MANUAL VERIFICATION`
+
+If all checks pass:
+
+`STATUS UPDATE → COMMIT → PUSH → REMOTE CI`.
+
+---
+
+## Stage 4 locally complete — 2026-09-05
+
+**Stage 4 local gate: PASSED.**
+
+The public/authentication foundation and authenticated Tourist/SOC application shells have completed the local implementation, automated-test, security, and manual-verification gates.
+
+Final verified results:
+
+- full monorepo build: passed;
+- full monorepo lint: passed with zero warnings/errors;
+- API unit tests: 42/42 passed;
+- API E2E tests: 31/31 passed with disposable database cleanup;
+- Web Playwright E2E tests: 18/18 passed;
+- GitHub Actions CI now installs Playwright Chromium and runs the Stage 4 Web Playwright E2E suite in addition to the existing API E2E suite.
+- npm audit: 0 vulnerabilities;
+- real local environment files remain ignored and untracked;
+- tracked and untracked commit candidates passed the targeted secret-pattern scan;
+- Tourist workspace, Profile, Emergency contacts, Account, navigation, country selector, and sign-out were manually verified;
+- SOC_OPERATOR workspace access was manually verified;
+- SOC_OPERATOR access to `/tourist` correctly redirects to `/soc`;
+- authenticated route loading states operate as intended;
+- the earlier `/tourist` 500 during final verification was confirmed to be caused only by the local Nest backend having stopped; after restarting the API, authenticated access worked normally.
+
+Stage 4 is locally complete. Remaining release steps are:
+
+`COMMIT → PUSH → REMOTE CI VERIFICATION`.

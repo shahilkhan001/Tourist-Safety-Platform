@@ -4,12 +4,17 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { isPlausibleEmailAddress } from '@/lib/auth/email-validation';
 import { getBrowserSupabaseClient } from '@/lib/supabase/browser';
 
 export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] =
+    useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] =
+    useState(false);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -17,10 +22,22 @@ export function ForgotPasswordForm() {
     event.preventDefault();
     setMessage(null);
 
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get('email') ?? '').trim();
+    const submittedEmail = email.trim();
 
-    const client = getBrowserSupabaseClient();
+    if (
+      !isPlausibleEmailAddress(
+        submittedEmail,
+      )
+    ) {
+      setEmailTouched(true);
+      setMessage(
+        'Enter a valid email address before requesting a password reset.',
+      );
+      return;
+    }
+
+    const client =
+      getBrowserSupabaseClient();
 
     if (!client) {
       setMessage(
@@ -34,7 +51,7 @@ export function ForgotPasswordForm() {
     try {
       const { error } =
         await client.auth.resetPasswordForEmail(
-          email,
+          submittedEmail,
           {
             redirectTo:
               window.location.origin +
@@ -62,9 +79,12 @@ export function ForgotPasswordForm() {
         aria-live="polite"
       >
         <h2>Check your email</h2>
+
         <p>
-          If the address is eligible for password recovery, a
-          reset message has been requested.
+          If an account exists for this email, a password-reset
+          link will arrive shortly at{' '}
+          <strong>{email.trim()}</strong>. Check your inbox and
+          spam folder.
         </p>
       </div>
     );
@@ -79,6 +99,7 @@ export function ForgotPasswordForm() {
         <label htmlFor="recovery-email">
           Email address
         </label>
+
         <input
           id="recovery-email"
           name="email"
@@ -86,7 +107,38 @@ export function ForgotPasswordForm() {
           autoComplete="email"
           required
           maxLength={320}
+          value={email}
+          aria-invalid={
+            emailTouched &&
+            !isPlausibleEmailAddress(email)
+          }
+          aria-describedby={
+            emailTouched &&
+            !isPlausibleEmailAddress(email)
+              ? 'recovery-email-error'
+              : undefined
+          }
+          onChange={(event) =>
+            setEmail(
+              event.currentTarget.value,
+            )
+          }
+          onBlur={() =>
+            setEmailTouched(true)
+          }
         />
+
+        {emailTouched &&
+        email.length > 0 &&
+        !isPlausibleEmailAddress(email) ? (
+          <p
+            id="recovery-email-error"
+            className="field-validation field-validation--error"
+          >
+            Enter a valid email address, for example
+            name@example.com.
+          </p>
+        ) : null}
       </div>
 
       {message ? (
@@ -103,7 +155,9 @@ export function ForgotPasswordForm() {
         type="submit"
         disabled={pending}
       >
-        {pending ? 'Requesting…' : 'Send reset instructions'}
+        {pending
+          ? 'Requesting…'
+          : 'Send reset instructions'}
       </button>
     </form>
   );

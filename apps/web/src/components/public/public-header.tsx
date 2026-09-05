@@ -106,6 +106,13 @@ export function PublicHeader() {
     });
   }
 
+  if (
+    pathname.startsWith('/tourist') ||
+    pathname.startsWith('/soc')
+  ) {
+    return null;
+  }
+
   return (
     <header className="site-header">
       <div className="site-container site-header__inner">
