@@ -987,9 +987,7 @@ Final verified results:
 - authenticated route loading states operate as intended;
 - the earlier `/tourist` 500 during final verification was confirmed to be caused only by the local Nest backend having stopped; after restarting the API, authenticated access worked normally.
 
-Stage 4 is locally complete. Remaining release steps are:
-
-`COMMIT → PUSH → REMOTE CI VERIFICATION`.
+Stage 4 local verification completed successfully. Remote release verification and final closure are recorded in the subsequent Stage 4 checkpoint.
 
 ---
 
@@ -1005,6 +1003,22 @@ The authentication logic was not weakened. CI now supplies non-secret placeholde
 
 A local CI-like web build using those placeholder values passed successfully.
 
-Remaining release step:
+Remote verification result:
 
-`FOLLOW-UP COMMIT → PUSH → REMOTE CI VERIFICATION`.
+- Stage 4 implementation commit: `64ac6aa` — `feat: complete Stage 4 authenticated application shell`;
+- the first remote CI run failed during the Next.js build because CI did not provide the non-secret public Supabase web configuration required by authenticated server layouts;
+- authentication behavior was kept fail-closed; no production authentication logic was weakened;
+- CI was corrected to provide explicit non-secret placeholder web environment values and to install Chromium/run the Web Playwright suite;
+- CI correction commit: `4019b62` — `ci: configure web auth environment for Stage 4`;
+- the correction was pushed successfully to `origin/main`;
+- the subsequent GitHub Actions CI run passed;
+- all local Stage 4 gates had already passed: build, lint, API unit 42/42, API E2E 31/31, Web Playwright 18/18, npm audit with 0 vulnerabilities, targeted secret/env checks, and manual Tourist/SOC verification;
+- Stage 4 is therefore complete locally and remotely.
+
+### Stage 4 completion state
+
+Stage 4 now includes the public/authentication foundation, verified Supabase + Brevo email lifecycle, authenticated Tourist and SOC shells, backend-authoritative role protection, Tourist profile/emergency-contact/account-management foundations, responsive route states, authentication UX hardening, browser E2E coverage, and CI enforcement for the new Web test suite.
+
+Deferred work remains intentionally deferred rather than incomplete Stage 4 work, including scheduled cleanup of stale unconfirmed authentication identities and the production privileged-account invitation-management workflow.
+
+**Exact next step:** begin Stage 5 according to `docs/PROJECT_MASTER_PLAN.md`.
