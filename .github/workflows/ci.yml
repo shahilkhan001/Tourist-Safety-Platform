@@ -39,6 +39,9 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgresql://tourist_safety_app:tourist-safety-ci-password@127.0.0.1:5432/tourist_safety_test
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3001
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: test-publishable-key
 
     steps:
       - name: Checkout repository

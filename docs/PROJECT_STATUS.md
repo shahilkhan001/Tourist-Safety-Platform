@@ -990,3 +990,21 @@ Final verified results:
 Stage 4 is locally complete. Remaining release steps are:
 
 `COMMIT → PUSH → REMOTE CI VERIFICATION`.
+
+---
+
+## Stage 4 remote CI correction — 2026-09-05
+
+The first remote CI run for Stage 4 failed during the Next.js build before Playwright execution because GitHub Actions did not provide the public Supabase web configuration used by authenticated server layouts.
+
+The authentication logic was not weakened. CI now supplies non-secret placeholder values for:
+
+- `NEXT_PUBLIC_API_BASE_URL`;
+- `NEXT_PUBLIC_SUPABASE_URL`;
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+A local CI-like web build using those placeholder values passed successfully.
+
+Remaining release step:
+
+`FOLLOW-UP COMMIT → PUSH → REMOTE CI VERIFICATION`.
