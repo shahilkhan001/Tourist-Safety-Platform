@@ -489,7 +489,7 @@ Master Plan stages:
 - Stage 4 — Web Application Shell: COMPLETE
 - Stage 5 — Coverage and Geospatial Engine: COMPLETE
 - Stage 6 — Tourist Location and Geofencing: COMPLETE
-- Stage 7 — Core SOS: NOT STARTED
+- Stage 7 — Core SOS: COMPLETE
 - Stage 8 — Incident Lifecycle and SOC: NOT STARTED
 - Stage 9 — Authenticated Realtime: NOT STARTED
 - Stage 10 — Incident Communication: NOT STARTED
@@ -1246,4 +1246,140 @@ Stage 6 intentionally implements foreground browser location acquisition and the
 
 ### Exact next step
 
-Begin Stage 7 — Core SOS according to `docs/PROJECT_MASTER_PLAN.md`.
+Stage 7 — Core SOS is complete. The detailed completion checkpoint follows below.
+
+---
+
+## Stage 7 complete — 2026-09-06
+
+**Stage 7 local and remote gates: PASSED.**
+
+Stage 7 implemented the persistence-first Core SOS workflow defined by the Master Plan. The implementation passed local build, lint, automated-test, database/schema, security, manual-browser, commit, push, and remote GitHub Actions verification.
+
+### Core SOS persistence
+
+- Added the `Incident` domain and `Stage7CoreSos1788699000000` database migration.
+- Core Stage 7 incident type is `SOS`.
+- Initial incident states are `REPORTED` and `ACKNOWLEDGED`.
+- SOS incidents are persisted in PostgreSQL before any delivery/realtime boundary is attempted.
+- Incident location is stored as a PostGIS `Point` with SRID 4326 when available.
+- Location snapshot metadata includes accuracy, capture time, and source.
+- SOS can still be created when no location is available.
+- Fresh SOS-submission location is preferred when available.
+- When no fresh SOS location is supplied, the backend may fall back to the Tourist's latest `CurrentLocation`.
+- Location capture timestamps more than five minutes in the future are rejected.
+- Precise incident coordinates are not deliberately written to application logs.
+
+### Idempotent emergency submission
+
+- The client creates a UUID `clientRequestId` for each deliberate SOS attempt.
+- `(tourist_user_id, client_request_id)` is unique in PostgreSQL.
+- Repeating the same Tourist/client-request pair returns the existing incident instead of creating a duplicate.
+- Per-Tourist SOS creation is serialized with a database lock.
+- Concurrent retries for the same request ID create only one incident.
+- A lost client response can therefore be retried using the same request ID without accidentally duplicating the emergency.
+- Different Tourists may independently use the same client request ID.
+- Post-persistence delivery failure does not roll back or erase an already-stored SOS.
+- Stage 7 provides a persistence-first delivery abstraction; authenticated realtime delivery remains a later-stage capability.
+
+### Tourist SOS Web experience
+
+- Added the Tourist SOS dashboard experience.
+- SOS activation requires a second deliberate confirmation before submission.
+- Cancelling before any network attempt discards the unused request ID.
+- After a network attempt, the same request ID is retained for a safe retry if the response may have been lost.
+- Browser geolocation is requested for an SOS snapshot where available.
+- Location failure never blocks emergency persistence.
+- Tourist incident history is loaded from the authenticated backend.
+- The Tourist can manually refresh persisted SOS status.
+- `REPORTED` is presented as received by the platform and awaiting SOC acknowledgement.
+- `ACKNOWLEDGED` is presented as acknowledged by the Safety Operations Center.
+- The UI does not claim that SOC acknowledgement means an external responder was dispatched.
+- Added development-only Stage 7 Playwright harnesses without weakening production authentication/authorization boundaries.
+
+### SOC queue and acknowledgement
+
+- Added authenticated SOC incident-queue access for `SOC_OPERATOR` and `SOC_SUPERVISOR`.
+- Reported incidents are ordered ahead of acknowledged incidents.
+- Added persisted acknowledgement operation.
+- SOC acknowledgement is serialized using a database row lock.
+- Repeated and concurrent acknowledgement are idempotent.
+- Successful acknowledgement records:
+  - `ACKNOWLEDGED` incident status;
+  - acknowledgement timestamp;
+  - authenticated acknowledging SOC application user.
+- Successful acknowledgement writes one `INCIDENT_ACKNOWLEDGED` audit event containing the legitimate state transition.
+- Unknown incident acknowledgement returns not found rather than creating synthetic state.
+
+### Account-deletion interaction
+
+- Unresolved SOS incidents are preserved when a Tourist account is self-deleted.
+- The Tourist application account becomes a deletion tombstone while current profile PII, emergency contacts, current location, geofence state, and geofence-event data are removed according to the existing deletion design.
+- A deleted Tourist cannot regain incident access through the self-service Tourist API.
+- Preserving an existing emergency record prevents account deletion from silently erasing an unresolved operational incident.
+
+### Tourist experience direction
+
+Stage 7 manual UI review established a durable Tourist-product requirement now recorded in `PROJECT_MASTER_PLAN.md`:
+
+- the Tourist experience should be action-first and low-cognitive-load;
+- SOS/emergency actions, active warnings, essential status, and useful map/current-area context should be immediately accessible;
+- a Tourist in an emergency should not need to search through dense information to perform the next necessary action;
+- raw coordinates, UUIDs, location accuracy/source data, audit-style metadata, and detailed history should not dominate the main dashboard;
+- technical/detail information should move to expandable or dedicated status/history interfaces where useful;
+- the SOC workspace may remain more information-dense because operational users require richer detail.
+
+The current Stage 7 interface is therefore a functional intermediate interface rather than the final Tourist-dashboard information architecture.
+
+### Manual end-to-end verification
+
+The real local authenticated workflow was manually verified:
+
+`Tourist SOS -> PostgreSQL incident -> SOC queue -> SOC acknowledgement -> audit event -> Tourist refreshed status`
+
+Manual verification confirmed:
+
+- the Tourist deliberately triggered and confirmed a real SOS;
+- a fresh browser location snapshot was persisted;
+- the incident appeared in the authenticated real SOC queue;
+- the SOC operator acknowledged the incident;
+- PostgreSQL stored `ACKNOWLEDGED`, acknowledgement time, and acknowledging SOC user;
+- one `INCIDENT_ACKNOWLEDGED` audit record stored the `REPORTED -> ACKNOWLEDGED` transition;
+- after returning to the Tourist account, the same incident displayed `Acknowledged`;
+- no UI state falsely claimed external responder dispatch or emergency-authority integration.
+
+### Stage 7 local verification
+
+- API production build: passed;
+- Web production build: passed;
+- API lint: passed with zero warnings/errors;
+- Web lint: passed;
+- API unit tests: 44/44 passed;
+- API E2E tests: 89/89 passed across 10/10 suites;
+- Web Playwright E2E tests: 29/29 passed;
+- Stage 7 Web tests cover deliberate SOS confirmation, fresh-location attachment, location-failure fallback, lost-response idempotent retry, Tourist acknowledgement status, and SOC acknowledgement;
+- disposable E2E database creation/migrations/cleanup: passed;
+- all six current migrations are applied, including `Stage7CoreSos1788699000000`;
+- TypeORM schema drift check: clean;
+- dependency audit: 0 vulnerabilities;
+- real environment files remain ignored and untracked;
+- targeted high-confidence secret scan passed;
+- targeted incident precise-location logging scan passed;
+- `git diff --check` returned no whitespace errors; CRLF-to-LF messages are working-tree normalization notices only.
+
+### Stage 7 remote verification
+
+- implementation commit: `51f1f60` — `feat: implement Stage 7 core SOS`;
+- full implementation commit SHA: `51f1f60af9b3ef8d5c03292581f4b8154e59666f`;
+- implementation commit pushed successfully to `origin/main`;
+- GitHub Actions CI run `34041761156` completed successfully for the exact Stage 7 implementation commit;
+- remote CI verified the configured repository build, lint, automated-test, and CI gates;
+- Stage 7 is therefore COMPLETE locally and remotely.
+
+### Stage boundary
+
+Stage 7 intentionally establishes the persistent Core SOS and initial SOC acknowledgement loop. It does **not** yet implement the full incident lifecycle, operational incident detail/map workflow, triage, responder assignment, responding/resolution/closure states, incident timeline, authenticated realtime updates, incident communication, or responder workflow. Those belong to later Master Plan stages.
+
+### Exact next step
+
+Begin Stage 8 — Incident Lifecycle and SOC according to `docs/PROJECT_MASTER_PLAN.md`.

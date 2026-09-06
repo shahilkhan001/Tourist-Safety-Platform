@@ -178,6 +178,35 @@ Primary responsibilities:
 - self-service account deletion;
 - Android offline/degraded-connectivity behaviour.
 
+### 5.1.1 Tourist Experience Principle
+
+The Tourist-facing Web and Android experiences must be **action-first and low-cognitive-load**, especially during emergency or safety-critical use.
+
+The primary Tourist experience should prioritize:
+
+- immediate SOS/emergency actions;
+- active warnings and advisories;
+- essential incident/SOS status;
+- map and current-area context;
+- the next action the Tourist may need to take.
+
+A Tourist should not need to search through dense operational or technical information to perform a safety-critical action.
+
+Technical or diagnostic details such as:
+
+- raw latitude/longitude;
+- internal UUIDs;
+- location accuracy;
+- location-source metadata;
+- audit-style metadata;
+- detailed event/history records;
+
+must not dominate the main Tourist dashboard. Where useful, these should be available through expandable details, dedicated status/history views, or other secondary interfaces.
+
+The SOC workspace may intentionally be more information-dense because operational users require richer incident context.
+
+This information hierarchy must not weaken truthful safety-state wording, accessibility, privacy, or the ability to inspect relevant details when needed.
+
 ### 5.2 Safety Operations Center
 
 A professional operational interface replacing the weak legacy admin dashboard.
