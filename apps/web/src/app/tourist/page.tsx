@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import {
   LocationSafetyPanel,
 } from '@/components/tourist/location-safety-panel';
+import {
+  SosPanel,
+} from '@/components/tourist/sos-panel';
 
 export const metadata: Metadata = {
   title: 'Tourist dashboard',
@@ -9,24 +12,30 @@ export const metadata: Metadata = {
 
 export default function TouristDashboardPage() {
   return (
-    <div className="app-page">
-      <header className="app-page__header">
+    <div className="app-page tourist-dashboard">
+      <header className="tourist-dashboard__header">
         <div>
           <span className="app-page__eyebrow">
-            Tourist dashboard
+            Tourist safety center
           </span>
 
-          <h1>Safety status</h1>
+          <h1>Your safety dashboard</h1>
 
           <p>
-            Check mapped location coverage and receive
-            geofence warnings while you choose to share
-            your browser location.
+            Emergency reporting and location-aware
+            safety information in one place.
           </p>
         </div>
       </header>
 
-      <LocationSafetyPanel />
+      <SosPanel />
+
+      <section
+        className="tourist-dashboard__location"
+        aria-label="Location safety"
+      >
+        <LocationSafetyPanel />
+      </section>
     </div>
   );
 }

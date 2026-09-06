@@ -908,4 +908,191 @@ describe('Account deletion (e2e)', () => {
       },
     ]);
   });
+
+  it('preserves an unresolved SOS when the Tourist account is deleted',
+    async () => {
+      await bootstrap();
+
+      const users =
+        await dataSource.query<
+          Array<{ id: string }>
+        >(
+          `
+            SELECT id
+            FROM users
+            WHERE auth_user_id = $1
+          `,
+          [authUserId],
+        );
+
+      expect(users).toHaveLength(1);
+
+      const touristUserId =
+        users[0].id;
+
+      const clientRequestId =
+        '84000000-0000-4000-8000-000000000001';
+
+      const created =
+        await dataSource.query<
+          Array<{
+            id: string;
+          }>
+        >(
+          `
+            INSERT INTO incidents (
+              tourist_user_id,
+              client_request_id,
+              incident_type,
+              status
+            )
+            VALUES (
+              $1,
+              $2,
+              'SOS',
+              'REPORTED'
+            )
+            RETURNING id
+          `,
+          [
+            touristUserId,
+            clientRequestId,
+          ],
+        );
+
+      expect(created).toHaveLength(1);
+
+      const incidentId =
+        created[0].id;
+
+      await requestDeletion(204);
+
+      expect(
+        deleteAuthUser,
+      ).toHaveBeenCalledTimes(1);
+
+      expect(
+        deleteAuthUser,
+      ).toHaveBeenCalledWith(
+        authUserId,
+      );
+
+      const deletedUsers =
+        await dataSource.query<
+          Array<{
+            status: UserStatus;
+            hasDeletedAt: boolean;
+          }>
+        >(
+          `
+            SELECT
+              status,
+              deleted_at IS NOT NULL
+                AS "hasDeletedAt"
+            FROM users
+            WHERE id = $1
+          `,
+          [touristUserId],
+        );
+
+      expect(deletedUsers).toEqual([
+        {
+          status:
+            UserStatus.DELETED,
+          hasDeletedAt: true,
+        },
+      ]);
+
+      const incidents =
+        await dataSource.query<
+          Array<{
+            id: string;
+            touristUserId: string;
+            clientRequestId: string;
+            incidentType: string;
+            status: string;
+          }>
+        >(
+          `
+            SELECT
+              id,
+              tourist_user_id
+                AS "touristUserId",
+              client_request_id
+                AS "clientRequestId",
+              incident_type
+                AS "incidentType",
+              status
+            FROM incidents
+            WHERE id = $1
+          `,
+          [incidentId],
+        );
+
+      expect(incidents).toEqual([
+        {
+          id: incidentId,
+          touristUserId,
+          clientRequestId,
+          incidentType: 'SOS',
+          status: 'REPORTED',
+        },
+      ]);
+
+      const sensitiveCounts =
+        await dataSource.query<
+          Array<{
+            profilesCount: number;
+            contactsCount: number;
+            currentLocationsCount: number;
+            zoneStatesCount: number;
+            geofenceEventsCount: number;
+          }>
+        >(`
+          SELECT
+            (
+              SELECT count(*)::int
+              FROM tourist_profiles
+            ) AS "profilesCount",
+            (
+              SELECT count(*)::int
+              FROM emergency_contacts
+            ) AS "contactsCount",
+            (
+              SELECT count(*)::int
+              FROM current_locations
+            ) AS "currentLocationsCount",
+            (
+              SELECT count(*)::int
+              FROM tourist_zone_states
+            ) AS "zoneStatesCount",
+            (
+              SELECT count(*)::int
+              FROM geofence_events
+            ) AS "geofenceEventsCount"
+        `);
+
+      expect(sensitiveCounts)
+        .toEqual([
+          {
+            profilesCount: 0,
+            contactsCount: 0,
+            currentLocationsCount: 0,
+            zoneStatesCount: 0,
+            geofenceEventsCount: 0,
+          },
+        ]);
+
+      await request(
+        app.getHttpServer(),
+      )
+        .get('/api/v1/incidents/me')
+        .set(
+          'Authorization',
+          `Bearer ${validToken}`,
+        )
+        .expect(403);
+    },
+  );
+
 });

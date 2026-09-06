@@ -9,6 +9,7 @@ import { validateEnvironment } from './config/environment';
 import { createDatabaseOptions } from './database/database.config';
 import { GeographyModule } from './geography/geography.module';
 import { HealthModule } from './health/health.module';
+import { IncidentsModule } from './incidents/incidents.module';
 import { LocationModule } from './location/location.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { LocationModule } from './location/location.module';
     AccountsModule,
     GeographyModule,
     LocationModule,
+    IncidentsModule,
     HealthModule,
   ],
   controllers: [AppController],

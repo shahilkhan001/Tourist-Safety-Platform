@@ -3358,3 +3358,764 @@ button:focus-visible {
     flex-direction: column;
   }
 }
+
+
+/* Stage 7 — Core SOS and SOC queue */
+
+.sos-panel,
+.soc-incident-queue {
+  display: grid;
+  gap: 1rem;
+}
+
+.sos-panel__hero,
+.sos-confirmation,
+.sos-history,
+.soc-incident-queue {
+  border: 1px solid var(--border, #dbe3ea);
+  border-radius: 1rem;
+  background: #ffffff;
+  padding: 1.25rem;
+}
+
+.sos-panel__hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-width: 2px;
+  border-color: #d9a4a0;
+}
+
+.sos-panel__hero h2,
+.sos-confirmation h3,
+.sos-history h3,
+.soc-incident-queue h2,
+.soc-incident-card h3 {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.sos-panel__hero p,
+.sos-confirmation p,
+.soc-incident-queue__heading p,
+.soc-incident-card p,
+.soc-queue-empty p,
+.sos-history__empty p {
+  margin: 0;
+}
+
+.sos-panel__label,
+.sos-confirmation__label,
+.incident-status {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sos-panel__label,
+.sos-confirmation__label {
+  color: #9f302c;
+}
+
+.sos-primary-button {
+  flex: 0 0 auto;
+  width: 8.5rem;
+  min-height: 8.5rem;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: #b8322d;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.65rem;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 0.45rem #f8e6e4,
+    0 0.75rem 1.8rem rgba(126, 31, 27, 0.2);
+}
+
+.sos-primary-button span {
+  max-width: 6.5rem;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.sos-primary-button:hover:not(:disabled) {
+  background: #9f2925;
+}
+
+.sos-primary-button:focus-visible,
+.sos-confirm-button:focus-visible {
+  outline: 3px solid var(--focus, #126b52);
+  outline-offset: 4px;
+}
+
+.sos-primary-button:disabled,
+.sos-confirm-button:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+
+.sos-confirmation {
+  display: grid;
+  gap: 1rem;
+  border-width: 2px;
+  border-color: #c74a45;
+  background: #fffafa;
+}
+
+.sos-confirmation__actions,
+.soc-incident-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sos-confirm-button {
+  min-height: 2.75rem;
+  padding: 0.68rem 1rem;
+  border: 1px solid #a52f2a;
+  border-radius: 0.65rem;
+  background: #b8322d;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sos-confirm-button:hover:not(:disabled) {
+  background: #9f2925;
+}
+
+.sos-message {
+  border: 1px solid;
+  border-radius: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.sos-message--success {
+  border-color: #a8d8c8;
+  background: #f2faf7;
+  color: #086348;
+}
+
+.sos-message--error {
+  border-color: #e2aaa6;
+  background: #fff6f5;
+  color: #9f302c;
+}
+
+.sos-message--info {
+  border-color: #bed6e7;
+  background: #f5f9fc;
+  color: #34566d;
+}
+
+.sos-history {
+  display: grid;
+  gap: 1rem;
+}
+
+.sos-history__heading,
+.soc-incident-queue__heading,
+.soc-incident-card__top,
+.sos-incident-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sos-history__heading h3 {
+  margin-bottom: 0;
+}
+
+.sos-history__empty,
+.soc-queue-empty {
+  border: 1px dashed #cfd9e2;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  color: #526273;
+}
+
+.sos-history__empty strong,
+.soc-queue-empty strong {
+  color: var(--text, #18252d);
+}
+
+.sos-history__list,
+.soc-incident-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.sos-incident-card,
+.soc-incident-card {
+  border: 1px solid #dbe3ea;
+  border-radius: 0.875rem;
+  padding: 1rem;
+  background: #ffffff;
+}
+
+.soc-incident-card--reported {
+  border-width: 2px;
+  border-color: #d58f89;
+}
+
+.sos-incident-card__top h4,
+.soc-incident-card__top h3 {
+  margin: 0.3rem 0 0;
+}
+
+.sos-incident-card__top time,
+.soc-incident-card__top time {
+  color: #526273;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.incident-status {
+  border-radius: 999px;
+  padding: 0.28rem 0.5rem;
+}
+
+.incident-status--reported {
+  background: #fde8e6;
+  color: #9f302c;
+}
+
+.incident-status--acknowledged {
+  background: #e5f5ef;
+  color: #087657;
+}
+
+.incident-facts {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.incident-facts--soc {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+.incident-facts div {
+  min-width: 0;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.incident-facts dt {
+  color: #526273;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.incident-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.sos-panel__disclaimer,
+.soc-incident-queue__notice {
+  margin: 0;
+  color: #526273;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.soc-incident-queue__heading {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e9ee;
+}
+
+.soc-incident-queue__controls {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: end;
+  gap: 0.65rem;
+}
+
+.soc-queue-summary {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+}
+
+.soc-queue-summary span {
+  color: #526273;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.soc-queue-summary strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.soc-incident-card {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.soc-acknowledged-note {
+  color: #087657;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+@media (max-width: 820px) {
+  .sos-panel__hero,
+  .sos-history__heading,
+  .soc-incident-queue__heading,
+  .soc-incident-card__top,
+  .sos-incident-card__top {
+    flex-direction: column;
+  }
+
+  .sos-primary-button {
+    width: 7.25rem;
+    min-height: 7.25rem;
+  }
+
+  .soc-incident-queue__controls,
+  .soc-queue-summary {
+    justify-items: start;
+  }
+
+  .incident-facts,
+  .incident-facts--soc {
+    grid-template-columns: 1fr;
+  }
+
+  .sos-incident-card__top time,
+  .soc-incident-card__top time {
+    text-align: left;
+  }
+}
+
+@media (max-width: 520px) {
+  .sos-confirmation__actions {
+    display: grid;
+  }
+
+  .sos-confirmation__actions .button,
+  .sos-confirm-button {
+    width: 100%;
+  }
+}
+
+/* ---------- End Stage 7 SOS and SOC queue ---------- */
+
+
+/* Stage 7 — Tourist dashboard polish */
+
+/* ---------- Application shell refinement ---------- */
+
+.app-layout {
+  grid-template-columns:
+    15rem minmax(0, 1fr);
+}
+
+.app-sidebar {
+  padding: 1.2rem 1rem;
+}
+
+.app-main {
+  min-width: 0;
+  padding: 2rem clamp(1.25rem, 3vw, 3rem) 3.5rem;
+}
+
+.app-header {
+  min-height: 4.75rem;
+}
+
+.app-navigation {
+  gap: 0.35rem;
+}
+
+.app-navigation__link {
+  min-height: 2.9rem;
+  display: flex;
+  align-items: center;
+  border-radius: 0.75rem;
+  padding-inline: 0.9rem;
+}
+
+/* ---------- Dashboard container ---------- */
+
+.tourist-dashboard {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  gap: 1.35rem;
+}
+
+.tourist-dashboard__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.15rem 0 0.25rem;
+}
+
+.tourist-dashboard__header h1 {
+  margin: 0.28rem 0 0.4rem;
+  max-width: 18ch;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.tourist-dashboard__header p {
+  max-width: 42rem;
+  margin: 0;
+  color: #526273;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+/* ---------- SOS command center ---------- */
+
+.sos-panel {
+  display: grid;
+  grid-template-columns:
+    minmax(18rem, 0.72fr)
+    minmax(0, 1.28fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.sos-panel__hero,
+.sos-history {
+  margin: 0;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(21, 38, 47, 0.03),
+    0 10px 30px rgba(21, 38, 47, 0.035);
+}
+
+.sos-panel__hero {
+  min-height: 17rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1.2rem;
+  border: 1px solid #e8c3c0;
+  border-left: 4px solid #b8322d;
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff 0%,
+      #fffafa 100%
+    );
+}
+
+.sos-panel__hero > div {
+  max-width: 32rem;
+}
+
+.sos-panel__hero h2 {
+  margin-top: 0.45rem;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.sos-panel__hero p {
+  color: #596775;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.sos-panel__label {
+  color: #a52f2a;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+}
+
+.sos-primary-button {
+  width: 100%;
+  min-height: 3.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border-radius: 0.8rem;
+  padding: 0.8rem 1rem;
+  box-shadow: none;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+.sos-primary-button span {
+  max-width: none;
+  padding-left: 0.7rem;
+  border-left:
+    1px solid rgba(255, 255, 255, 0.35);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+/* ---------- Confirmation ---------- */
+
+.sos-confirmation {
+  grid-column: 1 / -1;
+  padding: 1.1rem 1.2rem;
+  border-radius: 0.9rem;
+  background: #fffafa;
+}
+
+.sos-confirmation h3 {
+  font-size: 1.15rem;
+}
+
+.sos-confirmation__actions {
+  justify-content: flex-end;
+}
+
+/* ---------- Messages span full dashboard ---------- */
+
+.sos-message,
+.sos-panel__disclaimer {
+  grid-column: 1 / -1;
+}
+
+.sos-message {
+  margin: 0;
+}
+
+/* ---------- Emergency history ---------- */
+
+.sos-history {
+  min-width: 0;
+  min-height: 17rem;
+  gap: 0.85rem;
+  background: #ffffff;
+}
+
+.sos-history__heading {
+  align-items: center;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #e9eef2;
+}
+
+.sos-history__heading h3 {
+  margin-top: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.sos-history__heading .button {
+  min-height: 2.45rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.sos-history__list {
+  gap: 0.7rem;
+}
+
+.sos-incident-card {
+  padding: 0.95rem 1rem;
+  border-color: #e0e7ec;
+  background: #fbfcfc;
+}
+
+.sos-incident-card__top {
+  align-items: center;
+}
+
+.sos-incident-card__top h4 {
+  margin-top: 0.28rem;
+  font-size: 1rem;
+}
+
+.sos-incident-card > p {
+  margin: 0.65rem 0 0;
+  color: #4f6070;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.incident-status {
+  padding: 0.22rem 0.52rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.075em;
+}
+
+.incident-facts {
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.25rem;
+  margin-top: 0.85rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e5ebef;
+}
+
+.incident-facts dt {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+.incident-facts dd {
+  font-size: 0.82rem;
+}
+
+.sos-panel__disclaimer {
+  padding: 0 0.1rem;
+  color: #657483;
+  font-size: 0.76rem;
+}
+
+/* ---------- Location section ---------- */
+
+.tourist-dashboard__location {
+  min-width: 0;
+}
+
+.location-safety {
+  gap: 0.85rem;
+}
+
+.location-safety__control,
+.location-status,
+.location-coverage,
+.location-unsupported,
+.location-zones,
+.location-safety__empty,
+.location-alert {
+  padding: 1.1rem 1.2rem;
+  border-radius: 0.9rem;
+  box-shadow:
+    0 1px 2px rgba(21, 38, 47, 0.025);
+}
+
+.location-safety__control {
+  gap: 0.85rem;
+}
+
+.location-safety__control h2 {
+  font-size: 1.2rem;
+}
+
+.location-safety__control > div:first-child p {
+  max-width: 50rem;
+  color: #526273;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.location-safety__actions {
+  gap: 0.65rem;
+}
+
+.location-safety__actions .button {
+  min-height: 2.7rem;
+}
+
+.location-safety__privacy {
+  padding-top: 0.75rem;
+  border-top: 1px solid #e8edef;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.location-safety__empty {
+  padding-block: 1rem;
+}
+
+.location-safety__empty h2 {
+  font-size: 1.05rem;
+}
+
+.location-safety__empty p {
+  color: #526273;
+  font-size: 0.88rem;
+}
+
+/*
+ * Only while there is no evaluated location result, use a compact
+ * two-column monitoring/empty-state arrangement on larger screens.
+ */
+@media (min-width: 980px) {
+  .location-safety:has(
+    > .location-safety__empty
+  ) {
+    grid-template-columns:
+      minmax(0, 1.15fr)
+      minmax(18rem, 0.85fr);
+  }
+
+  .location-safety:has(
+    > .location-safety__empty
+  ) > .form-message {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1100px) {
+  .app-layout {
+    grid-template-columns:
+      13.5rem minmax(0, 1fr);
+  }
+
+  .sos-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .sos-confirmation,
+  .sos-message,
+  .sos-panel__disclaimer {
+    grid-column: auto;
+  }
+
+  .sos-panel__hero,
+  .sos-history {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-main {
+    padding:
+      1.5rem 1rem 2.5rem;
+  }
+
+  .tourist-dashboard__header h1 {
+    font-size: 2rem;
+  }
+
+  .sos-panel__hero,
+  .sos-history,
+  .location-safety__control,
+  .location-safety__empty {
+    padding: 1rem;
+  }
+
+  .incident-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- End Stage 7 Tourist dashboard polish ---------- */
