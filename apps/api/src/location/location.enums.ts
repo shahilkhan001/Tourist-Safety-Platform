@@ -1,0 +1,16 @@
+export enum LocationSource {
+  BROWSER_GEOLOCATION = 'BROWSER_GEOLOCATION',
+}
+
+export enum GeofenceState {
+  OUTSIDE = 'OUTSIDE',
+  APPROACHING = 'APPROACHING',
+  INSIDE = 'INSIDE',
+}
+
+export enum GeofenceEventType {
+  APPROACH_STARTED = 'APPROACH_STARTED',
+  ENTERED = 'ENTERED',
+  EXITED = 'EXITED',
+  WARNING_SENT = 'WARNING_SENT',
+}

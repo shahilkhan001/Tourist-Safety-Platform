@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import {
+  LocationSafetyPanel,
+} from '@/components/tourist/location-safety-panel';
 
 export const metadata: Metadata = {
   title: 'Tourist dashboard',
@@ -12,40 +15,18 @@ export default function TouristDashboardPage() {
           <span className="app-page__eyebrow">
             Tourist dashboard
           </span>
-          <h1>Your safety workspace</h1>
+
+          <h1>Safety status</h1>
+
           <p>
-            Access your tourist profile and account settings from
-            this authenticated workspace. Safety monitoring,
-            incidents, SOS, advisories, and digital identity
-            features will be introduced in their respective
-            implementation stages.
+            Check mapped location coverage and receive
+            geofence warnings while you choose to share
+            your browser location.
           </p>
         </div>
       </header>
 
-      <section
-        className="app-empty-state"
-        aria-labelledby="dashboard-foundation-title"
-      >
-        <div
-          className="app-empty-state__mark"
-          aria-hidden="true"
-        >
-          TS
-        </div>
-
-        <div>
-          <h2 id="dashboard-foundation-title">
-            Tourist workspace ready
-          </h2>
-          <p>
-            Your authenticated application shell is active. No
-            operational safety status is being inferred or shown
-            until the corresponding platform capabilities are
-            implemented.
-          </p>
-        </div>
-      </section>
+      <LocationSafetyPanel />
     </div>
   );
 }

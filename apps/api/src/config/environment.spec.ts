@@ -5,6 +5,8 @@ const validDatabaseUrl =
 
 const defaultWebOrigin = 'http://localhost:3000';
 
+const defaultGeofenceEventRetentionDays = 30;
+
 const validSupabaseConfig = {
   SUPABASE_URL: 'https://example-project.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
@@ -21,6 +23,8 @@ describe('validateEnvironment', () => {
       PORT: 3001,
       WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
+      GEOFENCE_EVENT_RETENTION_DAYS:
+        defaultGeofenceEventRetentionDays,
     });
   });
 
@@ -36,6 +40,8 @@ describe('validateEnvironment', () => {
       PORT: 8080,
       WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
+      GEOFENCE_EVENT_RETENTION_DAYS:
+        defaultGeofenceEventRetentionDays,
     });
   });
 
@@ -50,6 +56,8 @@ describe('validateEnvironment', () => {
       PORT: 3001,
       WEB_ORIGIN: 'https://tourist-safety.example',
       DATABASE_URL: validDatabaseUrl,
+      GEOFENCE_EVENT_RETENTION_DAYS:
+        defaultGeofenceEventRetentionDays,
     });
   });
 
@@ -83,6 +91,8 @@ describe('validateEnvironment', () => {
       PORT: 3001,
       WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
+      GEOFENCE_EVENT_RETENTION_DAYS:
+        defaultGeofenceEventRetentionDays,
       ...validSupabaseConfig,
     });
   });
@@ -99,9 +109,40 @@ describe('validateEnvironment', () => {
       PORT: 3001,
       WEB_ORIGIN: defaultWebOrigin,
       DATABASE_URL: validDatabaseUrl,
+      GEOFENCE_EVENT_RETENTION_DAYS:
+        defaultGeofenceEventRetentionDays,
       ...validSupabaseConfig,
       SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
     });
+  });
+
+  it('accepts an explicit geofence-event retention period', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        GEOFENCE_EVENT_RETENTION_DAYS: '45',
+      }).GEOFENCE_EVENT_RETENTION_DAYS,
+    ).toBe(45);
+  });
+
+  it('rejects an invalid geofence-event retention period', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        GEOFENCE_EVENT_RETENTION_DAYS: '0',
+      }),
+    ).toThrow(
+      'Invalid environment configuration',
+    );
+
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        GEOFENCE_EVENT_RETENTION_DAYS: '366',
+      }),
+    ).toThrow(
+      'Invalid environment configuration',
+    );
   });
 
   it('rejects a missing DATABASE_URL', () => {

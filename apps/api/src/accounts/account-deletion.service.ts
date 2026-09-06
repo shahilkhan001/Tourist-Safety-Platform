@@ -299,12 +299,30 @@ export class AccountDeletionService {
       }
 
       /*
-       * Stage 3 currently owns TouristProfile and
-       * EmergencyContact PII. Emergency contacts cascade
-       * from the profile. As later user-owned models are
-       * introduced, this orchestration must be extended
-       * according to their retention requirements.
+       * Stage 6 location data is highly sensitive operational
+       * data. Remove current location, geofence state, and
+       * geofence-event history before finalizing the account
+       * tombstone. Emergency contacts then cascade from the
+       * TouristProfile deletion below.
        */
+      await manager.query(
+        `DELETE FROM geofence_events
+         WHERE tourist_user_id = $1`,
+        [userId],
+      );
+
+      await manager.query(
+        `DELETE FROM tourist_zone_states
+         WHERE tourist_user_id = $1`,
+        [userId],
+      );
+
+      await manager.query(
+        `DELETE FROM current_locations
+         WHERE tourist_user_id = $1`,
+        [userId],
+      );
+
       await manager.delete(TouristProfile, {
         userId,
       });

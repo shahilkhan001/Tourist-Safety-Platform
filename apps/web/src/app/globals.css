@@ -3146,3 +3146,215 @@ button:focus-visible {
 }
 
 /* ---------- End email typo suggestion ---------- */
+
+/* Stage 6 — Tourist location and geofencing */
+
+.location-safety {
+  display: grid;
+  gap: 1rem;
+}
+
+.location-safety__control,
+.location-status,
+.location-coverage,
+.location-unsupported,
+.location-zones,
+.location-safety__empty,
+.location-alert {
+  border: 1px solid var(--border-color, #dbe3ea);
+  border-radius: 1rem;
+  background: #ffffff;
+  padding: 1.25rem;
+}
+
+.location-safety__control {
+  display: grid;
+  gap: 1rem;
+}
+
+.location-safety__control h2,
+.location-status h2,
+.location-coverage h2,
+.location-unsupported h2,
+.location-zones h2,
+.location-safety__empty h2,
+.location-alert h2 {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.location-safety__control p,
+.location-status p,
+.location-unsupported p,
+.location-safety__empty p,
+.location-alert p {
+  margin: 0;
+}
+
+.location-safety__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.location-safety__monitor-state {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.location-safety__privacy {
+  font-size: 0.875rem;
+  color: #526273;
+}
+
+.location-alert {
+  border-width: 2px;
+}
+
+.location-alert__label,
+.location-status__label,
+.location-zone-card__state,
+.location-zone-card__severity {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.location-status {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.location-status--inside {
+  border-width: 2px;
+}
+
+.location-status--approaching {
+  border-width: 2px;
+}
+
+.location-status--unsupported {
+  border-style: dashed;
+}
+
+.location-status__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.location-status__facts div,
+.location-zone-card dl div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.location-status__facts dt,
+.location-zone-card dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #526273;
+}
+
+.location-status__facts dd,
+.location-zone-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.location-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.location-coverage__list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.location-coverage__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid #e5e9ee;
+  padding-top: 0.75rem;
+}
+
+.location-coverage__list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.location-coverage__list span {
+  color: #526273;
+}
+
+.location-zones__grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(16rem, 1fr)
+  );
+  gap: 1rem;
+}
+
+.location-zone-card {
+  border: 1px solid #dbe3ea;
+  border-radius: 0.875rem;
+  padding: 1rem;
+}
+
+.location-zone-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.location-zone-card__top h3 {
+  margin: 0.3rem 0 0;
+}
+
+.location-zone-card dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.location-zone-card__advisory {
+  margin: 0;
+  border-top: 1px solid #e5e9ee;
+  padding-top: 0.75rem;
+}
+
+.location-zone-card__synthetic {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #526273;
+}
+
+.location-safety__empty {
+  border-style: dashed;
+}
+
+@media (max-width: 720px) {
+  .location-status__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .location-zone-card__top {
+    flex-direction: column;
+  }
+}

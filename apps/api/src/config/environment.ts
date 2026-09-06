@@ -19,6 +19,12 @@ const environmentSchema = z
         message:
           'DATABASE_URL must be a valid postgres or postgresql URL with a host and database name.',
       }),
+    GEOFENCE_EVENT_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(30),
     SUPABASE_URL: z.string().url().optional(),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),

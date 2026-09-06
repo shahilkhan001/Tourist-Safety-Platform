@@ -81,6 +81,11 @@ describe('Account deletion (e2e)', () => {
 
     await dataSource.query(`
       TRUNCATE TABLE
+        geofence_events,
+        tourist_zone_states,
+        current_locations,
+        risk_zones,
+        coverage_regions,
         account_deletion_requests,
         emergency_contacts,
         tourist_profiles,
@@ -192,6 +197,163 @@ describe('Account deletion (e2e)', () => {
       })
       .expect(201);
 
+    const applicationUsers =
+      await dataSource.query<
+        Array<{ id: string }>
+      >(
+        `
+          SELECT id
+          FROM users
+          WHERE auth_user_id = $1
+        `,
+        [authUserId],
+      );
+
+    const touristUserId =
+      applicationUsers[0].id;
+
+    const coverageRegionId =
+      '66666666-6666-4666-8666-666666666667';
+
+    const riskZoneId =
+      '66666666-6666-4666-8666-666666666668';
+
+    await dataSource.query(
+      `
+        INSERT INTO coverage_regions (
+          id,
+          name,
+          coverage_type,
+          geometry,
+          is_active
+        )
+        VALUES (
+          $1,
+          'Deletion Test Coverage',
+          'HAZARD_DATASET',
+          ST_Multi(
+            ST_MakeEnvelope(
+              88.60,
+              27.30,
+              88.70,
+              27.40,
+              4326
+            )
+          ),
+          true
+        )
+      `,
+      [coverageRegionId],
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO risk_zones (
+          id,
+          coverage_region_id,
+          name,
+          category,
+          severity,
+          geometry,
+          warning_distance_m,
+          is_synthetic,
+          is_active
+        )
+        VALUES (
+          $1,
+          $2,
+          'Deletion Test Zone',
+          'LANDSLIDE',
+          'HIGH',
+          ST_Multi(
+            ST_MakeEnvelope(
+              88.62,
+              27.32,
+              88.63,
+              27.33,
+              4326
+            )
+          ),
+          1000,
+          true,
+          true
+        )
+      `,
+      [
+        riskZoneId,
+        coverageRegionId,
+      ],
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO current_locations (
+          tourist_user_id,
+          geometry,
+          accuracy_m,
+          captured_at,
+          received_at,
+          source
+        )
+        VALUES (
+          $1,
+          ST_SetSRID(
+            ST_MakePoint(88.625, 27.325),
+            4326
+          ),
+          10,
+          now(),
+          now(),
+          'BROWSER_GEOLOCATION'
+        )
+      `,
+      [touristUserId],
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO tourist_zone_states (
+          tourist_user_id,
+          risk_zone_id,
+          state,
+          last_transition_at
+        )
+        VALUES (
+          $1,
+          $2,
+          'INSIDE',
+          now()
+        )
+      `,
+      [
+        touristUserId,
+        riskZoneId,
+      ],
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO geofence_events (
+          tourist_user_id,
+          risk_zone_id,
+          event_type,
+          from_state,
+          to_state
+        )
+        VALUES (
+          $1,
+          $2,
+          'ENTERED',
+          'OUTSIDE',
+          'INSIDE'
+        )
+      `,
+      [
+        touristUserId,
+        riskZoneId,
+      ],
+    );
+
     await requestDeletion(204);
 
     expect(deleteAuthUser).toHaveBeenCalledTimes(1);
@@ -224,6 +386,9 @@ describe('Account deletion (e2e)', () => {
       Array<{
         profiles_count: number;
         contacts_count: number;
+        current_locations_count: number;
+        zone_states_count: number;
+        geofence_events_count: number;
       }>
     >(`
       SELECT
@@ -234,13 +399,28 @@ describe('Account deletion (e2e)', () => {
         (
           SELECT count(*)::int
           FROM emergency_contacts
-        ) AS contacts_count
+        ) AS contacts_count,
+        (
+          SELECT count(*)::int
+          FROM current_locations
+        ) AS current_locations_count,
+        (
+          SELECT count(*)::int
+          FROM tourist_zone_states
+        ) AS zone_states_count,
+        (
+          SELECT count(*)::int
+          FROM geofence_events
+        ) AS geofence_events_count
     `);
 
     expect(piiCounts).toEqual([
       {
         profiles_count: 0,
         contacts_count: 0,
+        current_locations_count: 0,
+        zone_states_count: 0,
+        geofence_events_count: 0,
       },
     ]);
 
