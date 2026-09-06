@@ -488,7 +488,7 @@ Master Plan stages:
 - Stage 3 — Authentication and Account Lifecycle: COMPLETE
 - Stage 4 — Web Application Shell: COMPLETE
 - Stage 5 — Coverage and Geospatial Engine: COMPLETE
-- Stage 6 — Tourist Location and Geofencing: NOT STARTED
+- Stage 6 — Tourist Location and Geofencing: COMPLETE
 - Stage 7 — Core SOS: NOT STARTED
 - Stage 8 — Incident Lifecycle and SOC: NOT STARTED
 - Stage 9 — Authenticated Realtime: NOT STARTED
@@ -1135,4 +1135,115 @@ Stage 5 intentionally does **not** implement Tourist location persistence, geofe
 
 ### Exact next step
 
-Begin Stage 6 — Tourist Location and Geofencing according to `docs/PROJECT_MASTER_PLAN.md`.
+Stage 6 — Tourist Location and Geofencing is complete. The detailed completion checkpoint follows below.
+
+---
+
+## Stage 6 complete — 2026-09-06
+
+**Stage 6 local and remote gates: PASSED.**
+
+Stage 6 implemented the foreground Tourist location and geofencing foundation on top of the Stage 5 PostGIS geography engine. The implementation passed local build, lint, automated-test, database, retention, security/privacy, manual-browser, commit, push, and remote GitHub Actions verification.
+
+### Tourist location persistence and API
+
+- Added authenticated Tourist-only `POST /api/v1/location`.
+- Browser coordinates are submitted in the JSON request body rather than placed in URLs.
+- Added `CurrentLocation` with exactly one latest precise-location record per Tourist.
+- Current location uses PostGIS `Point` geometry with SRID 4326.
+- Stored location metadata includes accuracy, client capture time, trusted server receive time, and browser-geolocation source.
+- Stage 6 does not create permanent raw Tourist travel history.
+- Per-Tourist location submissions are serialized using a database row lock.
+- Older samples are rejected so stale updates cannot overwrite the latest location.
+- Same-timestamp retries are accepted only when coordinate and accuracy values match exactly.
+- Samples more than five minutes in the future are rejected to prevent a malicious or badly skewed client clock from poisoning future location ordering.
+- Risk-zone validity is evaluated using trusted server time rather than caller-supplied capture time.
+
+### Geofence state and transition engine
+
+- Added stable states:
+  `OUTSIDE`, `APPROACHING`, and `INSIDE`.
+- Added meaningful geofence event history:
+  `APPROACH_STARTED`, `ENTERED`, `EXITED`, and `WARNING_SENT`.
+- Added `TouristZoneState` with one current state per Tourist/risk-zone pair.
+- Added coordinate-free `GeofenceEvent` records; precise coordinates are intentionally not copied into event history.
+- Risk evaluation uses each active zone's own configured `warningDistanceM`.
+- Exact polygon boundaries count as inside.
+- `OUTSIDE -> APPROACHING` produces an approach transition and warning.
+- `OUTSIDE -> INSIDE` and `APPROACHING -> INSIDE` produce entry transitions and entry warnings.
+- `INSIDE -> APPROACHING` records an exit while leaving the current stable state as `APPROACHING`, without immediately sending a duplicate approach warning.
+- `INSIDE -> OUTSIDE` records an exit.
+- `APPROACHING -> OUTSIDE` resets state without generating a false warning/event.
+- Unchanged state does not repeatedly generate duplicate transition warnings.
+- Concurrent identical first samples are serialized so only one meaningful transition/warning pair is persisted.
+- Inactive or expired risk-zone reconciliation does not generate a false exit when the Tourist remains geometrically inside.
+
+### Unsupported-area behavior
+
+- Current location may still be stored when the Tourist is outside every configured `CoverageRegion`.
+- Unsupported locations return explicit mapped-coverage-unavailable state.
+- Missing mapped coverage is never represented as evidence that the Tourist is safe.
+- Manual browser verification from an unsupported location confirmed that the application remains usable and communicates the lack of mapped hazard coverage correctly.
+- The Sikkim/Gangtok–Tsomgo dataset remains a pilot dataset rather than a hard-coded geographic limitation of the platform.
+
+### Foreground Web location experience
+
+- Added the Tourist dashboard location-safety panel.
+- Location monitoring is explicit opt-in and does not start automatically.
+- Browser `watchPosition` is used only while the Tourist has started monitoring.
+- Monitoring can be stopped explicitly.
+- Permission denial, unavailable positioning, timeout, unsupported coverage, mapped approach state, and mapped inside state have dedicated user-facing behavior.
+- Unsupported coverage does not claim safety.
+- Mapped `OUTSIDE` state also avoids guaranteeing safety.
+- Relevant zone name, severity, category, boundary distance, advisory, and synthetic-data labeling are surfaced where applicable.
+- Latest accuracy and capture information are shown to the Tourist.
+- Added a development-only Playwright location harness without weakening the authenticated `/tourist` boundary.
+
+### Privacy, retention, and deletion
+
+- `CurrentLocation` remains latest-record-only.
+- `TouristZoneState` stores state without copying precise coordinates.
+- `GeofenceEvent` history is coordinate-free.
+- Added configurable `GEOFENCE_EVENT_RETENTION_DAYS`.
+- Default geofence-event retention is 30 days.
+- Accepted retention range is 1–365 days.
+- Added dry-run and explicit-apply retention cleanup commands.
+- A controlled expired-event test proved that dry-run detects an eligible 31-day-old event, apply deletes exactly that expired event, and verification confirms it is removed.
+- Account deletion now purges Stage 6 current-location, Tourist-zone-state, and geofence-event data before the account tombstone is finalized.
+- Targeted logging review found no explicit location logging in Stage 6 API/UI location code.
+
+### Stage 6 local verification
+
+- API production build: passed;
+- Web production build: passed;
+- API lint: passed with zero warnings/errors;
+- Web lint: passed;
+- API unit tests: 44/44 passed;
+- API E2E tests: 71/71 passed;
+- Web Playwright E2E tests: 23/23 passed;
+- disposable E2E database creation/migrations/cleanup: passed;
+- all five current database migrations are applied, including `Stage6LocationAndGeofencing1788663600000`;
+- TypeORM schema drift check: clean;
+- dependency audit: 0 vulnerabilities;
+- 30-day retention dry-run after controlled verification: 0 expired events remaining;
+- real `.env` and `.env.local` files remain ignored and untracked;
+- tracked and untracked non-ignored files passed the targeted high-confidence secret-pattern scan;
+- Stage 6 location code passed the explicit logging check;
+- `git diff --check` returned no whitespace errors; CRLF-to-LF messages are working-tree normalization notices only.
+
+### Stage 6 remote verification
+
+- implementation commit: `0b5a410` — `feat: implement Stage 6 location and geofencing`;
+- full implementation commit SHA: `0b5a4103fdeef56b362c7f106c9d5bb782eb66cc`;
+- implementation commit pushed successfully to `origin/main`;
+- GitHub Actions CI run `34032698360` completed successfully for the exact Stage 6 implementation commit;
+- remote CI verified the configured repository build, lint, automated-test, and CI gates;
+- Stage 6 is therefore COMPLETE locally and remotely.
+
+### Stage boundary
+
+Stage 6 intentionally implements foreground browser location acquisition and the location/geofence state foundation. It does **not** yet implement the Core SOS workflow, full incident lifecycle/SOC operations, authenticated realtime delivery, responder workflow, native Android background location, or nationwide authoritative hazard coverage. Those capabilities belong to later Master Plan stages.
+
+### Exact next step
+
+Begin Stage 7 — Core SOS according to `docs/PROJECT_MASTER_PLAN.md`.
