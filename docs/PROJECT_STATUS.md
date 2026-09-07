@@ -1386,13 +1386,13 @@ Begin Stage 8 — Incident Lifecycle and SOC according to `docs/PROJECT_MASTER_P
 
 ---
 
-## Stage 8 local implementation complete — 2026-09-08
+## Stage 8 complete — 2026-09-08
 
-**Stage 8 local implementation and verification gates: PASSED. Remote commit/push/CI verification: PENDING.**
+**Stage 8 local and remote gates: PASSED.**
 
 Stage 8 implements the full persisted incident lifecycle and authenticated Safety Operations Center incident workspace defined by the Master Plan. The local implementation has passed code review, build, lint, unit, integration/E2E, browser-E2E, database/schema, dependency, security/secret, provider-cleanup, and manual map verification gates.
 
-Stage 8 is not yet marked COMPLETE because the exact implementation commit has not yet been pushed and verified by GitHub Actions.
+Stage 8 has passed its local implementation gates and the exact pushed implementation commit has passed the remote GitHub Actions CI gate.
 
 ### Persisted incident lifecycle
 
@@ -1573,10 +1573,15 @@ Authenticated realtime remains Stage 9 and must continue to treat persisted back
 
 ### Stage 8 remote verification
 
-PENDING.
-
-The exact Stage 8 implementation commit SHA and GitHub Actions run must be recorded only after the implementation is committed, pushed to `origin/main`, and the exact remote CI run is verified successful.
+- implementation commit: `4fc90f8` — `feat: implement Stage 8 incident lifecycle and SOC`;
+- full implementation commit SHA: `4fc90f852887d4cb3f0d99fd7850446a99fb9b51`;
+- implementation commit pushed successfully to `origin/main`;
+- `origin/main` was verified at the exact implementation SHA;
+- GitHub Actions CI run `34165060359` completed successfully for the exact Stage 8 implementation commit;
+- the verified workflow was `CI`, triggered by the `push` event;
+- remote CI verified the configured repository gates for the exact Stage 8 implementation commit;
+- Stage 8 is therefore COMPLETE locally and remotely.
 
 ### Exact next step
 
-Perform the final focused Git diff/staging review, commit the verified Stage 8 implementation and documentation checkpoint, push it to `origin/main`, and verify GitHub Actions against that exact commit before marking Stage 8 COMPLETE.
+Stage 8 is complete. The next planned implementation stage is Stage 9 — Authenticated Realtime according to `docs/PROJECT_MASTER_PLAN.md`. Do not treat realtime delivery as authoritative over persisted incident state.
