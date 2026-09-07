@@ -1883,14 +1883,29 @@ The project should not become a thin frontend directly exposing operational data
 
 ## 74. Maps
 
-Recommended mapping technology:
+Current Web mapping decision:
 
-- MapLibre GL JS for Web;
-- MapLibre Native for Android.
+- Google Maps JavaScript API is the Web mapping provider for the authenticated SOC operational incident map;
+- the Web application no longer depends on MapLibre GL JS or MapTiler;
+- persisted backend incident state remains authoritative; the basemap provides geographic context only;
+- incidents without a persisted location snapshot must remain operationally visible outside the plotted-marker layer;
+- Stage 8 does not require Google Places/global place search;
+- operator browser geolocation on the SOC map is one-shot, operator-initiated positioning and must not be represented as continuous Tourist or responder tracking.
 
-Map tiles may initially use a suitable free/personal-development provider such as MapTiler.
+The Stage 8 Web provider decision does not lock the future Android map provider. The Android mapping SDK/provider must be selected during the Android implementation stage after rechecking background-location requirements, maintenance cost, current provider terms, pricing, quotas, and backend compatibility.
 
-Provider terms, quotas, pricing, and billing requirements must be rechecked immediately before implementation/deployment.
+Local Google Maps development uses `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from an ignored environment file. The current development implementation may use Google's demo map ID where appropriate.
+
+Production Google Maps deployment requires a separate production-ready configuration, including:
+
+- an appropriately restricted browser key;
+- HTTP referrer/domain restrictions;
+- API restrictions limited to required Google Maps APIs;
+- current billing-account configuration where required by Google;
+- quota and usage monitoring;
+- budget alerts where useful.
+
+Provider terms, quotas, pricing, free usage allocations, and billing requirements must be rechecked immediately before production deployment.
 
 The project must not abuse public OpenStreetMap tile infrastructure.
 
@@ -1908,9 +1923,11 @@ Recommended Android stack includes:
 - Android location APIs;
 - network monitoring;
 - Firebase Cloud Messaging;
-- MapLibre Native.
+- an Android mapping SDK/provider selected during the Android implementation stage.
 
 Android should use the same backend contract as the Web client.
+
+The Stage 8 Web adoption of Google Maps JavaScript API does not by itself require the Android client to use the same map SDK. The Android choice must be made from the Android client's location, offline, background-work, maintenance, pricing, and platform requirements.
 
 ---
 
@@ -2462,7 +2479,7 @@ Supabase.
 
 ### Maps
 
-MapLibre with a suitable map-tile provider.
+Google Maps JavaScript API for the Web operational map, with the Android mapping provider selected separately during Android implementation.
 
 ### Android Push
 
@@ -2805,6 +2822,18 @@ Tasks:
 - audit events.
 
 Backend controls allowed state transitions.
+
+Durable Stage 8 implementation rules:
+
+- the authoritative lifecycle is persisted in PostgreSQL rather than inferred from frontend state;
+- lifecycle transitions and their audit/history records must be committed transactionally;
+- conflicting concurrent lifecycle actions must not silently overwrite authoritative state;
+- SOC incident detail must expose the authoritative timeline and only backend-permitted next actions;
+- the operational Web map uses Google Maps JavaScript API;
+- incident records without coordinates must remain visible to operators even when no marker can be plotted;
+- map markers represent persisted location snapshots, not continuous Tourist or responder tracking;
+- platform lifecycle states do not prove external-agency dispatch, physical responder arrival, real-world resolution, or personal safety;
+- authenticated realtime delivery remains Stage 9 and must not become authoritative over persisted incident state.
 
 ---
 

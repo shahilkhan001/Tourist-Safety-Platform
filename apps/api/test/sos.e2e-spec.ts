@@ -59,6 +59,14 @@ const requestIdA =
 const requestIdB =
   '82000000-0000-4000-8000-000000000002';
 
+interface IncidentStatusEventRow {
+  actorUserId: string;
+  previousStatus: string | null;
+  newStatus: string;
+  note: string | null;
+  createdAt: Date;
+}
+
 describe('Core SOS API (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
@@ -160,6 +168,7 @@ describe('Core SOS API (e2e)', () => {
   beforeEach(async () => {
     await dataSource.query(`
       TRUNCATE TABLE
+        incident_status_events,
         incidents,
         geofence_events,
         tourist_zone_states,
@@ -275,6 +284,27 @@ describe('Core SOS API (e2e)', () => {
           Date.now() - 60_000,
         ).toISOString(),
     };
+  }
+
+  async function getIncidentStatusEvents(
+    incidentId: string,
+  ): Promise<IncidentStatusEventRow[]> {
+    return dataSource.query<
+      IncidentStatusEventRow[]
+    >(
+      `
+        SELECT
+          actor_user_id AS "actorUserId",
+          previous_status AS "previousStatus",
+          new_status AS "newStatus",
+          note,
+          created_at AS "createdAt"
+        FROM incident_status_events
+        WHERE incident_id = $1
+        ORDER BY created_at ASC, id ASC
+      `,
+      [incidentId],
+    );
   }
 
   it('requires authentication', async () => {
@@ -423,6 +453,26 @@ describe('Core SOS API (e2e)', () => {
           locationSource: null,
         },
       ]);
+
+      const statusEvents =
+        await getIncidentStatusEvents(
+          response.body.incident.id,
+        );
+
+      expect(statusEvents).toHaveLength(1);
+
+      expect(statusEvents[0]).toMatchObject({
+        actorUserId: touristAUserId,
+        previousStatus: null,
+        newStatus: 'REPORTED',
+        note: null,
+      });
+
+      expect(
+        statusEvents[0].createdAt.toISOString(),
+      ).toBe(
+        response.body.incident.createdAt,
+      );
     },
   );
 
@@ -689,6 +739,20 @@ describe('Core SOS API (e2e)', () => {
       expect(
         publishIncidentCreated,
       ).toHaveBeenCalledTimes(1);
+
+      const statusEvents =
+        await getIncidentStatusEvents(
+          first.body.incident.id,
+        );
+
+      expect(statusEvents).toHaveLength(1);
+
+      expect(statusEvents[0]).toMatchObject({
+        actorUserId: touristAUserId,
+        previousStatus: null,
+        newStatus: 'REPORTED',
+        note: null,
+      });
     },
   );
 
@@ -754,6 +818,20 @@ describe('Core SOS API (e2e)', () => {
       expect(
         publishIncidentCreated,
       ).toHaveBeenCalledTimes(1);
+
+      const statusEvents =
+        await getIncidentStatusEvents(
+          first.body.incident.id,
+        );
+
+      expect(statusEvents).toHaveLength(1);
+
+      expect(statusEvents[0]).toMatchObject({
+        actorUserId: touristAUserId,
+        previousStatus: null,
+        newStatus: 'REPORTED',
+        note: null,
+      });
     },
   );
 
@@ -1149,6 +1227,41 @@ describe('Core SOS API (e2e)', () => {
           .acknowledgedAt,
       ).toBeInstanceOf(Date);
 
+      const statusEvents =
+        await getIncidentStatusEvents(
+          created.body.incident.id,
+        );
+
+      expect(statusEvents).toHaveLength(2);
+
+      expect(statusEvents[0]).toMatchObject({
+        actorUserId: touristAUserId,
+        previousStatus: null,
+        newStatus: 'REPORTED',
+        note: null,
+      });
+
+      expect(
+        statusEvents[0].createdAt.toISOString(),
+      ).toBe(
+        created.body.incident.createdAt,
+      );
+
+      expect(statusEvents[1]).toMatchObject({
+        actorUserId: operatorUserId,
+        previousStatus: 'REPORTED',
+        newStatus: 'ACKNOWLEDGED',
+        note: null,
+      });
+
+      expect(
+        statusEvents[1].createdAt.toISOString(),
+      ).toBe(
+        response.body.incident
+          .acknowledgement
+          .acknowledgedAt,
+      );
+
       const auditRows =
         await dataSource.query<
           Array<{
@@ -1287,6 +1400,31 @@ describe('Core SOS API (e2e)', () => {
 
       expect(auditRows[0].count)
         .toBe(1);
+
+      const statusEvents =
+        await getIncidentStatusEvents(
+          created.body.incident.id,
+        );
+
+      expect(
+        statusEvents.map((event) => ({
+          actorUserId: event.actorUserId,
+          previousStatus:
+            event.previousStatus,
+          newStatus: event.newStatus,
+        })),
+      ).toEqual([
+        {
+          actorUserId: touristAUserId,
+          previousStatus: null,
+          newStatus: 'REPORTED',
+        },
+        {
+          actorUserId: operatorUserId,
+          previousStatus: 'REPORTED',
+          newStatus: 'ACKNOWLEDGED',
+        },
+      ]);
     },
   );
 
@@ -1366,6 +1504,39 @@ describe('Core SOS API (e2e)', () => {
 
       expect(auditRows[0].count)
         .toBe(1);
+
+      const statusEvents =
+        await getIncidentStatusEvents(
+          created.body.incident.id,
+        );
+
+      expect(
+        statusEvents.filter(
+          (event) =>
+            event.newStatus ===
+            'ACKNOWLEDGED',
+        ),
+      ).toHaveLength(1);
+
+      expect(
+        statusEvents.map((event) => ({
+          actorUserId: event.actorUserId,
+          previousStatus:
+            event.previousStatus,
+          newStatus: event.newStatus,
+        })),
+      ).toEqual([
+        {
+          actorUserId: touristAUserId,
+          previousStatus: null,
+          newStatus: 'REPORTED',
+        },
+        {
+          actorUserId: operatorUserId,
+          previousStatus: 'REPORTED',
+          newStatus: 'ACKNOWLEDGED',
+        },
+      ]);
     },
   );
 

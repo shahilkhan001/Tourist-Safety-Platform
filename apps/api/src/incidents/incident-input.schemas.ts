@@ -6,6 +6,12 @@ const capturedAtSchema = z.iso
   })
   .transform((value) => new Date(value));
 
+const lifecycleNoteSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2000);
+
 export const sosLocationSchema = z
   .object({
     latitude: z
@@ -35,8 +41,56 @@ export const createSosBodySchema = z
   })
   .strict();
 
+export const triageIncidentBodySchema = z
+  .object({
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
+export const assignIncidentBodySchema = z
+  .object({
+    responderUserId: z
+      .string()
+      .uuid(),
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
+export const startIncidentResponseBodySchema = z
+  .object({
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
+export const resolveIncidentBodySchema = z
+  .object({
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
+export const closeIncidentBodySchema = z
+  .object({
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
 export type CreateSosInput =
   z.infer<typeof createSosBodySchema>;
 
 export type SosLocationInput =
   z.infer<typeof sosLocationSchema>;
+
+export type TriageIncidentInput =
+  z.infer<typeof triageIncidentBodySchema>;
+
+export type AssignIncidentInput =
+  z.infer<typeof assignIncidentBodySchema>;
+
+export type StartIncidentResponseInput =
+  z.infer<typeof startIncidentResponseBodySchema>;
+
+export type ResolveIncidentInput =
+  z.infer<typeof resolveIncidentBodySchema>;
+
+export type CloseIncidentInput =
+  z.infer<typeof closeIncidentBodySchema>;

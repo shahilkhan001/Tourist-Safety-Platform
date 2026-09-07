@@ -4,11 +4,24 @@ export type IncidentType = 'SOS';
 
 export type IncidentStatus =
   | 'REPORTED'
-  | 'ACKNOWLEDGED';
+  | 'ACKNOWLEDGED'
+  | 'TRIAGED'
+  | 'ASSIGNED'
+  | 'RESPONDING'
+  | 'RESOLVED'
+  | 'CLOSED';
 
 export type IncidentLocationSource =
   | 'SOS_SUBMISSION'
   | 'CURRENT_LOCATION';
+
+export type IncidentLifecycleAction =
+  | 'ACKNOWLEDGE'
+  | 'TRIAGE'
+  | 'ASSIGN'
+  | 'START_RESPONSE'
+  | 'RESOLVE'
+  | 'CLOSE';
 
 export interface IncidentLocationView {
   latitude: number;
@@ -36,9 +49,41 @@ export interface IncidentView {
   updatedAt: string;
 }
 
+export interface IncidentAssignmentView {
+  responderUserId: string;
+  assignedAt: string;
+}
+
 export interface SocIncidentView
   extends IncidentView {
   touristUserId: string;
+  assignment:
+    | IncidentAssignmentView
+    | null;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  allowedNextActions:
+    IncidentLifecycleAction[];
+}
+
+export interface IncidentStatusEventView {
+  id: string;
+  actorUserId: string;
+  previousStatus:
+    | IncidentStatus
+    | null;
+  newStatus: IncidentStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface SocIncidentDetailView
+  extends SocIncidentView {
+  timeline: IncidentStatusEventView[];
+}
+
+export interface SocResponderOptionView {
+  userId: string;
 }
 
 export interface SosLocationInput {
@@ -58,9 +103,21 @@ export interface SosSubmissionView {
   incident: IncidentView;
 }
 
-export interface IncidentAcknowledgementResultView {
+export interface IncidentTransitionResultView {
   changed: boolean;
   incident: SocIncidentView;
+}
+
+export type IncidentAcknowledgementResultView =
+  IncidentTransitionResultView;
+
+interface LifecycleNoteInput {
+  note: string;
+}
+
+interface AssignmentInput
+  extends LifecycleNoteInput {
+  responderUserId: string;
 }
 
 export async function submitSos(
@@ -73,7 +130,8 @@ export async function submitSos(
       method: 'POST',
       accessToken,
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type':
+          'application/json',
       },
       body: JSON.stringify(input),
     },
@@ -102,15 +160,129 @@ export async function listSocIncidents(
   );
 }
 
+export async function getSocIncident(
+  incidentId: string,
+  accessToken: string,
+): Promise<SocIncidentDetailView> {
+  return apiRequest<SocIncidentDetailView>(
+    `/api/v1/soc/incidents/${incidentId}`,
+    {
+      accessToken,
+    },
+  );
+}
+
+export async function listSocResponders(
+  accessToken: string,
+): Promise<SocResponderOptionView[]> {
+  return apiRequest<
+    SocResponderOptionView[]
+  >(
+    '/api/v1/soc/responders',
+    {
+      accessToken,
+    },
+  );
+}
+
 export async function acknowledgeSocIncident(
   incidentId: string,
   accessToken: string,
 ): Promise<IncidentAcknowledgementResultView> {
-  return apiRequest<IncidentAcknowledgementResultView>(
+  return apiRequest<
+    IncidentAcknowledgementResultView
+  >(
     `/api/v1/soc/incidents/${incidentId}/acknowledge`,
     {
       method: 'POST',
       accessToken,
     },
+  );
+}
+
+async function postLifecycleAction(
+  incidentId: string,
+  actionPath: string,
+  input: unknown,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return apiRequest<
+    IncidentTransitionResultView
+  >(
+    `/api/v1/soc/incidents/${incidentId}/${actionPath}`,
+    {
+      method: 'POST',
+      accessToken,
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function triageSocIncident(
+  incidentId: string,
+  input: LifecycleNoteInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'triage',
+    input,
+    accessToken,
+  );
+}
+
+export async function assignSocIncident(
+  incidentId: string,
+  input: AssignmentInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'assign',
+    input,
+    accessToken,
+  );
+}
+
+export async function startSocIncidentResponse(
+  incidentId: string,
+  input: LifecycleNoteInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'start-response',
+    input,
+    accessToken,
+  );
+}
+
+export async function resolveSocIncident(
+  incidentId: string,
+  input: LifecycleNoteInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'resolve',
+    input,
+    accessToken,
+  );
+}
+
+export async function closeSocIncident(
+  incidentId: string,
+  input: LifecycleNoteInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'close',
+    input,
+    accessToken,
   );
 }

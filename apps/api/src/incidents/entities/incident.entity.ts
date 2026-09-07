@@ -37,7 +37,7 @@ import {
 )
 @Check(
   'chk_incidents_status',
-  `"status" IN ('REPORTED', 'ACKNOWLEDGED')`,
+  `"status" IN ('REPORTED', 'ACKNOWLEDGED', 'TRIAGED', 'ASSIGNED', 'RESPONDING', 'RESOLVED', 'CLOSED')`,
 )
 @Check(
   'chk_incidents_location_source',
@@ -72,10 +72,58 @@ import {
     )
     OR
     (
-      "status" = 'ACKNOWLEDGED'
+      "status" <> 'REPORTED'
       AND "acknowledged_at" IS NOT NULL
       AND "acknowledged_by_user_id" IS NOT NULL
     )
+  )`,
+)
+@Check(
+  'chk_incidents_assignment_consistency',
+  `(
+    (
+      "status" IN ('REPORTED', 'ACKNOWLEDGED', 'TRIAGED')
+      AND "assigned_responder_user_id" IS NULL
+      AND "assigned_at" IS NULL
+    )
+    OR
+    (
+      "status" IN ('ASSIGNED', 'RESPONDING', 'RESOLVED', 'CLOSED')
+      AND "assigned_responder_user_id" IS NOT NULL
+      AND "assigned_at" IS NOT NULL
+    )
+  )`,
+)
+@Check(
+  'chk_incidents_resolution_consistency',
+  `(
+    (
+      "status" IN ('REPORTED', 'ACKNOWLEDGED', 'TRIAGED', 'ASSIGNED', 'RESPONDING')
+      AND "resolved_at" IS NULL
+    )
+    OR
+    (
+      "status" IN ('RESOLVED', 'CLOSED')
+      AND "resolved_at" IS NOT NULL
+    )
+  )`,
+)
+@Check(
+  'chk_incidents_closure_consistency',
+  `(
+    ("status" <> 'CLOSED' AND "closed_at" IS NULL)
+    OR
+    ("status" = 'CLOSED' AND "closed_at" IS NOT NULL)
+  )`,
+)
+@Check(
+  'chk_incidents_lifecycle_timestamp_order',
+  `(
+    ("assigned_at" IS NULL OR "acknowledged_at" IS NULL OR "assigned_at" >= "acknowledged_at")
+    AND
+    ("resolved_at" IS NULL OR "assigned_at" IS NULL OR "resolved_at" >= "assigned_at")
+    AND
+    ("closed_at" IS NULL OR "resolved_at" IS NULL OR "closed_at" >= "resolved_at")
   )`,
 )
 export class Incident {
@@ -179,6 +227,47 @@ export class Incident {
       'fk_incidents_acknowledged_by_user',
   })
   acknowledgedByUser!: User | null;
+
+  @Index('idx_incidents_assigned_responder_user_id')
+  @Column({
+    name: 'assigned_responder_user_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  assignedResponderUserId!: string | null;
+
+  @ManyToOne(() => User, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({
+    name: 'assigned_responder_user_id',
+    referencedColumnName: 'id',
+    foreignKeyConstraintName:
+      'fk_incidents_assigned_responder_user',
+  })
+  assignedResponderUser!: User | null;
+
+  @Column({
+    name: 'assigned_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  assignedAt!: Date | null;
+
+  @Column({
+    name: 'resolved_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  resolvedAt!: Date | null;
+
+  @Column({
+    name: 'closed_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  closedAt!: Date | null;
 
   @CreateDateColumn({
     name: 'created_at',

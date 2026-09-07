@@ -6,12 +6,14 @@ import { AuditLog } from '../audit/entities/audit-log.entity';
 import { AuthModule } from '../auth/auth.module';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { Incident } from './entities/incident.entity';
+import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import {
   IncidentDeliveryPublisher,
   NoopIncidentDeliveryPublisher,
 } from './incident-delivery.publisher';
 import { IncidentsService } from './incidents.service';
 import { SocIncidentsController } from './soc-incidents.controller';
+import { SocRespondersController } from './soc-responders.controller';
 import { TouristIncidentsController } from './tourist-incidents.controller';
 import { SosController } from './sos.controller';
 
@@ -21,6 +23,7 @@ import { SosController } from './sos.controller';
     AccountsModule,
     TypeOrmModule.forFeature([
       Incident,
+      IncidentStatusEvent,
       User,
       CurrentLocation,
       AuditLog,
@@ -30,6 +33,7 @@ import { SosController } from './sos.controller';
     SosController,
     TouristIncidentsController,
     SocIncidentsController,
+    SocRespondersController,
   ],
   providers: [
     IncidentsService,

@@ -15,6 +15,10 @@ import {
   type SosLocationInput,
 } from '@/lib/api/incidents';
 import {
+  incidentStatusLabel,
+  touristIncidentStatusMessage,
+} from '@/lib/incidents/incident-status';
+import {
   getBrowserAccessToken,
 } from '@/lib/auth/browser-access-token';
 
@@ -491,10 +495,7 @@ export function SosPanel({
                     <span
                       className={`incident-status incident-status--${incident.status.toLowerCase()}`}
                     >
-                      {incident.status ===
-                      'ACKNOWLEDGED'
-                        ? 'Acknowledged'
-                        : 'Received'}
+                      {incidentStatusLabel(incident.status)}
                     </span>
 
                     <h4>SOS emergency</h4>
@@ -512,10 +513,7 @@ export function SosPanel({
                 </div>
 
                 <p>
-                  {incident.status ===
-                  'ACKNOWLEDGED'
-                    ? 'Acknowledged by the Safety Operations Center. This status does not by itself mean an external responder has been dispatched.'
-                    : 'SOS received by the platform and awaiting Safety Operations Center acknowledgement.'}
+                  {touristIncidentStatusMessage(incident.status)}
                 </p>
 
                 <dl className="incident-facts">

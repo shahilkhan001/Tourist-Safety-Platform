@@ -1383,3 +1383,200 @@ Stage 7 intentionally establishes the persistent Core SOS and initial SOC acknow
 ### Exact next step
 
 Begin Stage 8 — Incident Lifecycle and SOC according to `docs/PROJECT_MASTER_PLAN.md`.
+
+---
+
+## Stage 8 local implementation complete — 2026-09-08
+
+**Stage 8 local implementation and verification gates: PASSED. Remote commit/push/CI verification: PENDING.**
+
+Stage 8 implements the full persisted incident lifecycle and authenticated Safety Operations Center incident workspace defined by the Master Plan. The local implementation has passed code review, build, lint, unit, integration/E2E, browser-E2E, database/schema, dependency, security/secret, provider-cleanup, and manual map verification gates.
+
+Stage 8 is not yet marked COMPLETE because the exact implementation commit has not yet been pushed and verified by GitHub Actions.
+
+### Persisted incident lifecycle
+
+- Expanded the incident lifecycle to:
+  `REPORTED -> ACKNOWLEDGED -> TRIAGED -> ASSIGNED -> RESPONDING -> RESOLVED -> CLOSED`.
+- Added the `Stage8IncidentLifecycleFoundation1788796800000` migration.
+- Added persisted responder assignment, assignment time, resolution time, and closure time.
+- Added database constraints that enforce valid status-dependent lifecycle fields and timestamp ordering.
+- Added `IncidentStatusEvent` as the authoritative persisted lifecycle timeline.
+- Existing Stage 7 `REPORTED` and `ACKNOWLEDGED` incidents are backfilled into lifecycle-event history by the Stage 8 migration.
+- Incident lifecycle writes create the incident state change, lifecycle event, and operational audit record transactionally.
+- Invalid state skipping is rejected.
+- Lifecycle notes are validated and bounded.
+- Responder assignment requires an active application user with the `RESPONDER` role.
+
+### Concurrency, idempotency, and authoritative state
+
+- Lifecycle mutations use database locking where required so competing operators cannot silently overwrite the same incident transition.
+- Repeated identical lifecycle operations are handled idempotently where the persisted state/event proves the same operation already succeeded.
+- Conflicting concurrent operations return conflict rather than manufacturing a second transition.
+- Competing responder assignments produce one authoritative assignment.
+- SOC incident detail reads use a PostgreSQL `REPEATABLE READ` transaction so the top-level incident state and lifecycle timeline are read from one stable database snapshot.
+- A stale Web lifecycle action that receives HTTP 409 reloads authoritative backend state rather than automatically repeating the stale transition.
+- A lost lifecycle response is presented as uncertain; the UI does not falsely claim that the operation failed.
+- When a lifecycle mutation is confirmed but the subsequent detail refresh fails, the UI preserves the distinction between confirmed mutation and failed refresh.
+
+### SOC incident read model and responder access
+
+- Added authenticated SOC incident detail with:
+  - current lifecycle state;
+  - persisted incident/location snapshot;
+  - acknowledgement data;
+  - assignment data;
+  - resolution/closure timestamps;
+  - authoritative lifecycle timeline;
+  - backend-derived `allowedNextActions`.
+- Added authenticated active-responder listing for authorized SOC roles.
+- Responder-option loading failure does not hide an otherwise successfully loaded authoritative incident detail.
+- Assignment remains disabled when active-responder options cannot be loaded.
+
+### SOC Web lifecycle workspace
+
+- Added `/soc/incidents/[incidentId]`.
+- Added incident-detail lifecycle controls for acknowledgement, triage, assignment, response start, resolution, and closure.
+- Non-acknowledgement transitions require an operational note.
+- Assignment requires explicit active-responder selection.
+- The incident queue now represents all seven lifecycle states.
+- Queue ordering prioritizes earlier lifecycle states while keeping chronological ordering within a state.
+- The queue links into authoritative incident detail.
+- Failed initial queue loading cannot masquerade as a confirmed empty incident queue.
+- A lost quick-acknowledgement response is presented as uncertain and instructs the operator to refresh before retrying.
+- Tourist incident-history wording was extended for later lifecycle states without claiming real-world responder arrival or external-agency dispatch.
+
+### Google Maps Web provider decision
+
+Stage 8 changed the Web operational-map provider from the earlier MapLibre/MapTiler direction to Google Maps JavaScript API.
+
+- `/soc/map` is the single authenticated SOC operational-map route.
+- The temporary Google comparison route was removed.
+- MapLibre GL JS, its worker/assets/copy tooling, and MapTiler-specific Web code were removed.
+- The Web package now uses `@googlemaps/js-api-loader` and Google Maps TypeScript definitions.
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is documented in `apps/web/.env.example`.
+- The real local browser key remains in ignored `apps/web/.env.local` and is not tracked.
+- The current development map uses Google Maps JavaScript API and Google's demo map ID.
+- Production Google billing, production browser-key restrictions, domain/referrer restrictions, quotas, monitoring, and any production map-ID setup remain a separate deployment configuration task.
+- Stage 8 does not use Google Places/global search.
+- The previous MapTiler key was revoked after MapTiler was removed from the project.
+- A final source-only provider scan found no remaining MapLibre, MapTiler, old `/soc/map-google`, or provider-comparison references in the tracked Web source/configuration scope.
+
+### Operational map behavior
+
+- Persisted incidents with locations are plotted using Google Advanced Markers.
+- All persisted incidents remain available in the accessible incident-record list, including incidents without coordinates.
+- Marker status styling follows the seven persisted lifecycle states.
+- Selecting/focusing an incident moves the Google map camera to the persisted snapshot.
+- Incident map records link to authoritative incident detail.
+- The map supports roadmap, satellite, hybrid, and terrain views.
+- Operator `My location` uses an explicit one-shot browser geolocation request.
+- Operator map positioning is not persisted by the map component and is not continuous tracking.
+- Incident-location messaging explicitly identifies snapshots as potentially missing, stale, approximate, or unavailable.
+- Missing markers or map coverage are never represented as evidence of safety.
+- The Google basemap is treated only as geographic context; persisted backend incident data remains authoritative.
+
+### Deterministic map and lifecycle browser testing
+
+- Added development-only Stage 8 incident-detail and map Playwright harnesses without weakening production authentication boundaries.
+- Interactive external Google Maps loading is disabled in the deterministic map harness so browser E2E does not depend on an external basemap/API call.
+- Production `/soc/map` remains authentication-protected.
+- Production `/soc/incidents/[incidentId]` remains authentication-protected.
+- Stage 8 browser regressions cover:
+  - complete lifecycle progression;
+  - required operational notes;
+  - responder selection;
+  - timeline refresh;
+  - conflict reload;
+  - uncertain lost responses;
+  - confirmed mutation plus failed refresh;
+  - failed queue load versus confirmed empty queue;
+  - uncertain quick acknowledgement;
+  - responder-option failure degradation;
+  - located and unlocated incidents;
+  - failed map-data load versus confirmed empty map data;
+  - map data refresh;
+  - Tourist assigned-state safety wording.
+
+### Safety and integrity boundaries
+
+- Platform lifecycle states describe records inside this software platform.
+- `ACKNOWLEDGED`, `ASSIGNED`, `RESPONDING`, `RESOLVED`, and `CLOSED` must not be presented as proof of:
+  - external emergency-service dispatch;
+  - physical responder arrival;
+  - government/agency involvement;
+  - real-world hazard removal;
+  - personal safety.
+- Stage 8 does not implement official emergency-authority integration.
+- Stage 8 does not implement continuous Tourist or responder tracking.
+- Persisted incident coordinates remain snapshots and may be unavailable or stale.
+
+### Database and schema verification
+
+- All seven current migrations are applied locally, including `Stage8IncidentLifecycleFoundation1788796800000`.
+- Fresh disposable E2E databases successfully apply all seven migrations from zero.
+- TypeORM schema drift verification reported the local schema up to date.
+- Stage 8 lifecycle constraints and event-history schema were exercised through the API E2E suite.
+- Disposable E2E database cleanup completed successfully after verification.
+
+### Stage 8 final local verification
+
+Final local gates passed after the last code-review fixes:
+
+- root Web + API production build: passed;
+- Web production build: passed;
+- API production build: passed;
+- Web ESLint: passed;
+- API oxlint: passed with zero warnings/errors;
+- API unit tests: 44/44 passed across 6/6 suites;
+- API E2E tests: 98/98 passed across 11/11 suites;
+- Web Playwright E2E tests: 44/44 passed;
+- fresh disposable E2E database creation/migrations/cleanup: passed;
+- all seven database migrations applied successfully;
+- local TypeORM schema drift check: clean;
+- dependency audit: 0 vulnerabilities;
+- tracked Google Maps environment example contains only a safe placeholder;
+- real local environment files remain ignored and untracked;
+- final source-only obsolete-provider scan: no findings;
+- final redacted high-confidence secret-pattern scan: no findings;
+- `git diff --check`: no whitespace errors; CRLF-to-LF messages are working-tree normalization notices only.
+
+### Manual Web map verification
+
+The real authenticated local `/soc/map` workflow was manually exercised with Google Maps enabled.
+
+Manual verification confirmed:
+
+- the real SOC route renders the Google basemap;
+- Google map controls and supported map modes are available;
+- persisted incident markers render on the operational map;
+- incident focus moves the map to the selected persisted location;
+- one-shot operator `My location` works without becoming backend location persistence or continuous tracking;
+- safety/integrity language remains visible around the operational-map workflow.
+
+### Stage boundary
+
+Stage 8 establishes the persisted incident lifecycle, operational SOC detail/timeline, responder assignment control, and Google Maps Web operational incident view.
+
+Stage 8 intentionally does **not** yet implement:
+
+- authenticated realtime incident delivery;
+- Socket.IO user/incident/SOC rooms;
+- realtime reconnection handling;
+- incident chat/communication;
+- proof of external-agency dispatch or responder arrival;
+- native Android incident operations;
+- continuous Tourist/responder tracking;
+- production Google Maps billing/key/domain configuration.
+
+Authenticated realtime remains Stage 9 and must continue to treat persisted backend state as authoritative.
+
+### Stage 8 remote verification
+
+PENDING.
+
+The exact Stage 8 implementation commit SHA and GitHub Actions run must be recorded only after the implementation is committed, pushed to `origin/main`, and the exact remote CI run is verified successful.
+
+### Exact next step
+
+Perform the final focused Git diff/staging review, commit the verified Stage 8 implementation and documentation checkpoint, push it to `origin/main`, and verify GitHub Actions against that exact commit before marking Stage 8 COMPLETE.

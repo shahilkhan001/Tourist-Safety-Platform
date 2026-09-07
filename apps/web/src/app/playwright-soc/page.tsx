@@ -25,10 +25,11 @@ export default function SocPlaywrightHarnessPage() {
         padding: '2rem',
       }}
     >
-      <h1>Stage 7 SOC test harness</h1>
+      <h1>Stage 8 SOC test harness</h1>
 
       <IncidentQueue
         accessTokenForTesting="stage7-soc-playwright-token"
+        incidentDetailHrefForTesting="/playwright-soc-incident"
       />
     </main>
   );

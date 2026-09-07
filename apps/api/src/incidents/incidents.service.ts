@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -10,6 +11,10 @@ import {
   type EntityManager,
   type Geometry,
 } from 'typeorm';
+import {
+  UserRole,
+  UserStatus,
+} from '../accounts/account.enums';
 import { User } from '../accounts/entities/user.entity';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
@@ -26,11 +31,17 @@ import {
   IncidentDeliveryPublisher,
 } from './incident-delivery.publisher';
 import { Incident } from './entities/incident.entity';
+import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import type {
   IncidentAcknowledgementResultView,
+  IncidentLifecycleAction,
   IncidentLocationView,
+  IncidentStatusEventView,
+  IncidentTransitionResultView,
   IncidentView,
+  SocIncidentDetailView,
   SocIncidentView,
+  SocResponderOptionView,
   SosSubmissionView,
 } from './incident.types';
 
@@ -52,6 +63,23 @@ interface CreateSosTransactionResult {
 interface PointGeometry {
   type: 'Point';
   coordinates: [number, number];
+}
+
+interface IncidentTransitionOptions {
+  expectedStatus: IncidentStatus;
+  targetStatus: IncidentStatus;
+  auditAction: string;
+  note: string;
+  auditMetadata?:
+    Record<string, unknown>;
+  idempotentWhen?: (
+    incident: Incident,
+  ) => boolean;
+  prepare?: (
+    manager: EntityManager,
+    incident: Incident,
+    transitionedAt: Date,
+  ) => Promise<void> | void;
 }
 
 @Injectable()
@@ -156,6 +184,23 @@ export class IncidentsService {
               incident,
             );
 
+          const statusEventRepository =
+            manager.getRepository(
+              IncidentStatusEvent,
+            );
+
+          await statusEventRepository.save(
+            statusEventRepository.create({
+              incidentId: saved.id,
+              actorUserId: touristUserId,
+              previousStatus: null,
+              newStatus:
+                IncidentStatus.REPORTED,
+              note: null,
+              createdAt: saved.createdAt,
+            }),
+          );
+
           return {
             incident: saved,
             created: true,
@@ -247,6 +292,79 @@ export class IncidentsService {
     );
   }
 
+  async getSocIncident(
+    incidentId: string,
+  ): Promise<SocIncidentDetailView> {
+    return this.dataSource.transaction(
+      'REPEATABLE READ',
+      async (manager) => {
+        const incident =
+          await manager
+            .getRepository(Incident)
+            .findOneBy({
+              id: incidentId,
+            });
+
+        if (!incident) {
+          throw new NotFoundException(
+            'Incident was not found.',
+          );
+        }
+
+        const statusEvents =
+          await manager
+            .getRepository(
+              IncidentStatusEvent,
+            )
+            .find({
+              where: {
+                incidentId,
+              },
+              order: {
+                createdAt: 'ASC',
+                id: 'ASC',
+              },
+            });
+
+        return {
+          ...this.toSocIncidentView(
+            incident,
+          ),
+          timeline:
+            statusEvents.map(
+              (event) =>
+                this.toIncidentStatusEventView(
+                  event,
+                ),
+            ),
+        };
+      },
+    );
+  }
+
+  async listSocResponders():
+    Promise<SocResponderOptionView[]> {
+    const responders =
+      await this.dataSource
+        .getRepository(User)
+        .find({
+          where: {
+            role: UserRole.RESPONDER,
+            status: UserStatus.ACTIVE,
+          },
+          order: {
+            createdAt: 'ASC',
+            id: 'ASC',
+          },
+        });
+
+    return responders.map(
+      (responder) => ({
+        userId: responder.id,
+      }),
+    );
+  }
+
   async acknowledgeIncident(
     incidentId: string,
     actorUserId: string,
@@ -285,6 +403,15 @@ export class IncidentsService {
           };
         }
 
+        if (
+          incident.status !==
+          IncidentStatus.REPORTED
+        ) {
+          throw new ConflictException(
+            'Incident cannot be acknowledged from its current lifecycle state.',
+          );
+        }
+
         const previousStatus =
           incident.status;
 
@@ -304,6 +431,23 @@ export class IncidentsService {
           await incidentRepository.save(
             incident,
           );
+
+        const statusEventRepository =
+          manager.getRepository(
+            IncidentStatusEvent,
+          );
+
+        await statusEventRepository.save(
+          statusEventRepository.create({
+            incidentId: saved.id,
+            actorUserId,
+            previousStatus,
+            newStatus:
+              IncidentStatus.ACKNOWLEDGED,
+            note: null,
+            createdAt: acknowledgedAt,
+          }),
+        );
 
         const auditRepository =
           manager.getRepository(AuditLog);
@@ -325,6 +469,329 @@ export class IncidentsService {
               toStatus:
                 IncidentStatus
                   .ACKNOWLEDGED,
+            },
+          }),
+        );
+
+        return {
+          changed: true,
+          incident:
+            this.toSocIncidentView(
+              saved,
+            ),
+        };
+      },
+    );
+  }
+
+
+  async triageIncident(
+    incidentId: string,
+    actorUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    return this.transitionSocIncident(
+      incidentId,
+      actorUserId,
+      {
+        expectedStatus:
+          IncidentStatus.ACKNOWLEDGED,
+        targetStatus:
+          IncidentStatus.TRIAGED,
+        auditAction:
+          'INCIDENT_TRIAGED',
+        note,
+      },
+    );
+  }
+
+  async assignIncident(
+    incidentId: string,
+    actorUserId: string,
+    responderUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    return this.transitionSocIncident(
+      incidentId,
+      actorUserId,
+      {
+        expectedStatus:
+          IncidentStatus.TRIAGED,
+        targetStatus:
+          IncidentStatus.ASSIGNED,
+        auditAction:
+          'INCIDENT_ASSIGNED',
+        note,
+        auditMetadata: {
+          responderUserId,
+        },
+        idempotentWhen:
+          (incident) =>
+            incident
+              .assignedResponderUserId ===
+            responderUserId,
+        prepare: async (
+          manager,
+          incident,
+          transitionedAt,
+        ) => {
+          const responder =
+            await manager
+              .getRepository(User)
+              .findOne({
+                where: {
+                  id: responderUserId,
+                },
+                lock: {
+                  mode: 'pessimistic_read',
+                },
+              });
+
+          if (
+            !responder ||
+            responder.role !==
+              UserRole.RESPONDER ||
+            responder.status !==
+              UserStatus.ACTIVE
+          ) {
+            throw new BadRequestException(
+              'Assigned user must be an active responder.',
+            );
+          }
+
+          incident
+            .assignedResponderUserId =
+            responder.id;
+
+          incident.assignedAt =
+            transitionedAt;
+        },
+      },
+    );
+  }
+
+  async startIncidentResponse(
+    incidentId: string,
+    actorUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    return this.transitionSocIncident(
+      incidentId,
+      actorUserId,
+      {
+        expectedStatus:
+          IncidentStatus.ASSIGNED,
+        targetStatus:
+          IncidentStatus.RESPONDING,
+        auditAction:
+          'INCIDENT_RESPONDING',
+        note,
+      },
+    );
+  }
+
+  async resolveIncident(
+    incidentId: string,
+    actorUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    return this.transitionSocIncident(
+      incidentId,
+      actorUserId,
+      {
+        expectedStatus:
+          IncidentStatus.RESPONDING,
+        targetStatus:
+          IncidentStatus.RESOLVED,
+        auditAction:
+          'INCIDENT_RESOLVED',
+        note,
+        prepare: (
+          _manager,
+          incident,
+          transitionedAt,
+        ) => {
+          incident.resolvedAt =
+            transitionedAt;
+        },
+      },
+    );
+  }
+
+  async closeIncident(
+    incidentId: string,
+    actorUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    return this.transitionSocIncident(
+      incidentId,
+      actorUserId,
+      {
+        expectedStatus:
+          IncidentStatus.RESOLVED,
+        targetStatus:
+          IncidentStatus.CLOSED,
+        auditAction:
+          'INCIDENT_CLOSED',
+        note,
+        prepare: (
+          _manager,
+          incident,
+          transitionedAt,
+        ) => {
+          incident.closedAt =
+            transitionedAt;
+        },
+      },
+    );
+  }
+
+  private async transitionSocIncident(
+    incidentId: string,
+    actorUserId: string,
+    options: IncidentTransitionOptions,
+  ): Promise<IncidentTransitionResultView> {
+    return this.dataSource.transaction(
+      async (manager) => {
+        const incidentRepository =
+          manager.getRepository(Incident);
+
+        const incident =
+          await incidentRepository.findOne({
+            where: {
+              id: incidentId,
+            },
+            lock: {
+              mode: 'pessimistic_write',
+            },
+          });
+
+        if (!incident) {
+          throw new NotFoundException(
+            'Incident was not found.',
+          );
+        }
+
+        if (
+          incident.status ===
+          options.targetStatus
+        ) {
+          const completedEvent =
+            await manager
+              .getRepository(
+                IncidentStatusEvent,
+              )
+              .findOne({
+                where: {
+                  incidentId:
+                    incident.id,
+                  previousStatus:
+                    options.expectedStatus,
+                  newStatus:
+                    options.targetStatus,
+                },
+                order: {
+                  createdAt: 'DESC',
+                  id: 'DESC',
+                },
+              });
+
+          const sameOperationalRequest =
+            completedEvent?.actorUserId ===
+              actorUserId &&
+            completedEvent.note ===
+              options.note &&
+            (
+              !options.idempotentWhen ||
+              options.idempotentWhen(
+                incident,
+              )
+            );
+
+          if (!sameOperationalRequest) {
+            throw new ConflictException(
+              'Incident already completed this lifecycle action with different operational data.',
+            );
+          }
+
+          return {
+            changed: false,
+            incident:
+              this.toSocIncidentView(
+                incident,
+              ),
+          };
+        }
+
+        if (
+          incident.status !==
+          options.expectedStatus
+        ) {
+          throw new ConflictException(
+            'Incident lifecycle transition is not allowed from the current status.',
+          );
+        }
+
+        const previousStatus =
+          incident.status;
+
+        const transitionedAt =
+          new Date();
+
+        if (options.prepare) {
+          await options.prepare(
+            manager,
+            incident,
+            transitionedAt,
+          );
+        }
+
+        incident.status =
+          options.targetStatus;
+
+        const saved =
+          await incidentRepository.save(
+            incident,
+          );
+
+        const statusEventRepository =
+          manager.getRepository(
+            IncidentStatusEvent,
+          );
+
+        await statusEventRepository.save(
+          statusEventRepository.create({
+            incidentId: saved.id,
+            actorUserId,
+            previousStatus,
+            newStatus:
+              options.targetStatus,
+            note: options.note,
+            createdAt:
+              transitionedAt,
+          }),
+        );
+
+        const auditRepository =
+          manager.getRepository(AuditLog);
+
+        await auditRepository.save(
+          auditRepository.create({
+            actorUserId,
+            action:
+              options.auditAction,
+            resourceType:
+              'INCIDENT',
+            resourceId:
+              saved.id,
+            metadata: {
+              incidentType:
+                saved.incidentType,
+              fromStatus:
+                previousStatus,
+              toStatus:
+                options.targetStatus,
+              ...options.auditMetadata,
             },
           }),
         );
@@ -410,7 +877,78 @@ export class IncidentsService {
       ),
       touristUserId:
         incident.touristUserId,
+      assignment:
+        incident.assignedResponderUserId &&
+        incident.assignedAt
+          ? {
+              responderUserId:
+                incident
+                  .assignedResponderUserId,
+              assignedAt:
+                incident.assignedAt
+                  .toISOString(),
+            }
+          : null,
+      resolvedAt:
+        incident.resolvedAt
+          ? incident.resolvedAt
+              .toISOString()
+          : null,
+      closedAt:
+        incident.closedAt
+          ? incident.closedAt
+              .toISOString()
+          : null,
+      allowedNextActions:
+        this.getAllowedNextActions(
+          incident.status,
+        ),
     };
+  }
+
+  private toIncidentStatusEventView(
+    event: IncidentStatusEvent,
+  ): IncidentStatusEventView {
+    return {
+      id: event.id,
+      actorUserId:
+        event.actorUserId,
+      previousStatus:
+        event.previousStatus,
+      newStatus:
+        event.newStatus,
+      note: event.note,
+      createdAt:
+        event.createdAt
+          .toISOString(),
+    };
+  }
+
+  private getAllowedNextActions(
+    status: IncidentStatus,
+  ): IncidentLifecycleAction[] {
+    switch (status) {
+      case IncidentStatus.REPORTED:
+        return ['ACKNOWLEDGE'];
+
+      case IncidentStatus.ACKNOWLEDGED:
+        return ['TRIAGE'];
+
+      case IncidentStatus.TRIAGED:
+        return ['ASSIGN'];
+
+      case IncidentStatus.ASSIGNED:
+        return ['START_RESPONSE'];
+
+      case IncidentStatus.RESPONDING:
+        return ['RESOLVE'];
+
+      case IncidentStatus.RESOLVED:
+        return ['CLOSE'];
+
+      case IncidentStatus.CLOSED:
+        return [];
+    }
   }
 
   private toIncidentView(

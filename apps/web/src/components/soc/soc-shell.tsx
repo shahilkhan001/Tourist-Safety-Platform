@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { AccountView } from '@/lib/api/accounts';
+import { SocNavigation } from '@/components/soc/soc-navigation';
 import { SignOutButton } from '@/components/tourist/sign-out-button';
 
 interface SocShellProps {
@@ -48,18 +48,7 @@ export function SocShell({
 
       <div className="app-layout">
         <aside className="app-sidebar">
-          <nav
-            className="app-navigation"
-            aria-label="Safety Operations Center"
-          >
-            <Link
-              href="/soc"
-              className="app-navigation__link app-navigation__link--active"
-              aria-current="page"
-            >
-              Operations overview
-            </Link>
-          </nav>
+          <SocNavigation />
 
           <div className="app-sidebar__notice">
             <strong>Operational integrity</strong>

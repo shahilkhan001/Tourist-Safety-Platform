@@ -5,6 +5,11 @@ export enum IncidentType {
 export enum IncidentStatus {
   REPORTED = 'REPORTED',
   ACKNOWLEDGED = 'ACKNOWLEDGED',
+  TRIAGED = 'TRIAGED',
+  ASSIGNED = 'ASSIGNED',
+  RESPONDING = 'RESPONDING',
+  RESOLVED = 'RESOLVED',
+  CLOSED = 'CLOSED',
 }
 
 export enum IncidentLocationSource {

@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  Body,
   Controller,
   Get,
   InternalServerErrorException,
@@ -8,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import type { z } from 'zod';
 import { UserRole } from '../accounts/account.enums';
 import {
   ApplicationRoleGuard,
@@ -24,9 +27,18 @@ import {
 import {
   ProviderAuthGuard,
 } from '../auth/provider-auth.guard';
+import {
+  assignIncidentBodySchema,
+  closeIncidentBodySchema,
+  resolveIncidentBodySchema,
+  startIncidentResponseBodySchema,
+  triageIncidentBodySchema,
+} from './incident-input.schemas';
 import { IncidentsService } from './incidents.service';
 import type {
   IncidentAcknowledgementResultView,
+  IncidentTransitionResultView,
+  SocIncidentDetailView,
   SocIncidentView,
 } from './incident.types';
 
@@ -53,6 +65,22 @@ export class SocIncidentsController {
       .listSocIncidents();
   }
 
+  @Get(':incidentId')
+  async getIncident(
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+  ): Promise<SocIncidentDetailView> {
+    return this.incidentsService
+      .getSocIncident(
+        incidentId,
+      );
+  }
+
   @Post(':incidentId/acknowledge')
   async acknowledgeIncident(
     @Req()
@@ -65,16 +93,197 @@ export class SocIncidentsController {
     )
     incidentId: string,
   ): Promise<IncidentAcknowledgementResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    return this.incidentsService
+      .acknowledgeIncident(
+        incidentId,
+        user.id,
+      );
+  }
+
+  @Post(':incidentId/triage')
+  async triageIncident(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        triageIncidentBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .triageIncident(
+        incidentId,
+        user.id,
+        input.note,
+      );
+  }
+
+  @Post(':incidentId/assign')
+  async assignIncident(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        assignIncidentBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .assignIncident(
+        incidentId,
+        user.id,
+        input.responderUserId,
+        input.note,
+      );
+  }
+
+  @Post(':incidentId/start-response')
+  async startIncidentResponse(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        startIncidentResponseBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .startIncidentResponse(
+        incidentId,
+        user.id,
+        input.note,
+      );
+  }
+
+  @Post(':incidentId/resolve')
+  async resolveIncident(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        resolveIncidentBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .resolveIncident(
+        incidentId,
+        user.id,
+        input.note,
+      );
+  }
+
+  @Post(':incidentId/close')
+  async closeIncident(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        closeIncidentBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .closeIncident(
+        incidentId,
+        user.id,
+        input.note,
+      );
+  }
+
+  private requireApplicationUser(
+    request: ApplicationUserRequest,
+  ) {
     if (!request.appUser) {
       throw new InternalServerErrorException(
         'Authenticated application user was not attached to the request.',
       );
     }
 
-    return this.incidentsService
-      .acknowledgeIncident(
-        incidentId,
-        request.appUser.id,
+    return request.appUser;
+  }
+
+  private parseBody<T>(
+    schema: z.ZodType<T>,
+    body: unknown,
+  ): T {
+    const result =
+      schema.safeParse(body);
+
+    if (!result.success) {
+      throw new BadRequestException(
+        'Invalid request body.',
       );
+    }
+
+    return result.data;
   }
 }

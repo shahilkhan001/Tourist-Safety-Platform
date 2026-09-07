@@ -947,7 +947,7 @@ test('SOC renders persisted queue and acknowledges a reported SOS',
 
     await expect(
       page.getByText(
-        'does not by itself represent responder dispatch',
+        'must not be interpreted as proof of external-agency dispatch',
         {
           exact: false,
         },

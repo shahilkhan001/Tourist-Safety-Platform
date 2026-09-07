@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   useEffect,
   useState,
@@ -7,15 +8,31 @@ import {
 import {
   acknowledgeSocIncident,
   listSocIncidents,
+  type IncidentStatus,
   type SocIncidentView,
 } from '@/lib/api/incidents';
 import {
   getBrowserAccessToken,
 } from '@/lib/auth/browser-access-token';
+import {
+  incidentStatusLabel,
+} from '@/lib/incidents/incident-status';
 
 interface IncidentQueueProps {
   accessTokenForTesting?: string;
+  incidentDetailHrefForTesting?: string;
 }
+
+const statusOrder:
+  Record<IncidentStatus, number> = {
+    REPORTED: 0,
+    ACKNOWLEDGED: 1,
+    TRIAGED: 2,
+    ASSIGNED: 3,
+    RESPONDING: 4,
+    RESOLVED: 5,
+    CLOSED: 6,
+  };
 
 function formatDateTime(
   value: string,
@@ -42,14 +59,12 @@ function orderIncidents(
 ): SocIncidentView[] {
   return [...incidents].sort(
     (left, right) => {
-      if (
-        left.status !==
-        right.status
-      ) {
-        return left.status ===
-          'REPORTED'
-          ? -1
-          : 1;
+      const statusDifference =
+        statusOrder[left.status] -
+        statusOrder[right.status];
+
+      if (statusDifference !== 0) {
+        return statusDifference;
       }
 
       return (
@@ -79,6 +94,7 @@ async function fetchQueue(
 
 export function IncidentQueue({
   accessTokenForTesting,
+  incidentDetailHrefForTesting,
 }: IncidentQueueProps = {}) {
   const [incidents, setIncidents] =
     useState<SocIncidentView[]>([]);
@@ -101,6 +117,11 @@ export function IncidentQueue({
       'success',
     );
 
+  const [
+    hasSuccessfulLoad,
+    setHasSuccessfulLoad,
+  ] = useState(false);
+
   useEffect(() => {
     let active = true;
 
@@ -115,6 +136,7 @@ export function IncidentQueue({
           setIncidents(
             orderIncidents(loaded),
           );
+          setHasSuccessfulLoad(true);
         }
       } catch {
         if (active) {
@@ -148,6 +170,7 @@ export function IncidentQueue({
       setIncidents(
         orderIncidents(loaded),
       );
+      setHasSuccessfulLoad(true);
     } catch {
       setMessageKind('error');
       setMessage(
@@ -161,9 +184,7 @@ export function IncidentQueue({
   async function acknowledge(
     incidentId: string,
   ) {
-    if (
-      acknowledgingIncidentId
-    ) {
+    if (acknowledgingIncidentId) {
       return;
     }
 
@@ -204,7 +225,7 @@ export function IncidentQueue({
     } catch {
       setMessageKind('error');
       setMessage(
-        'The incident could not be acknowledged. Refresh the queue and try again.',
+        'The platform did not confirm whether this acknowledgement was recorded. Refresh the queue before retrying.',
       );
     } finally {
       setAcknowledgingIncidentId(
@@ -231,22 +252,24 @@ export function IncidentQueue({
           </span>
 
           <h2 id="soc-queue-title">
-            SOS monitoring
+            SOS operations
           </h2>
 
           <p>
-            This queue contains actual persisted
-            Stage 7 SOS records. Reported
-            incidents are shown before already
-            acknowledged incidents.
+            Review persisted incidents across the
+            backend-controlled operational lifecycle.
+            Open an incident for its timeline and
+            permitted next action.
           </p>
         </div>
 
         <div className="soc-incident-queue__controls">
-          <div className="soc-queue-summary">
-            <span>Awaiting acknowledgement</span>
-            <strong>{reportedCount}</strong>
-          </div>
+          {hasSuccessfulLoad ? (
+            <div className="soc-queue-summary">
+              <span>Awaiting acknowledgement</span>
+              <strong>{reportedCount}</strong>
+            </div>
+          ) : null}
 
           <button
             type="button"
@@ -281,15 +304,16 @@ export function IncidentQueue({
         </div>
       ) : null}
 
-      {!loading &&
+      {hasSuccessfulLoad &&
+      !loading &&
       incidents.length === 0 ? (
         <div className="soc-queue-empty">
           <strong>
             No persisted SOS incidents
           </strong>
           <p>
-            This is an empty queue, not a claim
-            that no real-world emergency or
+            This is an empty platform queue, not a
+            claim that no real-world emergency or
             hazard exists.
           </p>
         </div>
@@ -313,10 +337,9 @@ export function IncidentQueue({
                     <span
                       className={`incident-status incident-status--${incident.status.toLowerCase()}`}
                     >
-                      {incident.status ===
-                      'REPORTED'
-                        ? 'Needs acknowledgement'
-                        : 'Acknowledged'}
+                      {incidentStatusLabel(
+                        incident.status,
+                      )}
                     </span>
 
                     <h3>
@@ -344,9 +367,7 @@ export function IncidentQueue({
                   <div>
                     <dt>Tourist user ID</dt>
                     <dd>
-                      {
-                        incident.touristUserId
-                      }
+                      {incident.touristUserId}
                     </dd>
                   </div>
 
@@ -372,49 +393,26 @@ export function IncidentQueue({
                     </dd>
                   </div>
 
-                  {incident.location ? (
-                    <>
-                      <div>
-                        <dt>
-                          Accuracy
-                        </dt>
-                        <dd>
-                          ±
-                          {Math.round(
-                            incident
-                              .location
-                              .accuracyM,
-                          )}{' '}
-                          m
-                        </dd>
-                      </div>
-
-                      <div>
-                        <dt>
-                          Location captured
-                        </dt>
-                        <dd>
-                          {formatDateTime(
-                            incident
-                              .location
-                              .capturedAt,
-                          )}
-                        </dd>
-                      </div>
-                    </>
-                  ) : null}
-
-                  {incident
-                    .acknowledgement ? (
+                  {incident.assignment ? (
                     <div>
                       <dt>
-                        Acknowledged at
+                        Assigned responder
                       </dt>
                       <dd>
+                        {
+                          incident.assignment
+                            .responderUserId
+                        }
+                      </dd>
+                    </div>
+                  ) : null}
+
+                  {incident.resolvedAt ? (
+                    <div>
+                      <dt>Resolved at</dt>
+                      <dd>
                         {formatDateTime(
-                          incident
-                            .acknowledgement
-                            .acknowledgedAt,
+                          incident.resolvedAt,
                         )}
                       </dd>
                     </div>
@@ -443,11 +441,17 @@ export function IncidentQueue({
                         ? 'Acknowledging…'
                         : 'Acknowledge SOS'}
                     </button>
-                  ) : (
-                    <span className="soc-acknowledged-note">
-                      Acknowledgement recorded
-                    </span>
-                  )}
+                  ) : null}
+
+                  <Link
+                    href={
+                      incidentDetailHrefForTesting ??
+                      `/soc/incidents/${incident.id}`
+                    }
+                    className="button button--secondary"
+                  >
+                    Open incident
+                  </Link>
                 </div>
               </article>
             ),
@@ -456,11 +460,11 @@ export function IncidentQueue({
       ) : null}
 
       <p className="soc-incident-queue__notice">
-        Acknowledgement records that an SOC user
-        has seen the persisted incident. It does
-        not by itself represent responder
-        dispatch, rescue acceptance, or external
-        agency integration.
+        Platform lifecycle state records operational
+        actions taken in this system. It must not be
+        interpreted as proof of external-agency
+        dispatch, physical responder arrival, or
+        real-world safety.
       </p>
     </section>
   );

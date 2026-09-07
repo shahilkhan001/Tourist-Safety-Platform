@@ -7,6 +7,7 @@ import { User } from '../accounts/entities/user.entity';
 import { CoverageRegion } from '../geography/entities/coverage-region.entity';
 import { RiskZone } from '../geography/entities/risk-zone.entity';
 import { Incident } from '../incidents/entities/incident.entity';
+import { IncidentStatusEvent } from '../incidents/entities/incident-status-event.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { GeofenceEvent } from '../location/entities/geofence-event.entity';
 import { TouristZoneState } from '../location/entities/tourist-zone-state.entity';
@@ -26,6 +27,7 @@ export const databaseEntities = [
   CoverageRegion,
   RiskZone,
   Incident,
+  IncidentStatusEvent,
   CurrentLocation,
   TouristZoneState,
   GeofenceEvent,

@@ -161,7 +161,7 @@ button:focus-visible {
   padding: 0.55rem 0.75rem;
   border-radius: 0.6rem;
   color: var(--text-soft);
-  font-size: 0.9rem;
+  font-size: 1.15rem;
   font-weight: 650;
 }
 
@@ -310,7 +310,7 @@ button:focus-visible {
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
   color: var(--text-soft);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -2825,8 +2825,8 @@ button:focus-visible {
 
 .app-loading-state__indicator {
   flex: 0 0 auto;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 2.2rem;
+  height: 2.2rem;
   border: 2px solid var(--border);
   border-top-color: var(--brand);
   border-radius: 50%;
@@ -4119,3 +4119,905 @@ button:focus-visible {
 }
 
 /* ---------- End Stage 7 Tourist dashboard polish ---------- */
+
+
+/* Stage 8 — SOC incident lifecycle workspace */
+
+.incident-status--triaged {
+  background: #edf2fb;
+  color: #2f5487;
+}
+
+.incident-status--assigned {
+  background: #fff3d8;
+  color: #79530a;
+}
+
+.incident-status--responding {
+  background: #e7f0fb;
+  color: #245d91;
+}
+
+.incident-status--resolved {
+  background: #e8f6ed;
+  color: #267044;
+}
+
+.incident-status--closed {
+  background: #edf0f2;
+  color: #4d5b66;
+}
+
+.soc-incident-detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.soc-incident-detail__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.soc-incident-detail__hero,
+.soc-incident-detail__panel,
+.soc-incident-timeline {
+  border: 1px solid var(--border, #dbe3ea);
+  border-radius: 1rem;
+  background: #ffffff;
+  padding: 1.25rem;
+}
+
+.soc-incident-detail__hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.soc-incident-detail__hero h1 {
+  margin: 0.45rem 0 0.5rem;
+}
+
+.soc-incident-detail__hero p,
+.soc-incident-detail__panel > p,
+.soc-incident-timeline h2 {
+  margin-bottom: 0;
+}
+
+.soc-incident-detail__identity {
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+  text-align: right;
+}
+
+.soc-incident-detail__identity span,
+.soc-timeline-event__actor {
+  color: #526273;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.soc-incident-detail__identity strong {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+
+.soc-incident-detail__grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(18rem, 0.65fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.soc-incident-detail__panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.soc-incident-detail__panel h2,
+.soc-incident-timeline h2 {
+  margin: 0.25rem 0 0;
+}
+
+.soc-incident-detail__panel .form-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.soc-incident-detail__panel .form-field span {
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.soc-incident-detail__panel select,
+.soc-incident-detail__panel textarea {
+  width: 100%;
+  border: 1px solid #bcc9d3;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  color: var(--text, #18252d);
+  font: inherit;
+  padding: 0.7rem 0.75rem;
+}
+
+.soc-incident-detail__panel textarea {
+  resize: vertical;
+}
+
+.soc-incident-detail__panel select:focus-visible,
+.soc-incident-detail__panel textarea:focus-visible {
+  outline: 3px solid var(--focus, #126b52);
+  outline-offset: 2px;
+}
+
+.soc-incident-detail__integrity-note {
+  border-top: 1px solid #e1e7ec;
+  padding-top: 0.9rem;
+  color: #526273;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.soc-incident-timeline {
+  display: grid;
+  gap: 1rem;
+}
+
+.soc-timeline-list {
+  list-style: none;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.soc-timeline-event {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.soc-timeline-event__marker {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.soc-timeline-event__marker::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  bottom: -0.15rem;
+  width: 1px;
+  background: #d6e0e7;
+}
+
+.soc-timeline-event:last-child
+  .soc-timeline-event__marker::after {
+  display: none;
+}
+
+.soc-timeline-event__marker span {
+  position: relative;
+  z-index: 1;
+  width: 0.72rem;
+  height: 0.72rem;
+  margin-top: 0.3rem;
+  border: 2px solid #28735d;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.soc-timeline-event__body {
+  min-width: 0;
+  padding-bottom: 1.2rem;
+}
+
+.soc-timeline-event__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.soc-timeline-event__heading strong {
+  font-size: 0.9rem;
+}
+
+.soc-timeline-event__heading time {
+  flex: 0 0 auto;
+  color: #526273;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.soc-timeline-event__body p {
+  margin: 0.4rem 0;
+  line-height: 1.5;
+}
+
+.soc-timeline-event__actor {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 920px) {
+  .soc-incident-detail__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .soc-incident-detail__hero,
+  .soc-timeline-event__heading {
+    flex-direction: column;
+  }
+
+  .soc-incident-detail__identity {
+    text-align: left;
+  }
+
+  .soc-incident-detail__toolbar {
+    display: grid;
+  }
+
+  .soc-incident-detail__toolbar .button {
+    width: 100%;
+  }
+
+  .soc-timeline-event__heading {
+    gap: 0.25rem;
+  }
+}
+
+/* ---------- End Stage 8 SOC incident lifecycle workspace ---------- */
+
+
+/* Stage 8D — SOC operational incident map */
+
+.soc-operational-map {
+  display: grid;
+  gap: 1rem;
+}
+
+.soc-operational-map__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.soc-operational-map__heading h1 {
+  margin: 0.35rem 0 0.5rem;
+}
+
+.soc-operational-map__heading p {
+  max-width: 48rem;
+  margin: 0;
+}
+
+.soc-map-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.soc-map-summary > div {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  padding: 1rem;
+}
+
+.soc-map-summary span {
+  color: #526273;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.soc-map-summary strong {
+  font-size: 1.55rem;
+}
+
+.soc-map-legend {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  padding: 0.85rem 1rem;
+}
+
+.soc-map-legend > strong {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+}
+
+.soc-map-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.soc-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #526273;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.soc-map-legend__dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: 0 0 auto;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #aab7c1;
+}
+
+.soc-map-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.7fr)
+    minmax(18rem, 0.7fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.soc-map-stage,
+.soc-map-selection,
+.soc-map-records {
+  border: 1px solid #dbe3ea;
+  border-radius: 1rem;
+  background: #ffffff;
+}
+
+.soc-map-stage {
+  position: relative;
+  min-height: 34rem;
+  overflow: hidden;
+  scroll-margin-top: 6.5rem;
+}
+
+.soc-map-toolbar {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  right: 4.25rem;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.soc-map-mode-switcher,
+.soc-map-fit-button {
+  pointer-events: auto;
+}
+
+.soc-map-mode-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid #b9c6cf;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 1px 5px rgba(18, 34, 43, 0.18);
+}
+
+.soc-map-mode-button,
+.soc-map-fit-button {
+  min-height: 2.35rem;
+  border: 0;
+  background: rgba(255, 255, 255, 0.96);
+  color: #324754;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.soc-map-mode-button {
+  border-right: 1px solid #d6e0e7;
+  padding: 0.55rem 0.7rem;
+}
+
+.soc-map-mode-button:last-child {
+  border-right: 0;
+}
+
+.soc-map-mode-button:hover:not(:disabled),
+.soc-map-fit-button:hover:not(:disabled) {
+  background: #edf5f2;
+}
+
+.soc-map-mode-button--active {
+  background: #1f6a55;
+  color: #ffffff;
+}
+
+.soc-map-mode-button:focus-visible,
+.soc-map-fit-button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid #101820;
+  outline-offset: 2px;
+}
+
+.soc-map-mode-button:disabled,
+.soc-map-fit-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.soc-map-fit-button {
+  flex: 0 0 auto;
+  border: 1px solid #b9c6cf;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.8rem;
+  box-shadow:
+    0 1px 5px rgba(18, 34, 43, 0.18);
+}
+
+.soc-map-canvas {
+  width: 100%;
+  height: 34rem;
+}
+
+.soc-map-placeholder {
+  display: grid;
+  min-height: 34rem;
+  place-items: center;
+  background:
+    linear-gradient(
+      135deg,
+      #edf3f1,
+      #f7faf9
+    );
+  color: #526273;
+  padding: 2rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.soc-map-loading {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  max-width: 24rem;
+  border: 1px solid #cbd8df;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 0.65rem 0.8rem;
+  color: #405464;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.soc-map-unavailable {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  border: 1px solid #e5c7a5;
+  border-radius: 0.75rem;
+  background: rgba(255, 250, 242, 0.96);
+  padding: 0.9rem 1rem;
+}
+
+.soc-map-unavailable p {
+  margin: 0.25rem 0 0;
+}
+
+.soc-map-selection {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.15rem;
+}
+
+.soc-map-selection h2 {
+  margin: 0;
+}
+
+.soc-map-selection__notice {
+  border-top: 1px solid #e1e7ec;
+  margin: 0;
+  padding-top: 0.9rem;
+  color: #526273;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.soc-map-marker {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 4px rgba(18, 34, 43, 0.4);
+  cursor: pointer;
+}
+
+.soc-map-marker:focus-visible {
+  outline: 3px solid #101820;
+  outline-offset: 3px;
+}
+
+.soc-map-marker--selected {
+  transform: scale(1.3);
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.95),
+    0 0 0 7px rgba(18, 107, 82, 0.85),
+    0 2px 7px rgba(18, 34, 43, 0.5);
+}
+
+.soc-map-popup {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 12rem;
+  color: #263944;
+}
+
+.soc-map-popup strong {
+  font-size: 0.92rem;
+}
+
+.soc-map-popup span {
+  font-size: 0.78rem;
+}
+
+.soc-map-popup a {
+  margin-top: 0.25rem;
+  color: #17614e;
+  font-size: 0.8rem;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.soc-map-marker--reported {
+  background: #b63d32;
+}
+
+.soc-map-marker--acknowledged {
+  background: #f59e0b;
+}
+
+.soc-map-marker--triaged {
+  background: #466b9d;
+}
+
+.soc-map-marker--assigned {
+  background: #9b7318;
+}
+
+.soc-map-marker--responding {
+  background: #2670a8;
+}
+
+.soc-map-marker--resolved {
+  background: #347a4d;
+}
+
+.soc-map-marker--closed {
+  background: #65737d;
+}
+
+.soc-map-records {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem;
+}
+
+.soc-map-records h2 {
+  margin: 0.25rem 0 0;
+}
+
+.soc-map-records > div > p {
+  margin-bottom: 0;
+}
+
+.soc-map-record-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.soc-map-record {
+  display: grid;
+  gap: 0.65rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.8rem;
+  padding: 1rem;
+}
+
+.soc-map-record--selected {
+  border-color: #28735d;
+  box-shadow:
+    inset 0 0 0 1px #28735d;
+}
+
+.soc-map-record__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.soc-map-record__heading > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.soc-map-record__heading time {
+  color: #526273;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.soc-map-record__id {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #526273;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.soc-map-record > p:not(
+  .soc-map-record__id
+) {
+  margin: 0;
+}
+
+.soc-map-record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.soc-operational-map__integrity-note {
+  margin: 0;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.85rem;
+  background: #f7faf9;
+  padding: 1rem;
+  color: #526273;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+  .soc-map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-map-stage,
+  .soc-map-canvas,
+  .soc-map-placeholder {
+    min-height: 28rem;
+    height: 28rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .soc-operational-map__heading,
+  .soc-map-record__heading {
+    flex-direction: column;
+  }
+
+  .soc-map-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-map-legend {
+    display: grid;
+  }
+
+  .soc-map-toolbar {
+    right: 3.6rem;
+    display: grid;
+  }
+
+  .soc-map-mode-switcher {
+    max-width: 100%;
+  }
+
+  .soc-map-fit-button {
+    justify-self: start;
+  }
+
+  .soc-operational-map__heading .button,
+  .soc-map-record__actions .button {
+    width: 100%;
+  }
+
+  .soc-map-stage,
+  .soc-map-canvas,
+  .soc-map-placeholder {
+    min-height: 24rem;
+    height: 24rem;
+  }
+}
+
+
+/* ---------- Stage 8D Google Maps operational provider polish ---------- */
+
+.soc-google-map-marker {
+  position: relative;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-width: 3px;
+  border-radius: 50%;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.soc-google-map-marker::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  content: "!";
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.soc-google-map-marker::before {
+  position: absolute;
+  inset: -0.3rem;
+  border: 0;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.82);
+}
+
+.soc-google-map-marker:hover {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.96),
+    0 2px 7px rgba(18, 34, 43, 0.42);
+}
+
+.soc-google-map-marker.soc-map-marker--selected {
+  transform: scale(1.14);
+  box-shadow:
+    0 2px 8px rgba(18, 34, 43, 0.48);
+}
+
+.soc-google-map-marker.soc-map-marker--selected:hover {
+  transform: scale(1.2);
+  box-shadow:
+    0 3px 9px rgba(18, 34, 43, 0.5);
+}
+
+.soc-google-map-marker.soc-map-marker--selected::before {
+  animation:
+    soc-google-map-marker-pulse
+    1.8s ease-out infinite;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.soc-google-map-popup {
+  min-width: 14rem;
+  max-width: 19rem;
+  gap: 0.55rem;
+  padding: 0.15rem 0.1rem;
+}
+
+.soc-google-map-popup strong {
+  color: #182b33;
+  font-size: 1rem;
+}
+
+.soc-google-map-popup .incident-status {
+  justify-self: start;
+}
+
+.soc-google-map-popup__meta {
+  color: #526273;
+  line-height: 1.45;
+}
+
+.soc-google-map-popup__link {
+  display: inline-flex;
+  margin-top: 0.15rem;
+}
+
+@keyframes soc-google-map-marker-pulse {
+  0% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.96),
+      0 0 0 3px rgba(31, 106, 85, 0.32);
+  }
+
+  70%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.96),
+      0 0 0 11px rgba(31, 106, 85, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soc-google-map-marker,
+  .soc-google-map-marker::before {
+    animation: none;
+    transition: none;
+  }
+
+  .soc-google-map-marker.soc-map-marker--selected::before {
+    opacity: 0.7;
+    transform: scale(1.1);
+  }
+}
+
+
+.soc-google-map-actions {
+  display: flex;
+  gap: 0.55rem;
+  pointer-events: auto;
+}
+
+.soc-google-map-location-status {
+  margin-bottom: 1rem;
+  border: 1px solid #cbd8df;
+  border-radius: 0.75rem;
+  background: #f7faf9;
+  padding: 0.75rem 0.9rem;
+  color: #405464;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.soc-google-operator-location {
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow:
+    0 0 0 2px rgba(26, 115, 232, 0.32),
+    0 2px 7px rgba(18, 34, 43, 0.38);
+}
+
+@media (max-width: 700px) {
+  .soc-google-map-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+
+/* ---------- End Stage 8D Google Maps operational provider polish ---------- */
+
+/* ---------- End Stage 8D SOC operational incident map ---------- */

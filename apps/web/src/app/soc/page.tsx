@@ -19,12 +19,12 @@ export default function SocOverviewPage() {
           <h1>Operations overview</h1>
 
           <p>
-            Review persisted SOS incidents and
-            record Safety Operations Center
-            acknowledgement. Full incident
-            triage, assignment, and resolution
-            workflows are introduced in later
-            stages.
+            Review persisted SOS incidents across
+            acknowledgement, triage, assignment,
+            response, resolution, and closure.
+            Open an incident to inspect its
+            authoritative timeline and record the
+            backend-permitted next action.
           </p>
         </div>
       </header>
