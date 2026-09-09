@@ -591,12 +591,13 @@ test('lost quick acknowledgement response is reported as uncertain',
     ).toBeVisible();
 
     await expect(
-      page.getByText(
-        'Received',
-        {
-          exact: true,
-        },
-      ).first(),
+      page
+        .locator(
+          '.soc-incident-card .incident-status',
+        )
+        .filter({
+          hasText: 'Received',
+        }),
     ).toBeVisible();
   },
 );
@@ -722,6 +723,14 @@ test('SOC queue orders lifecycle states and navigates through the development de
     await page.goto(
       queueHarnessPath,
     );
+
+    await page
+      .getByLabel(
+        'Queue filter',
+      )
+      .selectOption(
+        'ALL',
+      );
 
     await expect(
       page.locator(

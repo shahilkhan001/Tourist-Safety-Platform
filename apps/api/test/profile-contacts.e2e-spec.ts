@@ -293,6 +293,322 @@ describe('Tourist profile and emergency contacts (e2e)', () => {
     });
   });
 
+  it('persists emergency-contact priority order and appends new contacts after it', async () => {
+    await bootstrap(touristAToken);
+
+    const first = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'First Contact',
+        phoneNumber: '+919111111111',
+      })
+      .expect(201);
+
+    const second = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Second Contact',
+        phoneNumber: '+919222222222',
+      })
+      .expect(201);
+
+    const third = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Third Contact',
+        phoneNumber: '+919333333333',
+      })
+      .expect(201);
+
+    expect([
+      first.body.sortOrder,
+      second.body.sortOrder,
+      third.body.sortOrder,
+    ]).toEqual([
+      0,
+      1,
+      2,
+    ]);
+
+    const reordered = await request(
+      app.getHttpServer(),
+    )
+      .put('/api/v1/me/emergency-contacts/order')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        contactIds: [
+          third.body.id,
+          first.body.id,
+          second.body.id,
+        ],
+      })
+      .expect(200);
+
+    expect(
+      reordered.body.map(
+        (contact: {
+          id: string;
+        }) => contact.id,
+      ),
+    ).toEqual([
+      third.body.id,
+      first.body.id,
+      second.body.id,
+    ]);
+
+    expect(
+      reordered.body.map(
+        (contact: {
+          sortOrder: number;
+        }) => contact.sortOrder,
+      ),
+    ).toEqual([
+      0,
+      1,
+      2,
+    ]);
+
+    const persisted = await request(
+      app.getHttpServer(),
+    )
+      .get('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .expect(200);
+
+    expect(
+      persisted.body.map(
+        (contact: {
+          id: string;
+        }) => contact.id,
+      ),
+    ).toEqual([
+      third.body.id,
+      first.body.id,
+      second.body.id,
+    ]);
+
+    expect(
+      persisted.body.map(
+        (contact: {
+          sortOrder: number;
+        }) => contact.sortOrder,
+      ),
+    ).toEqual([
+      0,
+      1,
+      2,
+    ]);
+
+    const fourth = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Fourth Contact',
+        phoneNumber: '+919444444444',
+      })
+      .expect(201);
+
+    expect(fourth.body.sortOrder).toBe(3);
+
+    const afterAppend = await request(
+      app.getHttpServer(),
+    )
+      .get('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .expect(200);
+
+    expect(
+      afterAppend.body.map(
+        (contact: {
+          id: string;
+        }) => contact.id,
+      ),
+    ).toEqual([
+      third.body.id,
+      first.body.id,
+      second.body.id,
+      fourth.body.id,
+    ]);
+
+    expect(
+      afterAppend.body.map(
+        (contact: {
+          sortOrder: number;
+        }) => contact.sortOrder,
+      ),
+    ).toEqual([
+      0,
+      1,
+      2,
+      3,
+    ]);
+  });
+
+  it('rejects incomplete, duplicate, and foreign emergency-contact orders without changing the saved order', async () => {
+    await bootstrap(touristAToken);
+    await bootstrap(touristBToken);
+
+    const first = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Tourist A First',
+        phoneNumber: '+919555555555',
+      })
+      .expect(201);
+
+    const second = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Tourist A Second',
+        phoneNumber: '+919666666666',
+      })
+      .expect(201);
+
+    const touristBContact = await request(
+      app.getHttpServer(),
+    )
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristBToken}`,
+      )
+      .send({
+        name: 'Tourist B Contact',
+        phoneNumber: '+919777777777',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/me/emergency-contacts/order')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        contactIds: [
+          first.body.id,
+        ],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/me/emergency-contacts/order')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        contactIds: [
+          first.body.id,
+          first.body.id,
+        ],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/me/emergency-contacts/order')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        contactIds: [
+          first.body.id,
+          touristBContact.body.id,
+        ],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/me/emergency-contacts/order')
+      .set(
+        'Authorization',
+        `Bearer ${touristBToken}`,
+      )
+      .send({
+        contactIds: [
+          first.body.id,
+        ],
+      })
+      .expect(400);
+
+    const ownerContacts = await request(
+      app.getHttpServer(),
+    )
+      .get('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .expect(200);
+
+    expect(
+      ownerContacts.body.map(
+        (contact: {
+          id: string;
+        }) => contact.id,
+      ),
+    ).toEqual([
+      first.body.id,
+      second.body.id,
+    ]);
+
+    expect(
+      ownerContacts.body.map(
+        (contact: {
+          sortOrder: number;
+        }) => contact.sortOrder,
+      ),
+    ).toEqual([
+      0,
+      1,
+    ]);
+  });
+
   it('allows the owner to update and delete an emergency contact', async () => {
     await bootstrap(touristAToken);
 

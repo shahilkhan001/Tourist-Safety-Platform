@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import {
+  useEffect,
   useState,
   type FormEvent,
 } from 'react';
@@ -26,6 +27,17 @@ export function ProfileForm({
   const [fullName, setFullName] = useState(
     initialFullName ?? '',
   );
+
+  const [
+    savedFullName,
+    setSavedFullName,
+  ] = useState(
+    initialFullName ?? '',
+  );
+
+  const [isEditing, setIsEditing] =
+    useState(false);
+
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(
     null,
@@ -34,10 +46,88 @@ export function ProfileForm({
     'success' | 'error'
   >('success');
 
+  useEffect(() => {
+    if (!message) {
+      return;
+    }
+
+    const timeoutId =
+      window.setTimeout(
+        () => {
+          setMessage(null);
+        },
+        messageKind === 'success'
+          ? 6_000
+          : 8_000,
+      );
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [message, messageKind]);
+
+  const normalizedDisplayName =
+    savedFullName.trim();
+
+  const hasUnsavedChanges =
+    fullName.trim() !==
+    savedFullName.trim();
+
+  const identityLabel =
+    normalizedDisplayName ||
+    'Name not set';
+
+  const identitySource =
+    normalizedDisplayName ||
+    email?.split('@')[0] ||
+    'Tourist';
+
+  const identityParts =
+    identitySource
+      .split(/\s+/)
+      .filter(Boolean);
+
+  const identityInitials =
+    (
+      identityParts.length >= 2
+        ? (
+            identityParts[0][0] +
+            identityParts[
+              identityParts.length - 1
+            ][0]
+          )
+        : identitySource.slice(0, 2)
+    ).toUpperCase();
+
+  function startEditing() {
+    setMessage(null);
+
+    setFullName(
+      savedFullName,
+    );
+
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    setMessage(null);
+
+    setFullName(
+      savedFullName,
+    );
+
+    setIsEditing(false);
+  }
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
+
+    if (!isEditing) {
+      return;
+    }
+
     setMessage(null);
 
     const normalizedFullName = fullName.trim();
@@ -97,9 +187,21 @@ export function ProfileForm({
           },
         );
 
-      setFullName(updated.fullName ?? '');
+      const persistedFullName =
+        updated.fullName ?? '';
+
+      setSavedFullName(
+        persistedFullName,
+      );
+      setFullName(
+        persistedFullName,
+      );
+      setIsEditing(false);
+
       setMessageKind('success');
-      setMessage('Profile updated successfully.');
+      setMessage(
+        'Profile updated successfully.',
+      );
 
       /*
        * Refresh server-rendered account data so the Tourist
@@ -117,15 +219,50 @@ export function ProfileForm({
   }
 
   return (
-    <form
-      className="app-form-card"
-      onSubmit={handleSubmit}
-    >
+    <div className="tourist-profile-layout">
+      <aside
+        className="tourist-profile-summary"
+        aria-label="Account identity"
+      >
+        <div
+          className="tourist-profile-summary__avatar"
+          aria-hidden="true"
+        >
+          {identityInitials}
+        </div>
+
+        <div className="tourist-profile-summary__identity">
+          <span className="app-page__eyebrow">
+            Tourist account
+          </span>
+
+          <h2>{identityLabel}</h2>
+
+          <p>
+            {email ?? 'Email unavailable'}
+          </p>
+        </div>
+
+        <div className="tourist-profile-summary__meta">
+          <span>Account role</span>
+          <strong>Tourist</strong>
+        </div>
+
+        <p className="tourist-profile-summary__note">
+          Your email and sign-in identity are managed by the
+          authentication provider.
+        </p>
+      </aside>
+
+      <form
+        className="app-form-card tourist-profile-form"
+        onSubmit={handleSubmit}
+      >
       <div className="app-form-card__heading">
-        <h2>Personal information</h2>
+        <h2>Personal details</h2>
         <p>
-          Keep the basic profile information associated with
-          your tourist account up to date.
+          Update the personal name shown across your Tourist
+          workspace. Your sign-in email remains read-only.
         </p>
       </div>
 
@@ -140,16 +277,22 @@ export function ProfileForm({
             name="fullName"
             type="text"
             value={fullName}
-            onChange={(event) =>
-              setFullName(event.target.value)
-            }
-            autoComplete="name"
+            onChange={(event) => {
+              setMessage(null);
+              setFullName(
+                event.target.value,
+              );
+            }}
+            readOnly={!isEditing}
+            aria-readonly={!isEditing}
+            autoComplete="off"
             maxLength={160}
             disabled={pending}
           />
 
           <p className="app-field-help">
-            Optional. Maximum 160 characters.
+            Optional. Used as your display name across the platform.
+            Maximum 160 characters.
           </p>
         </div>
 
@@ -176,6 +319,43 @@ export function ProfileForm({
         </div>
       </div>
 
+      <div className="app-form-actions">
+        {isEditing ? (
+          <>
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={cancelEditing}
+              disabled={pending}
+            >
+              Cancel
+            </button>
+
+            <button
+              className="button button--primary"
+              type="submit"
+              disabled={
+                pending ||
+                !hasUnsavedChanges
+              }
+            >
+              {pending
+                ? 'Saving…'
+                : 'Save profile'}
+            </button>
+          </>
+        ) : (
+          <button
+            className="button button--primary"
+            type="button"
+            onClick={startEditing}
+          >
+            Edit profile
+          </button>
+        )}
+      </div>
+      </form>
+
       {message ? (
         <div
           className={
@@ -183,21 +363,15 @@ export function ProfileForm({
               ? 'app-form-message app-form-message--success'
               : 'app-form-message app-form-message--error'
           }
-          role={messageKind === 'error' ? 'alert' : 'status'}
+          role={
+            messageKind === 'error'
+              ? 'alert'
+              : 'status'
+          }
         >
           {message}
         </div>
       ) : null}
-
-      <div className="app-form-actions">
-        <button
-          className="button button--primary"
-          type="submit"
-          disabled={pending}
-        >
-          {pending ? 'Saving…' : 'Save profile'}
-        </button>
-      </div>
-    </form>
+    </div>
   );
 }

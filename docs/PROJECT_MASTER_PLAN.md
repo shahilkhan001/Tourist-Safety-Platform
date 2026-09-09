@@ -2853,6 +2853,24 @@ Realtime should be added only where it improves user experience.
 
 Persistent backend state remains authoritative.
 
+Durable Stage 9 implementation rules:
+
+- Socket.IO connections must authenticate with a provider access token during the handshake; client-supplied application user IDs, roles, or room grants are never authoritative.
+- Provider identity is verified server-side and then resolved to the current persisted application user. Application status and role remain database-authoritative.
+- Only `ACTIVE` application users may establish an authorized realtime session.
+- Every authorized socket joins its server-derived `user:<applicationUserId>` room.
+- `SOC_OPERATOR` and `SOC_SUPERVISOR` sockets additionally join the server-controlled `soc` room.
+- Explicit `incident:<incidentId>` subscriptions are authorized against persisted incident state: SOC users may subscribe to existing incidents, Tourists only to their own incidents, and Responders only when persisted assignment authorizes them.
+- Realtime delivery is an invalidation/refresh mechanism, not a second source of application state. HTTP responses and persisted PostgreSQL state remain authoritative.
+- Incident creation and lifecycle persistence must complete before realtime delivery is attempted. Realtime delivery failure must not roll back successfully persisted incident state.
+- Reconnection must obtain a fresh provider session token and refetch canonical HTTP state; missed socket events are not replayed as authoritative history.
+- Socket.IO connection-state recovery is intentionally not enabled for Stage 9.
+- Long-lived realtime authorization is bounded. A socket must reauthenticate no later than five minutes after authorization, or earlier when its provider token expires.
+- Forced reauthentication emits `realtime:reauthenticate`, disconnects the stale authorization session, and requires the reconnect path to re-check provider identity plus current database role/status/assignment.
+- Changes to role, account status, or responder assignment may therefore remain effective on an already-authorized socket only until the bounded authorization session expires; they must never be trusted indefinitely.
+- Realtime payloads should contain only the minimum information needed to invalidate/refetch authorized state.
+- Realtime behavior must not be presented as proof of external-agency dispatch, physical responder arrival, continuous tracking, real-world resolution, or personal safety.
+
 ---
 
 ## 115. Stage 10 — Incident Communication

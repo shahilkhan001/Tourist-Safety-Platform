@@ -11,6 +11,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { UserRole } from './account.enums';
 import {
   createEmergencyContactSchema,
   deleteAccountSchema,
+  reorderEmergencyContactsSchema,
   updateEmergencyContactSchema,
   updateTouristProfileSchema,
 } from './account-input.schemas';
@@ -127,6 +129,31 @@ export class AccountsController {
     const input = this.parseBody(createEmergencyContactSchema, body);
 
     return this.accountsService.createEmergencyContact(user.id, input);
+  }
+
+  @Put('me/emergency-contacts/order')
+  @UseGuards(
+    ProviderAuthGuard,
+    ApplicationUserGuard,
+    ApplicationRoleGuard,
+  )
+  @RequireRoles(UserRole.TOURIST)
+  async reorderEmergencyContacts(
+    @Req() request: ApplicationUserRequest,
+    @Body() body: unknown,
+  ): Promise<EmergencyContactView[]> {
+    const user =
+      this.requireApplicationUser(request);
+    const input =
+      this.parseBody(
+        reorderEmergencyContactsSchema,
+        body,
+      );
+
+    return this.accountsService.reorderEmergencyContacts(
+      user.id,
+      input,
+    );
   }
 
   @Patch('me/emergency-contacts/:contactId')

@@ -1,0 +1,64 @@
+import { Injectable } from '@nestjs/common';
+import {
+  IncidentDeliveryPublisher,
+  type IncidentCreatedDelivery,
+  type IncidentLifecycleChangedDelivery,
+} from '../incidents/incident-delivery.publisher';
+import { RealtimeGateway } from './realtime.gateway';
+
+@Injectable()
+export class RealtimeIncidentDeliveryPublisher
+  extends IncidentDeliveryPublisher
+{
+  constructor(
+    private readonly realtimeGateway:
+      RealtimeGateway,
+  ) {
+    super();
+  }
+
+  async publishIncidentCreated(
+    delivery: IncidentCreatedDelivery,
+  ): Promise<void> {
+    this.realtimeGateway
+      .publishIncidentInvalidation(
+        {
+          incidentId:
+            delivery.incidentId,
+          reason: 'CREATED',
+          occurredAt:
+            delivery.createdAt,
+        },
+        {
+          touristUserId:
+            delivery.touristUserId,
+          assignedResponderUserId:
+            null,
+        },
+      );
+  }
+
+  async publishIncidentLifecycleChanged(
+    delivery:
+      IncidentLifecycleChangedDelivery,
+  ): Promise<void> {
+    this.realtimeGateway
+      .publishIncidentInvalidation(
+        {
+          incidentId:
+            delivery.incidentId,
+          reason:
+            'LIFECYCLE_CHANGED',
+          occurredAt:
+            delivery.updatedAt,
+        },
+        {
+          touristUserId:
+            delivery.touristUserId,
+          assignedResponderUserId:
+            delivery
+              .assignedResponderUserId,
+        },
+      );
+  }
+}

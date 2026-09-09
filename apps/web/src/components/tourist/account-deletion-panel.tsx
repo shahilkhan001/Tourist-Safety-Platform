@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  useEffect,
+  useRef,
   useState,
   type FormEvent,
 } from 'react';
@@ -20,6 +22,9 @@ export function AccountDeletionPanel({
   email,
 }: AccountDeletionPanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const dialogRef =
+    useRef<HTMLDialogElement>(null);
+
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] =
     useState('');
@@ -29,6 +34,26 @@ export function AccountDeletionPanel({
 
   const confirmationMatches =
     confirmation === deletionConfirmation;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (!dialog) {
+      return;
+    }
+
+    if (expanded) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+
+      return;
+    }
+
+    if (dialog.open) {
+      dialog.close();
+    }
+  }, [expanded]);
 
   function openDeletionForm() {
     setMessage(null);
@@ -164,148 +189,177 @@ export function AccountDeletionPanel({
   }
 
   return (
-    <section
-      className={
-        expanded
-          ? 'account-danger-zone account-danger-zone--expanded'
-          : 'account-danger-zone'
-      }
-      aria-labelledby="delete-account-title"
-    >
-      <div className="account-danger-zone__compact">
-        <div>
-          <span className="account-danger-zone__label">
-            Danger zone
-          </span>
+    <>
+      <section
+        className="account-danger-zone"
+        aria-labelledby="delete-account-title"
+      >
+        <div className="account-danger-zone__compact">
+          <div>
+            <span className="account-danger-zone__label">
+              Danger zone
+            </span>
 
-          <h2 id="delete-account-title">
-            Delete account
-          </h2>
+            <h2 id="delete-account-title">
+              Delete account
+            </h2>
 
-          <p>
-            Permanently remove provider access and current
-            tourist profile data associated with this account.
-          </p>
-        </div>
+            <p>
+              Permanently remove provider access and current
+              Tourist profile data associated with this account.
+            </p>
+          </div>
 
-        {!expanded ? (
           <button
             className="account-danger-trigger"
             type="button"
             onClick={openDeletionForm}
-            aria-expanded="false"
-            aria-controls="account-deletion-details"
+            aria-haspopup="dialog"
           >
             Delete account
           </button>
-        ) : null}
-      </div>
-
-      {expanded ? (
-        <div
-          id="account-deletion-details"
-          className="account-deletion-details"
-        >
-          <div className="account-danger-zone__explanation">
-            <p>
-              This action permanently removes provider access
-              and the current tourist profile and
-              emergency-contact records. Limited audit or
-              future safety-operational records may be retained
-              where required by platform security, integrity,
-              or safety rules.
-            </p>
-          </div>
-
-          <div className="account-danger-zone__warning">
-            <strong>
-              This action cannot be undone.
-            </strong>
-            <p>
-              Re-enter your current password, then type the
-              exact confirmation phrase before deletion can be
-              requested.
-            </p>
-          </div>
-
-          <form
-            className="account-deletion-form"
-            onSubmit={handleSubmit}
-          >
-            <div className="form-field">
-              <label htmlFor="delete-account-password">
-                Current password
-              </label>
-
-              <input
-                id="delete-account-password"
-                type="password"
-                value={password}
-                onChange={(event) =>
-                  setPassword(event.target.value)
-                }
-                autoComplete="current-password"
-                disabled={pending || !email}
-                required
-              />
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="delete-account-confirmation">
-                Type {deletionConfirmation}
-              </label>
-
-              <input
-                id="delete-account-confirmation"
-                type="text"
-                value={confirmation}
-                onChange={(event) =>
-                  setConfirmation(event.target.value)
-                }
-                autoComplete="off"
-                spellCheck={false}
-                disabled={pending || !email}
-                required
-              />
-            </div>
-
-            {message ? (
-              <div
-                className="app-form-message app-form-message--error"
-                role="alert"
-              >
-                {message}
-              </div>
-            ) : null}
-
-            <div className="account-deletion-form__actions">
-              <button
-                className="button button--secondary"
-                type="button"
-                onClick={closeDeletionForm}
-                disabled={pending}
-              >
-                Cancel
-              </button>
-
-              <button
-                className="account-delete-button"
-                type="submit"
-                disabled={
-                  pending ||
-                  !email ||
-                  !password ||
-                  !confirmationMatches
-                }
-              >
-                {pending
-                  ? 'Deleting account…'
-                  : 'Delete my account'}
-              </button>
-            </div>
-          </form>
         </div>
-      ) : null}
-    </section>
+      </section>
+
+      <dialog
+        ref={dialogRef}
+        className="account-deletion-dialog"
+        aria-labelledby="account-deletion-dialog-title"
+        aria-describedby="account-deletion-dialog-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDeletionForm();
+        }}
+      >
+        <div className="account-deletion-dialog__surface">
+          <header className="account-deletion-dialog__heading">
+            <span className="account-danger-zone__label">
+              Danger zone
+            </span>
+
+            <h2 id="account-deletion-dialog-title">
+              Delete your account
+            </h2>
+
+            <p>
+              Complete both verification steps before this
+              irreversible action can be requested.
+            </p>
+          </header>
+
+          <div className="account-deletion-dialog__body">
+            <div className="account-danger-zone__explanation">
+              <p id="account-deletion-dialog-description">
+                This action permanently removes provider access
+                and the current Tourist profile and
+                emergency-contact records. Limited audit or
+                future safety-operational records may be retained
+                where required by platform security, integrity,
+                or safety rules.
+              </p>
+            </div>
+
+            <div className="account-danger-zone__warning">
+              <strong>
+                This action cannot be undone.
+              </strong>
+
+              <p>
+                Re-enter your current password, then type the
+                exact confirmation phrase before deletion can be
+                requested.
+              </p>
+            </div>
+
+            <form
+              className="account-deletion-form"
+              onSubmit={handleSubmit}
+            >
+              <div className="form-field">
+                <label htmlFor="delete-account-password">
+                  Current password
+                </label>
+
+                <input
+                  id="delete-account-password"
+                  type="password"
+                  value={password}
+                  onChange={(event) =>
+                    setPassword(event.target.value)
+                  }
+                  autoComplete="current-password"
+                  disabled={pending || !email}
+                  required
+                />
+
+                <p className="account-deletion-field-note">
+                  Your password is verified directly with the
+                  authentication provider and is not sent to the
+                  Tourist Safety API.
+                </p>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="delete-account-confirmation">
+                  Type {deletionConfirmation}
+                </label>
+
+                <input
+                  id="delete-account-confirmation"
+                  type="text"
+                  value={confirmation}
+                  onChange={(event) =>
+                    setConfirmation(event.target.value)
+                  }
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={pending || !email}
+                  required
+                />
+
+                <p className="account-deletion-field-note">
+                  The phrase must match exactly.
+                </p>
+              </div>
+
+              {message ? (
+                <div
+                  className="app-form-message app-form-message--error"
+                  role="alert"
+                >
+                  {message}
+                </div>
+              ) : null}
+
+              <div className="account-deletion-form__actions">
+                <button
+                  className="button button--secondary"
+                  type="button"
+                  onClick={closeDeletionForm}
+                  disabled={pending}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  className="account-delete-button"
+                  type="submit"
+                  disabled={
+                    pending ||
+                    !email ||
+                    !password ||
+                    !confirmationMatches
+                  }
+                >
+                  {pending
+                    ? 'Deleting account…'
+                    : 'Delete my account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }

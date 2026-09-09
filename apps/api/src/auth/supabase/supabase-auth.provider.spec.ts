@@ -104,6 +104,7 @@ describe('SupabaseAuthProvider', () => {
           sub: authUserId,
           email: 'tourist@example.com',
           role: 'SOC_SUPERVISOR',
+          exp: 2_100_000_000,
           amr: [
             {
               method: 'password',
@@ -134,6 +135,7 @@ describe('SupabaseAuthProvider', () => {
           timestamp: 2_000_000_000,
         },
       ],
+      expiresAtEpochSeconds: 2_100_000_000,
     });
   });
 

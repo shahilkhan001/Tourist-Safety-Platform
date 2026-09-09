@@ -369,7 +369,8 @@ export class IncidentsService {
     incidentId: string,
     actorUserId: string,
   ): Promise<IncidentAcknowledgementResultView> {
-    return this.dataSource.transaction(
+    const result =
+      await this.dataSource.transaction(
       async (manager) => {
         const incidentRepository =
           manager.getRepository(Incident);
@@ -482,8 +483,13 @@ export class IncidentsService {
         };
       },
     );
-  }
 
+    await this.publishIncidentLifecycleChanged(
+      result,
+    );
+
+    return result;
+  }
 
   async triageIncident(
     incidentId: string,
@@ -646,12 +652,41 @@ export class IncidentsService {
     );
   }
 
+  private async publishIncidentLifecycleChanged(
+    result: IncidentTransitionResultView,
+  ): Promise<void> {
+    if (!result.changed) {
+      return;
+    }
+
+    try {
+      await this.deliveryPublisher
+        .publishIncidentLifecycleChanged({
+          incidentId:
+            result.incident.id,
+          touristUserId:
+            result.incident
+              .touristUserId,
+          assignedResponderUserId:
+            result.incident.assignment
+              ?.responderUserId ?? null,
+          updatedAt:
+            result.incident.updatedAt,
+        });
+    } catch {
+      this.logger.warn(
+        `Incident lifecycle delivery publication failed after persistence for incident ${result.incident.id}.`,
+      );
+    }
+  }
+
   private async transitionSocIncident(
     incidentId: string,
     actorUserId: string,
     options: IncidentTransitionOptions,
   ): Promise<IncidentTransitionResultView> {
-    return this.dataSource.transaction(
+    const result =
+      await this.dataSource.transaction(
       async (manager) => {
         const incidentRepository =
           manager.getRepository(Incident);
@@ -805,6 +840,12 @@ export class IncidentsService {
         };
       },
     );
+
+    await this.publishIncidentLifecycleChanged(
+      result,
+    );
+
+    return result;
   }
 
   private async resolveLocationSnapshot(

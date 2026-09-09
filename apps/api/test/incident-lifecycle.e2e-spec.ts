@@ -24,6 +24,7 @@ import { configureApplication } from '../src/configure-app';
 import {
   IncidentDeliveryPublisher,
   type IncidentCreatedDelivery,
+  type IncidentLifecycleChangedDelivery,
 } from '../src/incidents/incident-delivery.publisher';
 
 const touristUserId =
@@ -151,9 +152,18 @@ describe('Incident lifecycle API (e2e)', () => {
       ): Promise<void> => {},
     );
 
+  const publishIncidentLifecycleChanged =
+    jest.fn(
+      async (
+        _delivery:
+          IncidentLifecycleChangedDelivery,
+      ): Promise<void> => {},
+    );
+
   const deliveryPublisher:
     IncidentDeliveryPublisher = {
       publishIncidentCreated,
+      publishIncidentLifecycleChanged,
     };
 
   beforeAll(async () => {
@@ -203,6 +213,11 @@ describe('Incident lifecycle API (e2e)', () => {
 
     publishIncidentCreated.mockReset();
     publishIncidentCreated
+      .mockResolvedValue(undefined);
+
+    publishIncidentLifecycleChanged
+      .mockReset();
+    publishIncidentLifecycleChanged
       .mockResolvedValue(undefined);
   });
 
@@ -498,6 +513,55 @@ describe('Incident lifecycle API (e2e)', () => {
       expect(
         closed.body.incident.closedAt,
       ).toEqual(expect.any(String));
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenCalledTimes(6);
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenNthCalledWith(
+        1,
+        {
+          incidentId,
+          touristUserId,
+          assignedResponderUserId:
+            null,
+          updatedAt:
+            acknowledged.body.incident
+              .updatedAt,
+        },
+      );
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenNthCalledWith(
+        3,
+        {
+          incidentId,
+          touristUserId,
+          assignedResponderUserId:
+            responderAUserId,
+          updatedAt:
+            assigned.body.incident
+              .updatedAt,
+        },
+      );
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenNthCalledWith(
+        6,
+        {
+          incidentId,
+          touristUserId,
+          assignedResponderUserId:
+            responderAUserId,
+          updatedAt:
+            closed.body.incident
+              .updatedAt,
+        },
+      );
 
       const incidentRows =
         await dataSource.query<
@@ -992,6 +1056,15 @@ describe('Incident lifecycle API (e2e)', () => {
         repeatedTriage.body.changed,
       ).toBe(false);
 
+      /*
+       * ACKNOWLEDGE and the first TRIAGE changed
+       * persisted state. The exact TRIAGE retry
+       * must not produce another delivery.
+       */
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenCalledTimes(2);
+
       await socPost(
         operatorAToken,
         incidentId,
@@ -1045,6 +1118,29 @@ describe('Incident lifecycle API (e2e)', () => {
       expect(
         repeatedAssignment.body.changed,
       ).toBe(false);
+
+      /*
+       * The first ASSIGN changed persisted state.
+       * Its exact retry must not publish again.
+       */
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenCalledTimes(3);
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenNthCalledWith(
+        3,
+        {
+          incidentId,
+          touristUserId,
+          assignedResponderUserId:
+            responderAUserId,
+          updatedAt:
+            firstAssignment.body.incident
+              .updatedAt,
+        },
+      );
 
       await socPost(
         operatorAToken,
@@ -1111,6 +1207,88 @@ describe('Incident lifecycle API (e2e)', () => {
             'INCIDENT_ASSIGNED',
         ),
       ).toHaveLength(1);
+    },
+  );
+
+  it('preserves a committed lifecycle transition when post-commit delivery fails',
+    async () => {
+      await provisionTouristAndOperator();
+
+      const incidentId =
+        await createSos();
+
+      publishIncidentLifecycleChanged
+        .mockRejectedValueOnce(
+          new Error(
+            'Synthetic Stage 9 lifecycle delivery failure.',
+          ),
+        );
+
+      const response =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'acknowledge',
+        ).expect(201);
+
+      expect(response.body)
+        .toMatchObject({
+          changed: true,
+          incident: {
+            id: incidentId,
+            status: 'ACKNOWLEDGED',
+          },
+        });
+
+      expect(
+        publishIncidentLifecycleChanged,
+      ).toHaveBeenCalledTimes(1);
+
+      const rows =
+        await dataSource.query<
+          Array<{ status: string }>
+        >(
+          `
+            SELECT status
+            FROM incidents
+            WHERE id = $1
+          `,
+          [incidentId],
+        );
+
+      expect(rows).toEqual([
+        {
+          status: 'ACKNOWLEDGED',
+        },
+      ]);
+
+      const events =
+        await getStatusEvents(
+          incidentId,
+        );
+
+      expect(
+        events.map(
+          (event) =>
+            event.newStatus,
+        ),
+      ).toEqual([
+        'REPORTED',
+        'ACKNOWLEDGED',
+      ]);
+
+      const auditRows =
+        await getAuditRows(
+          incidentId,
+        );
+
+      expect(
+        auditRows.map(
+          (row) => row.action,
+        ),
+      ).toEqual([
+        'INCIDENT_ACKNOWLEDGED',
+      ]);
     },
   );
 

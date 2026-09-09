@@ -53,10 +53,10 @@ export function SocShell({
           <div className="app-sidebar__notice">
             <strong>Operational integrity</strong>
             <p>
-              Incident, tourist, risk, and responder information
-              must only be shown when supplied by implemented
-              backend capabilities. Missing data must never be
-              interpreted as a safe condition.
+              Only backend-supplied operational data is shown.
+              Missing data is not a safe condition, and platform
+              lifecycle status does not confirm external dispatch
+              or physical response.
             </p>
           </div>
         </aside>

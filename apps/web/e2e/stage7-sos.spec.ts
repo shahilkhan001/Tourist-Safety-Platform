@@ -897,9 +897,12 @@ test('SOC renders persisted queue and acknowledges a reported SOS',
     );
 
     await expect(
-      page.locator(
-        '.soc-queue-summary strong',
-      ),
+      page
+        .getByRole('button', {
+          name:
+            /Awaiting acknowledgement/,
+        })
+        .locator('strong'),
     ).toHaveText('1');
 
     const reportedCard =
@@ -940,18 +943,27 @@ test('SOC renders persisted queue and acknowledges a reported SOS',
     ).toHaveCount(0);
 
     await expect(
-      page.locator(
-        '.soc-queue-summary strong',
-      ),
+      page
+        .getByRole('button', {
+          name:
+            /Awaiting acknowledgement/,
+        })
+        .locator('strong'),
     ).toHaveText('0');
 
+    const acknowledgedReportedCard =
+      page.locator(
+        '.soc-incident-card',
+      ).filter({
+        hasText: incidentIdA,
+      });
+
     await expect(
-      page.getByText(
-        'must not be interpreted as proof of external-agency dispatch',
-        {
-          exact: false,
-        },
+      acknowledgedReportedCard.locator(
+        '.incident-status',
       ),
-    ).toBeVisible();
+    ).toHaveText(
+      'Acknowledged',
+    );
   },
 );

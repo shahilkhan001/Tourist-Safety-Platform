@@ -135,9 +135,15 @@ describe('Core SOS API (e2e)', () => {
       ): Promise<void> => {},
     );
 
+  const publishIncidentLifecycleChanged =
+    jest.fn(
+      async (): Promise<void> => {},
+    );
+
   const deliveryPublisher:
     IncidentDeliveryPublisher = {
       publishIncidentCreated,
+      publishIncidentLifecycleChanged,
     };
 
   beforeAll(async () => {
@@ -187,6 +193,11 @@ describe('Core SOS API (e2e)', () => {
 
     publishIncidentCreated.mockReset();
     publishIncidentCreated
+      .mockResolvedValue(undefined);
+
+    publishIncidentLifecycleChanged
+      .mockReset();
+    publishIncidentLifecycleChanged
       .mockResolvedValue(undefined);
   });
 

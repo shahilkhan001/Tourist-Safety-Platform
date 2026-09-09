@@ -22,6 +22,9 @@ import {
 import {
   incidentStatusLabel,
 } from '@/lib/incidents/incident-status';
+import {
+  useIncidentRealtimeInvalidation,
+} from '@/lib/realtime/use-incident-realtime';
 
 const GOOGLE_MAPS_API_KEY =
   process.env
@@ -55,6 +58,42 @@ type GoogleMapMode =
   | 'SATELLITE'
   | 'HYBRID'
   | 'TERRAIN';
+
+type MapLifecycleFilter =
+  | 'ALL'
+  | 'ACTIVE_LIFECYCLE'
+  | 'COMPLETED'
+  | IncidentStatus;
+
+type MapLocationFilter =
+  | 'ALL'
+  | 'MAPPED'
+  | 'UNMAPPED';
+
+function matchesMapLifecycleFilter(
+  incident: SocIncidentView,
+  filter: MapLifecycleFilter,
+): boolean {
+  switch (filter) {
+    case 'ALL':
+      return true;
+
+    case 'ACTIVE_LIFECYCLE':
+      return (
+        incident.status !== 'RESOLVED' &&
+        incident.status !== 'CLOSED'
+      );
+
+    case 'COMPLETED':
+      return (
+        incident.status === 'RESOLVED' ||
+        incident.status === 'CLOSED'
+      );
+
+    default:
+      return incident.status === filter;
+  }
+}
 
 interface GoogleMapModeOption {
   id: GoogleMapMode;
@@ -559,6 +598,20 @@ export function GoogleIncidentOperationalMap({
     null,
   );
 
+  const [
+    lifecycleFilter,
+    setLifecycleFilter,
+  ] = useState<MapLifecycleFilter>(
+    'ACTIVE_LIFECYCLE',
+  );
+
+  const [
+    locationFilter,
+    setLocationFilter,
+  ] = useState<MapLocationFilter>(
+    'ALL',
+  );
+
   const orderedIncidents =
     useMemo(
       () =>
@@ -568,42 +621,100 @@ export function GoogleIncidentOperationalMap({
       [incidents],
     );
 
-  const locatedIncidents =
+  const lifecycleFilteredIncidents =
     useMemo(
       () =>
         orderedIncidents.filter(
+          (incident) =>
+            matchesMapLifecycleFilter(
+              incident,
+              lifecycleFilter,
+            ),
+        ),
+      [
+        lifecycleFilter,
+        orderedIncidents,
+      ],
+    );
+
+  const lifecycleLocatedIncidents =
+    useMemo(
+      () =>
+        lifecycleFilteredIncidents.filter(
           (incident) =>
             Boolean(
               incident.location,
             ),
         ),
-      [orderedIncidents],
+      [lifecycleFilteredIncidents],
     );
 
-  const withoutLocation =
+  const lifecycleWithoutLocation =
     useMemo(
       () =>
-        orderedIncidents.filter(
+        lifecycleFilteredIncidents.filter(
           (incident) =>
             !incident.location,
         ),
-      [orderedIncidents],
+      [lifecycleFilteredIncidents],
+    );
+
+  const visibleIncidents =
+    useMemo(
+      () => {
+        switch (locationFilter) {
+          case 'MAPPED':
+            return lifecycleLocatedIncidents;
+
+          case 'UNMAPPED':
+            return lifecycleWithoutLocation;
+
+          default:
+            return lifecycleFilteredIncidents;
+        }
+      },
+      [
+        lifecycleFilteredIncidents,
+        lifecycleLocatedIncidents,
+        lifecycleWithoutLocation,
+        locationFilter,
+      ],
+    );
+
+  const visibleLocatedIncidents =
+    useMemo(
+      () =>
+        visibleIncidents.filter(
+          (incident) =>
+            Boolean(
+              incident.location,
+            ),
+        ),
+      [visibleIncidents],
     );
 
   const selectedIncident =
     useMemo(
       () =>
-        orderedIncidents.find(
+        visibleIncidents.find(
           (incident) =>
             incident.id ===
             selectedIncidentId,
         ) ??
+        visibleIncidents.find(
+          (incident) =>
+            incident.location,
+        ) ??
+        visibleIncidents[0] ??
         null,
       [
-        orderedIncidents,
         selectedIncidentId,
+        visibleIncidents,
       ],
     );
+
+  const effectiveSelectedIncidentId =
+    selectedIncident?.id ?? null;
 
   async function loadIncidents() {
     const loaded =
@@ -642,6 +753,12 @@ export function GoogleIncidentOperationalMap({
       },
     );
   }
+
+  useIncidentRealtimeInvalidation({
+    scope: 'soc',
+    accessTokenForTesting,
+    onInvalidate: loadIncidents,
+  });
 
   useEffect(() => {
     let active = true;
@@ -870,7 +987,7 @@ export function GoogleIncidentOperationalMap({
 
     for (
       const incident
-      of locatedIncidents
+      of visibleLocatedIncidents
     ) {
       if (!incident.location) {
         continue;
@@ -1059,34 +1176,54 @@ export function GoogleIncidentOperationalMap({
       );
     }
 
-    fitGoogleMapToIncidents(
-      map,
-      mapped,
-      false,
-    );
+    if (mapped.length > 0) {
+      fitGoogleMapToIncidents(
+        map,
+        mapped,
+        false,
+      );
+    } else {
+      infoWindowRef.current
+        ?.close();
+    }
   }, [
     incidentDetailHrefForTesting,
-    locatedIncidents,
+    visibleLocatedIncidents,
     mapInitialized,
   ]);
 
   useEffect(() => {
     markersRef.current.forEach(
       ({
+        marker,
         element,
         incidentId,
       }) => {
+        const selected =
+          incidentId ===
+          effectiveSelectedIncidentId;
+
         element.classList.toggle(
           'soc-map-marker--selected',
-          incidentId ===
-            selectedIncidentId,
+          selected,
         );
+
+        /*
+         * Closely spaced persisted snapshots can
+         * overlap on the map. Keep the selected
+         * marker visually above the others without
+         * altering its stored coordinates.
+         */
+        marker.zIndex =
+          selected
+            ? 2000
+            : 1000;
       },
     );
   }, [
-    locatedIncidents,
+    effectiveSelectedIncidentId,
     mapInitialized,
-    selectedIncidentId,
+    visibleLocatedIncidents,
   ]);
 
   function focusIncident(
@@ -1096,15 +1233,20 @@ export function GoogleIncidentOperationalMap({
       incident.id,
     );
 
+    /*
+     * A record without a persisted location can
+     * still be selected, but there is no marker
+     * to focus or popup to display.
+     */
     if (
       !incident.location ||
       !mapRef.current
     ) {
+      infoWindowRef.current
+        ?.close();
+
       return;
     }
-
-    const map =
-      mapRef.current;
 
     const mapStage =
       mapStageRef.current;
@@ -1125,12 +1267,41 @@ export function GoogleIncidentOperationalMap({
       });
     }
 
+    /*
+     * Reuse the marker's existing click behavior
+     * so marker clicks and "Focus on map" always
+     * produce the same selection, camera movement,
+     * and InfoWindow content.
+     */
+    const markerRecord =
+      markersRef.current.find(
+        ({ incidentId }) =>
+          incidentId ===
+          incident.id,
+      );
+
+    if (markerRecord) {
+      infoWindowRef.current
+        ?.close();
+
+      markerRecord.element.click();
+
+      return;
+    }
+
+    /*
+     * Defensive fallback for a map that exists
+     * before its marker collection is available.
+     */
+    infoWindowRef.current
+      ?.close();
+
     const currentZoom =
-      map.getZoom() ??
+      mapRef.current.getZoom() ??
       INCIDENT_FOCUS_ZOOM;
 
     animateGoogleMapCamera(
-      map,
+      mapRef.current,
       {
         lat:
           incident.location.latitude,
@@ -1284,7 +1455,7 @@ export function GoogleIncidentOperationalMap({
 
     fitGoogleMapToIncidents(
       map,
-      locatedIncidents,
+      visibleLocatedIncidents,
       true,
     );
   }
@@ -1410,37 +1581,181 @@ export function GoogleIncidentOperationalMap({
       ) : null}
 
       {hasSuccessfulLoad ? (
-        <div
-          className="soc-map-summary"
-          aria-label="Incident map summary"
-        >
-          <div>
-            <span>
-              Persisted incidents
+        <>
+          <div className="soc-map-filter-toolbar">
+            <label className="soc-map-filter-control">
+              <span>Map filter</span>
+
+              <select
+                value={lifecycleFilter}
+                onChange={(event) => {
+                  setLifecycleFilter(
+                    event.target
+                      .value as MapLifecycleFilter,
+                  );
+                  setSelectedIncidentId(
+                    null,
+                  );
+                  infoWindowRef.current
+                    ?.close();
+                }}
+              >
+                <optgroup label="Map views">
+                  <option value="ACTIVE_LIFECYCLE">
+                    Active lifecycle
+                  </option>
+
+                  <option value="ALL">
+                    All incidents
+                  </option>
+
+                  <option value="COMPLETED">
+                    Completed
+                  </option>
+                </optgroup>
+
+                <optgroup label="Exact status">
+                  <option value="REPORTED">
+                    Received
+                  </option>
+
+                  <option value="ACKNOWLEDGED">
+                    Acknowledged
+                  </option>
+
+                  <option value="TRIAGED">
+                    Triaged
+                  </option>
+
+                  <option value="ASSIGNED">
+                    Assigned
+                  </option>
+
+                  <option value="RESPONDING">
+                    Responding
+                  </option>
+
+                  <option value="RESOLVED">
+                    Resolved
+                  </option>
+
+                  <option value="CLOSED">
+                    Closed
+                  </option>
+                </optgroup>
+              </select>
+            </label>
+
+            <span className="soc-map-filter-summary">
+              Showing {visibleIncidents.length} of{' '}
+              {orderedIncidents.length} incidents
             </span>
-            <strong>
-              {orderedIncidents.length}
-            </strong>
           </div>
 
-          <div>
-            <span>
-              With location snapshot
-            </span>
-            <strong>
-              {locatedIncidents.length}
-            </strong>
-          </div>
+          <div
+            className="soc-map-summary"
+            aria-label="Incident map location filters"
+          >
+            <button
+              type="button"
+              className={
+                locationFilter === 'ALL'
+                  ? 'soc-map-summary__item soc-map-summary__item--selected'
+                  : 'soc-map-summary__item'
+              }
+              onClick={() => {
+                setLocationFilter(
+                  'ALL',
+                );
+                setSelectedIncidentId(
+                  null,
+                );
+                infoWindowRef.current
+                  ?.close();
+              }}
+              aria-pressed={
+                locationFilter === 'ALL'
+              }
+            >
+              <span>All incidents</span>
+              <strong>
+                {
+                  lifecycleFilteredIncidents
+                    .length
+                }
+              </strong>
+              <small>
+                Current lifecycle view
+              </small>
+            </button>
 
-          <div>
-            <span>
-              Without location snapshot
-            </span>
-            <strong>
-              {withoutLocation.length}
-            </strong>
+            <button
+              type="button"
+              className={
+                locationFilter === 'MAPPED'
+                  ? 'soc-map-summary__item soc-map-summary__item--selected'
+                  : 'soc-map-summary__item'
+              }
+              onClick={() => {
+                setLocationFilter(
+                  'MAPPED',
+                );
+                setSelectedIncidentId(
+                  null,
+                );
+                infoWindowRef.current
+                  ?.close();
+              }}
+              aria-pressed={
+                locationFilter === 'MAPPED'
+              }
+            >
+              <span>Mapped</span>
+              <strong>
+                {
+                  lifecycleLocatedIncidents
+                    .length
+                }
+              </strong>
+              <small>
+                Location snapshot available
+              </small>
+            </button>
+
+            <button
+              type="button"
+              className={
+                locationFilter === 'UNMAPPED'
+                  ? 'soc-map-summary__item soc-map-summary__item--selected'
+                  : 'soc-map-summary__item'
+              }
+              onClick={() => {
+                setLocationFilter(
+                  'UNMAPPED',
+                );
+                setSelectedIncidentId(
+                  null,
+                );
+                infoWindowRef.current
+                  ?.close();
+              }}
+              aria-pressed={
+                locationFilter === 'UNMAPPED'
+              }
+            >
+              <span>Unmapped</span>
+              <strong>
+                {
+                  lifecycleWithoutLocation
+                    .length
+                }
+              </strong>
+              <small>
+                No plottable snapshot
+              </small>
+            </button>
           </div>
-        </div>
+        </>
       ) : null}
 
       <div
@@ -1542,12 +1857,12 @@ export function GoogleIncidentOperationalMap({
                 }
                 disabled={
                   !mapInitialized ||
-                  locatedIncidents.length ===
+                  visibleLocatedIncidents.length ===
                     0
                 }
                 {...FIREFOX_BUTTON_STATE_ATTRIBUTES}
               >
-                Fit all incidents
+                Fit visible incidents
               </button>
             </div>
           </div>
@@ -1606,7 +1921,11 @@ export function GoogleIncidentOperationalMap({
         </div>
 
         <aside
-          className="soc-map-selection"
+          className={
+            selectedIncident
+              ? `soc-map-selection soc-map-selection--${selectedIncident.status.toLowerCase()}`
+              : 'soc-map-selection'
+          }
           aria-labelledby="soc-google-map-selection-title"
         >
           <span className="app-page__eyebrow">
@@ -1630,7 +1949,10 @@ export function GoogleIncidentOperationalMap({
               <dl className="incident-facts incident-facts--soc">
                 <div>
                   <dt>Incident ID</dt>
-                  <dd>
+                  <dd
+                    className="soc-map-selection__identifier"
+                    title={selectedIncident.id}
+                  >
                     {selectedIncident.id}
                   </dd>
                 </div>
@@ -1676,7 +1998,14 @@ export function GoogleIncidentOperationalMap({
                     <dt>
                       Assigned responder
                     </dt>
-                    <dd>
+                    <dd
+                      className="soc-map-selection__identifier"
+                      title={
+                        selectedIncident
+                          .assignment
+                          .responderUserId
+                      }
+                    >
                       {
                         selectedIncident
                           .assignment
@@ -1699,8 +2028,8 @@ export function GoogleIncidentOperationalMap({
             </>
           ) : hasSuccessfulLoad ? (
             <p>
-              No persisted incident is
-              available for selection.
+              No incident matches the current
+              map filters.
             </p>
           ) : (
             <p>
@@ -1710,14 +2039,6 @@ export function GoogleIncidentOperationalMap({
             </p>
           )}
 
-          <p className="soc-map-selection__notice">
-            This view represents persisted
-            platform data. It does not prove
-            external-agency dispatch,
-            physical responder arrival,
-            continuous device tracking, or
-            real-world safety.
-          </p>
         </aside>
       </div>
 
@@ -1735,9 +2056,9 @@ export function GoogleIncidentOperationalMap({
           </h2>
 
           <p>
-            Every persisted incident remains
-            available here even when its
-            location cannot be plotted.
+            Incidents in the current map view remain
+            accessible here, including records without
+            a plottable location.
           </p>
         </div>
 
@@ -1757,18 +2078,84 @@ export function GoogleIncidentOperationalMap({
           </div>
         ) : null}
 
-        {orderedIncidents.length > 0 ? (
+        {hasSuccessfulLoad &&
+        orderedIncidents.length > 0 &&
+        visibleIncidents.length === 0 &&
+        !loading ? (
+          <div className="soc-queue-empty soc-map-records__filtered-empty">
+            <strong>
+              No incidents match this map view
+            </strong>
+
+            <p>
+              Change the lifecycle or location filter
+              to review other persisted records.
+            </p>
+          </div>
+        ) : null}
+
+        {visibleIncidents.length > 0 ? (
           <div className="soc-map-record-list">
-            {orderedIncidents.map(
+            {visibleIncidents.map(
               (incident) => (
                 <article
                   key={incident.id}
                   className={
-                    selectedIncidentId ===
+                    effectiveSelectedIncidentId ===
                     incident.id
                       ? 'soc-map-record soc-map-record--selected'
                       : 'soc-map-record'
                   }
+                  role="group"
+                  tabIndex={0}
+                  aria-label={`SOS incident ${incident.id}. Press Enter to select this record.`}
+                  onClick={(event) => {
+                    const target =
+                      event.target as HTMLElement;
+
+                    /*
+                     * Buttons and links retain their
+                     * own independent actions.
+                     */
+                    if (
+                      target.closest(
+                        'button, a',
+                      )
+                    ) {
+                      return;
+                    }
+
+                    setSelectedIncidentId(
+                      incident.id,
+                    );
+
+                    infoWindowRef.current
+                      ?.close();
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      event.target !==
+                      event.currentTarget
+                    ) {
+                      return;
+                    }
+
+                    if (
+                      event.key !== 'Enter' &&
+                      event.key !== ' '
+                    ) {
+                      return;
+                    }
+
+                    event.preventDefault();
+
+                    setSelectedIncidentId(
+                      incident.id,
+                    );
+
+                    infoWindowRef.current
+                      ?.close();
+                  }}
                 >
                   <div className="soc-map-record__heading">
                     <div>
@@ -1796,7 +2183,10 @@ export function GoogleIncidentOperationalMap({
                     </time>
                   </div>
 
-                  <p className="soc-map-record__id">
+                  <p
+                    className="soc-map-record__id"
+                    title={incident.id}
+                  >
                     {incident.id}
                   </p>
 

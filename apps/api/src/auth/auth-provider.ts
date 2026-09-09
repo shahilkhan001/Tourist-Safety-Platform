@@ -7,6 +7,7 @@ export interface VerifiedAuthIdentity {
   authUserId: string;
   email: string | null;
   authenticationMethods: VerifiedAuthenticationMethod[];
+  expiresAtEpochSeconds?: number;
 }
 
 export interface AuthProvider {

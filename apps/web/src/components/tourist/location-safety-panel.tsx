@@ -435,7 +435,7 @@ export function LocationSafetyPanel({
           </span>
 
           <h2 id="location-monitoring-title">
-            Location-aware safety status
+            Safety overview
           </h2>
 
           <p>
@@ -471,17 +471,48 @@ export function LocationSafetyPanel({
             {isMonitoring
               ? sending
                 ? 'Monitoring · checking location…'
-                : 'Monitoring active'
-              : 'Monitoring off'}
+                : 'Location monitoring active'
+              : 'Location monitoring off'}
+          </span>
+        </div>
+
+        <div
+          className="location-safety__snapshot"
+          aria-live="polite"
+        >
+          <div>
+            <span>
+              {isMonitoring
+                ? 'Monitoring status'
+                : 'Last safety check'}
+            </span>
+
+            <strong>
+              {result
+                ? stateHeading(result)
+                : isMonitoring
+                  ? 'Checking mapped status…'
+                  : 'Not checked yet'}
+            </strong>
+          </div>
+
+          <span className="location-safety__snapshot-meta">
+            {result
+              ? `${isMonitoring
+                  ? 'Latest check'
+                  : 'Last checked'} · ±${Math.round(
+                    result.currentLocation
+                      .accuracyM,
+                  )} m`
+              : 'Enable monitoring to evaluate mapped risk-zone data.'}
           </span>
         </div>
 
         <p className="location-safety__privacy">
-          Stage 6 retains one latest precise location record
-          for this Tourist. Geofence state and event records
-          do not copy your coordinates. Stopping monitoring
-          prevents this page from requesting further browser
-          location updates.
+          The platform retains only your latest precise
+          location for location-aware checks. Stop monitoring
+          at any time to prevent further browser location
+          updates.
         </p>
       </section>
 
@@ -515,8 +546,13 @@ export function LocationSafetyPanel({
       ) : null}
 
       {result ? (
-        <>
-          <section
+        <details className="location-safety__details">
+          <summary>
+            View location safety details
+          </summary>
+
+          <div className="location-safety__details-body">
+            <section
             className={`location-status location-status--${
               result.overallState?.toLowerCase() ??
               'unsupported'
@@ -525,7 +561,9 @@ export function LocationSafetyPanel({
           >
             <div>
               <span className="location-status__label">
-                Current mapped status
+                {isMonitoring
+                  ? 'Current mapped status'
+                  : 'Last checked mapped status'}
               </span>
 
               <h2 id="location-status-title">
@@ -714,17 +752,9 @@ export function LocationSafetyPanel({
               </div>
             </section>
           ) : null}
-        </>
-      ) : (
-        <section className="location-safety__empty">
-          <h2>No location shared yet</h2>
-          <p>
-            Start location monitoring to obtain a browser
-            location and evaluate it against the platform&apos;s
-            currently mapped coverage and risk zones.
-          </p>
-        </section>
-      )}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

@@ -63,12 +63,22 @@ export class SupabaseAuthProvider implements AuthProvider {
     const email =
       typeof data.claims.email === 'string' ? data.claims.email : null;
 
+    const expiresAtEpochSeconds =
+      typeof data.claims.exp === 'number' &&
+      Number.isFinite(data.claims.exp) &&
+      data.claims.exp > 0
+        ? data.claims.exp
+        : undefined;
+
     return {
       authUserId,
       email,
       authenticationMethods: this.normalizeAuthenticationMethods(
         data.claims.amr,
       ),
+      ...(expiresAtEpochSeconds === undefined
+        ? {}
+        : { expiresAtEpochSeconds }),
     };
   }
 

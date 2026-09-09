@@ -327,6 +327,14 @@ test(
       ),
     ).toBeVisible();
 
+    await page
+      .getByLabel(
+        'Map filter',
+      )
+      .selectOption(
+        'ALL',
+      );
+
     const summary =
       page.locator(
         '.soc-map-summary',
@@ -334,30 +342,24 @@ test(
 
     await expect(
       summary
-        .locator('div')
-        .filter({
-          hasText:
-            'Persisted incidents',
+        .getByRole('button', {
+          name: /^All incidents\b/,
         })
         .locator('strong'),
     ).toHaveText('3');
 
     await expect(
       summary
-        .locator('div')
-        .filter({
-          hasText:
-            'With location snapshot',
+        .getByRole('button', {
+          name: /^Mapped\b/,
         })
         .locator('strong'),
     ).toHaveText('2');
 
     await expect(
       summary
-        .locator('div')
-        .filter({
-          hasText:
-            'Without location snapshot',
+        .getByRole('button', {
+          name: /^Unmapped\b/,
         })
         .locator('strong'),
     ).toHaveText('1');
@@ -695,20 +697,16 @@ test(
 
     await expect(
       summary
-        .locator('div')
-        .filter({
-          hasText:
-            'Persisted incidents',
+        .getByRole('button', {
+          name: /^All incidents\b/,
         })
         .locator('strong'),
     ).toHaveText('2');
 
     await expect(
       summary
-        .locator('div')
-        .filter({
-          hasText:
-            'Without location snapshot',
+        .getByRole('button', {
+          name: /^Unmapped\b/,
         })
         .locator('strong'),
     ).toHaveText('1');

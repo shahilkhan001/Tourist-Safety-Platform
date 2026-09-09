@@ -28,7 +28,7 @@ export default async function EmergencyContactsPage() {
     );
 
   return (
-    <div className="app-page">
+    <div className="app-page tourist-emergency-contacts-page">
       <header className="app-page__header">
         <div>
           <span className="app-page__eyebrow">
@@ -36,10 +36,9 @@ export default async function EmergencyContactsPage() {
           </span>
           <h1>Emergency contacts</h1>
           <p>
-            Manage trusted contact information associated with
-            your tourist account. These records are stored for
-            platform use but are not contacted automatically by
-            adding them here.
+            Keep trusted contact details available in your Tourist
+            workspace for emergencies. Adding a contact does not
+            automatically call, message, or notify them.
           </p>
         </div>
       </header>

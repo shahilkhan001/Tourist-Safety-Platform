@@ -62,6 +62,23 @@ export const updateEmergencyContactSchema =
       },
     );
 
+export const reorderEmergencyContactsSchema = z
+  .object({
+    contactIds: z
+      .array(z.string().uuid())
+      .min(1)
+      .refine(
+        (contactIds) =>
+          new Set(contactIds).size ===
+          contactIds.length,
+        {
+          message:
+            'Emergency contact IDs must be unique.',
+        },
+      ),
+  })
+  .strict();
+
 export type UpdateTouristProfileInput =
   z.infer<typeof updateTouristProfileSchema>;
 
@@ -70,3 +87,6 @@ export type CreateEmergencyContactInput =
 
 export type UpdateEmergencyContactInput =
   z.infer<typeof updateEmergencyContactSchema>;
+
+export type ReorderEmergencyContactsInput =
+  z.infer<typeof reorderEmergencyContactsSchema>;

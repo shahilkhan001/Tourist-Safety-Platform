@@ -5,11 +5,12 @@ import { User } from '../accounts/entities/user.entity';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { AuthModule } from '../auth/auth.module';
 import { CurrentLocation } from '../location/entities/current-location.entity';
+import { RealtimeModule } from '../realtime/realtime.module';
+import { RealtimeIncidentDeliveryPublisher } from '../realtime/realtime-incident-delivery.publisher';
 import { Incident } from './entities/incident.entity';
 import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import {
   IncidentDeliveryPublisher,
-  NoopIncidentDeliveryPublisher,
 } from './incident-delivery.publisher';
 import { IncidentsService } from './incidents.service';
 import { SocIncidentsController } from './soc-incidents.controller';
@@ -21,6 +22,7 @@ import { SosController } from './sos.controller';
   imports: [
     AuthModule,
     AccountsModule,
+    RealtimeModule,
     TypeOrmModule.forFeature([
       Incident,
       IncidentStatusEvent,
@@ -40,8 +42,8 @@ import { SosController } from './sos.controller';
     {
       provide:
         IncidentDeliveryPublisher,
-      useClass:
-        NoopIncidentDeliveryPublisher,
+      useExisting:
+        RealtimeIncidentDeliveryPublisher,
     },
   ],
   exports: [

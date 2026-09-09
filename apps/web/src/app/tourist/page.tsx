@@ -22,20 +22,18 @@ export default function TouristDashboardPage() {
           <h1>Your safety dashboard</h1>
 
           <p>
-            Emergency reporting and location-aware
-            safety information in one place.
+            Check your location-aware safety status,
+            review recent emergency activity, and
+            request assistance when needed.
           </p>
         </div>
       </header>
 
-      <SosPanel />
-
-      <section
-        className="tourist-dashboard__location"
-        aria-label="Location safety"
-      >
-        <LocationSafetyPanel />
-      </section>
+      <SosPanel
+        safetyOverview={
+          <LocationSafetyPanel />
+        }
+      />
     </div>
   );
 }

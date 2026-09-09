@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SocOverviewPage() {
   return (
-    <div className="app-page">
+    <div className="app-page soc-dashboard">
       <header className="app-page__header">
         <div>
           <span className="app-page__eyebrow">
@@ -19,12 +19,8 @@ export default function SocOverviewPage() {
           <h1>Operations overview</h1>
 
           <p>
-            Review persisted SOS incidents across
-            acknowledgement, triage, assignment,
-            response, resolution, and closure.
-            Open an incident to inspect its
-            authoritative timeline and record the
-            backend-permitted next action.
+            Monitor SOS incidents and move each record through
+            its backend-permitted operational lifecycle.
           </p>
         </div>
       </header>

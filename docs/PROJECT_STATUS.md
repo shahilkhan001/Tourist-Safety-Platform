@@ -490,8 +490,8 @@ Master Plan stages:
 - Stage 5 — Coverage and Geospatial Engine: COMPLETE
 - Stage 6 — Tourist Location and Geofencing: COMPLETE
 - Stage 7 — Core SOS: COMPLETE
-- Stage 8 — Incident Lifecycle and SOC: NOT STARTED
-- Stage 9 — Authenticated Realtime: NOT STARTED
+- Stage 8 — Incident Lifecycle and SOC: COMPLETE
+- Stage 9 — Authenticated Realtime: IN PROGRESS
 - Stage 10 — Incident Communication: NOT STARTED
 - Stage 11 — Triage Engine: NOT STARTED
 - Stage 12 — Responder Workflow: NOT STARTED
@@ -1585,3 +1585,206 @@ Authenticated realtime remains Stage 9 and must continue to treat persisted back
 ### Exact next step
 
 Stage 8 is complete. The next planned implementation stage is Stage 9 — Authenticated Realtime according to `docs/PROJECT_MASTER_PLAN.md`. Do not treat realtime delivery as authoritative over persisted incident state.
+
+
+---
+
+## Stage 9 local implementation verified — 2026-09-09
+
+**Stage 9 local implementation and verification gates: PASSED. Remote commit/CI verification remains pending.**
+
+Stage 9 implements authenticated Socket.IO delivery as a non-authoritative invalidation layer over the existing persisted incident domain. PostgreSQL and canonical authenticated HTTP APIs remain the source of truth.
+
+Stage 9 is **not yet COMPLETE** because the implementation has not yet been committed, pushed, and verified against the exact remote GitHub Actions CI run.
+
+### Authenticated realtime architecture
+
+- Added NestJS Socket.IO/WebSocket integration and a configured Socket.IO adapter using the existing Web-origin policy.
+- Socket handshakes accept only an access token for authentication; application user ID, role, status, and room authorization are derived server-side.
+- Supabase provider identity verification now exposes validated token expiry for bounded socket authorization.
+- Provider identity is resolved to the persisted application user before realtime access is granted.
+- Only `ACTIVE` application users may establish authorized realtime sessions.
+- Authorized sockets automatically join their server-derived `user:<applicationUserId>` room.
+- `SOC_OPERATOR` and `SOC_SUPERVISOR` sockets additionally join the server-controlled `soc` room.
+- Explicit incident-room subscriptions are authorized from persisted state:
+  - SOC operators/supervisors may subscribe to existing incidents;
+  - Tourists may subscribe only to their own incidents;
+  - Responders may subscribe only when the persisted responder assignment authorizes them.
+- Missing or unauthorized incident subscriptions return a generic denial and do not disclose another user's authorization state.
+- Client-supplied user IDs, application roles, or arbitrary room names are not trusted.
+- Realtime invalidation events are emitted only after incident persistence succeeds.
+- Realtime publication failure does not roll back successfully persisted SOS or lifecycle state.
+- Realtime payloads are intentionally minimal and cause clients to refetch canonical authenticated HTTP state.
+- Socket.IO connection-state recovery is not enabled.
+- Reconnection obtains a fresh provider access token and reloads canonical HTTP state rather than treating missed socket events as authoritative history.
+- Authorized socket sessions are bounded to a maximum of five minutes or the earlier provider-token expiry.
+- Expiring authorization emits `realtime:reauthenticate`; reconnect then re-verifies provider identity and current persisted account status, role, and assignment.
+- Realtime delivery therefore improves responsiveness without becoming authoritative over incident state.
+
+### Realtime Web integration
+
+Authenticated realtime invalidation/refetch behavior is integrated into the Stage 9 Tourist and SOC workflows where it materially improves user experience:
+
+- Tourist SOS state;
+- SOC incident queue;
+- SOC incident detail;
+- SOC Google operational incident map;
+- user-specific incident updates;
+- SOC-wide incident updates;
+- explicit incident-room updates;
+- reconnect and forced-reauthentication handling.
+
+Development-only Playwright seams provide deterministic realtime browser coverage without weakening production authentication boundaries.
+
+### Emergency Contact ordering
+
+Stage 9 also completes persistent Emergency Contact ordering required by the finalized Tourist contact workflow.
+
+- Added migration `Stage9EmergencyContactOrdering1788883200000`.
+- Added persisted non-negative contact `sort_order`.
+- Existing contact records receive a deterministic order during migration.
+- Added deterministic ordering/index support per Tourist.
+- Added an authenticated reorder endpoint with server-side validation.
+- Drag/keyboard reorder in the Web UI persists through the API and survives refresh.
+- Emergency Contact storage continues to state explicitly that saving a contact does not automatically call, message, or notify that person.
+- The API CORS policy now includes `PUT`, required by the authenticated reorder endpoint.
+
+### Stage 9 authenticated UI refinement
+
+The authenticated Tourist and SOC surfaces were refined while preserving existing security and safety boundaries.
+
+Tourist surfaces now include:
+
+- Tourist-first dashboard hierarchy with current location/safety state and SOS surfaced before incident history;
+- compact persisted emergency-activity records with optional expanded history;
+- explicit profile edit/save/cancel behavior;
+- persisted Emergency Contact ordering and compact contact management;
+- read-only account identity summary and explicit destructive-action confirmation modal;
+- persistent desktop Emergency notice in the shared authenticated sidebar.
+
+SOC surfaces now include:
+
+- compact lifecycle queue with persisted-state filtering;
+- clickable persisted summary metrics;
+- synchronized lifecycle/location filtering across the Google operational map, accessible records, and selected incident;
+- selected marker precedence without changing persisted coordinates;
+- consistent marker/card/focus behavior;
+- persisted-location snapshot wording;
+- compact incident identity/facts/timeline presentation;
+- backend-permitted next-action rail;
+- sticky desktop operational action rail;
+- persistent desktop Operational integrity notice in the shared authenticated sidebar.
+
+These UI states describe platform records only. They do not prove external-agency dispatch, physical responder arrival, real-world hazard resolution, continuous tracking, or personal safety.
+
+### Database and migration verification
+
+The local database reports all eight current migrations applied:
+
+1. `InitialGeospatialFoundation1788457740000`
+2. `Stage3AccountFoundation1788519151628`
+3. `Stage5GeospatialDomain1788631800000`
+4. `Stage5OperationalAudit1788634500000`
+5. `Stage6LocationAndGeofencing1788663600000`
+6. `Stage7CoreSos1788699000000`
+7. `Stage8IncidentLifecycleFoundation1788796800000`
+8. `Stage9EmergencyContactOrdering1788883200000`
+
+Fresh disposable API E2E verification successfully applied all eight migrations from zero and completed cleanup.
+
+### Automated verification
+
+Final Stage 9 verification completed after the approved UI state was frozen:
+
+- root Web + API production build: passed;
+- root Web + API lint: passed;
+- root test gate: passed;
+- API unit tests: 46/46 passed across 7/7 suites;
+- API E2E tests: 109/109 passed across 12/12 suites;
+- Web Playwright E2E tests: 45/45 passed;
+- Stage 9 realtime browser behavior, including invalidation/refetch and forced reauthentication: passed;
+- fresh disposable API E2E database migration from zero through all eight migrations: passed;
+- live local migration status: all eight migrations applied;
+- `git diff --check`: no whitespace errors; CRLF-to-LF messages are working-tree normalization notices only.
+
+After the dependency-security remediation described below, the API production build, API lint, and all 46 API unit tests were run again successfully.
+
+### Dependency security remediation
+
+During the final Stage 9 security gate, `npm audit` reported seven high-severity advisories through NestJS's transitive `multer@2.2.0` dependency.
+
+`@nestjs/platform-express@12.0.1` currently declares Multer `2.2.0`, so no compatible NestJS package update was available to remove the vulnerable resolution directly.
+
+The repository now:
+
+- pins `multer@2.3.0` as an explicit API runtime dependency;
+- applies a root npm override for `multer@2.3.0`;
+- resolves NestJS `@nestjs/platform-express@12.0.1` to the patched Multer version;
+- records `multer@2.3.0` in both the lockfile and installed dependency tree.
+
+Post-remediation verification:
+
+- API build: passed;
+- API lint: zero warnings/errors;
+- API unit tests: 46/46 passed;
+- resolved Multer version: `2.3.0`;
+- `npm audit`: **0 vulnerabilities**.
+
+The earlier `npm audit fix --force` recommendation was not used because it proposed a breaking NestJS downgrade.
+
+### Security and provider review
+
+Final source review found:
+
+- no Stage 9 high-risk secret assignments in realtime source/test scopes;
+- no obsolete MapTiler source references in application source;
+- realtime authentication, expiry, room, incident-subscription, and forced-reauthentication paths present in the expected server/client scopes;
+- local secret-bearing environment files remain excluded from source control;
+- the revoked MapTiler credential is not required by the current application.
+
+### Manual authenticated verification
+
+The final authenticated local workflows were manually exercised.
+
+Verified behavior includes:
+
+- a Tourist SOS appearing in the SOC workflow through realtime invalidation/refetch;
+- SOC acknowledgement updating the Tourist workflow through realtime invalidation/refetch;
+- reconnect after a temporarily disconnected SOC session recovering canonical incident state;
+- Google SOC operational marker selection, record selection, focus, filtering, and incident-detail navigation;
+- profile edit/save/cancel and persisted refresh behavior;
+- Emergency Contact reorder persistence after refresh;
+- Account deletion confirmation modal presentation without performing deletion;
+- SOC overview lifecycle filters;
+- SOC operational-map lifecycle/location filters;
+- incident-detail lifecycle workflow;
+- desktop Tourist/SOC sticky sidebar notices.
+
+Manual verification does not establish external emergency-authority integration, physical responder dispatch/arrival, real-world resolution, continuous tracking, or personal safety.
+
+### Stage boundary
+
+Stage 9 implements authenticated realtime invalidation/refetch behavior and the supporting authorized-room/reconnection model.
+
+Stage 9 intentionally does **not** implement Stage 10 communication capabilities such as:
+
+- incident text messaging;
+- voice recording/upload/playback;
+- incident conversation history.
+
+Stage 10 must not begin until Stage 9 has been committed, pushed, and exact remote CI verification has succeeded.
+
+### Stage 9 remaining completion gate
+
+Before Stage 9 may be marked COMPLETE:
+
+1. review the final intended Stage 9 diff and staging set;
+2. commit the Stage 9 implementation;
+3. push the exact implementation commit to `origin/main`;
+4. verify `origin/main` at the exact commit SHA;
+5. verify the exact GitHub Actions CI run succeeds;
+6. update this status document with the implementation commit SHA and CI run;
+7. commit/push the Stage 9 completion documentation;
+8. verify the exact documentation commit CI run.
+
+Until those steps succeed, Stage 9 remains **IN PROGRESS**.

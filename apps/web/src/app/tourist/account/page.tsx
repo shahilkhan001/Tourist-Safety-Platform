@@ -18,7 +18,7 @@ export default async function TouristAccountPage() {
   const { account } = resolvedAccount;
 
   return (
-    <div className="app-page">
+    <div className="app-page tourist-account-page">
       <header className="app-page__header">
         <div>
           <span className="app-page__eyebrow">
@@ -42,8 +42,8 @@ export default async function TouristAccountPage() {
               Account information
             </h2>
             <p>
-              These values come from the authenticated
-              application account.
+              Read-only identity and access details for this
+              authenticated Tourist account.
             </p>
           </div>
 
@@ -62,11 +62,19 @@ export default async function TouristAccountPage() {
             </div>
 
             <div>
-              <dt>Status</dt>
+              <dt>Account status</dt>
               <dd>
-                {account.user.status === 'ACTIVE'
-                  ? 'Active'
-                  : account.user.status}
+                {account.user.status === 'ACTIVE' ? (
+                  <span className="account-status account-status--active">
+                    <span
+                      className="account-status__dot"
+                      aria-hidden="true"
+                    />
+                    Active
+                  </span>
+                ) : (
+                  account.user.status
+                )}
               </dd>
             </div>
           </dl>

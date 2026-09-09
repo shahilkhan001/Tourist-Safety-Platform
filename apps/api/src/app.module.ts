@@ -11,6 +11,7 @@ import { GeographyModule } from './geography/geography.module';
 import { HealthModule } from './health/health.module';
 import { IncidentsModule } from './incidents/incidents.module';
 import { LocationModule } from './location/location.module';
+import { RealtimeModule } from './realtime/realtime.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { LocationModule } from './location/location.module';
     GeographyModule,
     LocationModule,
     IncidentsModule,
+    RealtimeModule,
     HealthModule,
   ],
   controllers: [AppController],

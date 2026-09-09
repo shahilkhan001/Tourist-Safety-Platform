@@ -6,9 +6,20 @@ export interface IncidentCreatedDelivery {
   createdAt: string;
 }
 
+export interface IncidentLifecycleChangedDelivery {
+  incidentId: string;
+  touristUserId: string;
+  assignedResponderUserId: string | null;
+  updatedAt: string;
+}
+
 export abstract class IncidentDeliveryPublisher {
   abstract publishIncidentCreated(
     delivery: IncidentCreatedDelivery,
+  ): Promise<void>;
+
+  abstract publishIncidentLifecycleChanged(
+    delivery: IncidentLifecycleChangedDelivery,
   ): Promise<void>;
 }
 
@@ -20,8 +31,17 @@ export class NoopIncidentDeliveryPublisher
     _delivery: IncidentCreatedDelivery,
   ): Promise<void> {
     /*
-     * Stage 7 establishes a persistence-first delivery boundary.
-     * Authenticated realtime delivery belongs to Stage 9.
+     * Persistence remains authoritative even when
+     * optional delivery is unavailable.
+     */
+  }
+
+  async publishIncidentLifecycleChanged(
+    _delivery: IncidentLifecycleChangedDelivery,
+  ): Promise<void> {
+    /*
+     * Persistence remains authoritative even when
+     * optional delivery is unavailable.
      */
   }
 }

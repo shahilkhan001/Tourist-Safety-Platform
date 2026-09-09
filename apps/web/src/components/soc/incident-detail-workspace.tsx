@@ -27,6 +27,9 @@ import {
 import {
   incidentStatusLabel,
 } from '@/lib/incidents/incident-status';
+import {
+  useIncidentRealtimeInvalidation,
+} from '@/lib/realtime/use-incident-realtime';
 
 interface IncidentDetailWorkspaceProps {
   incidentId: string;
@@ -286,6 +289,22 @@ export function IncidentDetailWorkspace({
     accessTokenForTesting,
     incidentId,
   ]);
+
+  useIncidentRealtimeInvalidation({
+    scope: 'incident',
+    incidentId,
+    accessTokenForTesting,
+    onInvalidate: async () => {
+      const accessToken =
+        await getBrowserAccessToken(
+          accessTokenForTesting,
+        );
+
+      await loadCurrentIncident(
+        accessToken,
+      );
+    },
+  });
 
   async function refreshIncident() {
     setLoading(true);
@@ -565,7 +584,9 @@ export function IncidentDetailWorkspace({
         </div>
       ) : null}
 
-      <div className="soc-incident-detail__hero">
+      <div
+        className={`soc-incident-detail__hero soc-incident-detail__hero--${incident.status.toLowerCase()}`}
+      >
         <div>
           <span
             className={`incident-status incident-status--${incident.status.toLowerCase()}`}
@@ -587,147 +608,231 @@ export function IncidentDetailWorkspace({
 
         <div className="soc-incident-detail__identity">
           <span>Incident ID</span>
-          <strong>{incident.id}</strong>
+          <strong
+            className="soc-incident-detail__identifier"
+            title={incident.id}
+          >
+            {incident.id}
+          </strong>
         </div>
       </div>
 
-      <div className="soc-incident-detail__grid">
-        <section
-          className="soc-incident-detail__panel"
-          aria-labelledby="incident-facts-title"
-        >
-          <h2 id="incident-facts-title">
-            Incident facts
-          </h2>
+      <div className="soc-incident-detail__workspace">
+        <div className="soc-incident-detail__primary">
+          <section
+            className="soc-incident-detail__panel soc-incident-detail__panel--facts"
+            aria-labelledby="incident-facts-title"
+          >
+            <h2 id="incident-facts-title">
+              Incident facts
+            </h2>
 
-          <dl className="incident-facts incident-facts--soc">
-            <div>
-              <dt>Tourist user ID</dt>
-              <dd>
-                {incident.touristUserId}
-              </dd>
-            </div>
+            <dl className="incident-facts incident-facts--soc">
+              <div>
+                <dt>Tourist user ID</dt>
+                <dd
+                  className="soc-incident-detail__identifier"
+                  title={incident.touristUserId}
+                >
+                  {incident.touristUserId}
+                </dd>
+              </div>
 
-            <div>
-              <dt>Reported at</dt>
-              <dd>
-                {formatDateTime(
-                  incident.createdAt,
-                )}
-              </dd>
-            </div>
+              <div>
+                <dt>Reported at</dt>
+                <dd>
+                  {formatDateTime(
+                    incident.createdAt,
+                  )}
+                </dd>
+              </div>
 
-            <div>
-              <dt>Location</dt>
-              <dd>
-                {incident.location
-                  ? `${incident.location.latitude.toFixed(5)}, ${incident.location.longitude.toFixed(5)}`
-                  : 'No location snapshot available'}
-              </dd>
-            </div>
+              <div>
+                <dt>Location</dt>
+                <dd>
+                  {incident.location
+                    ? `${incident.location.latitude.toFixed(5)}, ${incident.location.longitude.toFixed(5)}`
+                    : 'No location snapshot available'}
+                </dd>
+              </div>
 
-            <div>
-              <dt>Location source</dt>
-              <dd>
-                {incident.location
-                  ? incident.location
-                      .source ===
-                    'SOS_SUBMISSION'
-                    ? 'Fresh SOS location'
-                    : 'Latest saved location'
-                  : 'Unavailable'}
-              </dd>
-            </div>
+              <div>
+                <dt>Location source</dt>
+                <dd>
+                  {incident.location
+                    ? incident.location
+                        .source ===
+                      'SOS_SUBMISSION'
+                      ? 'Fresh SOS location'
+                      : 'Latest saved location'
+                    : 'Unavailable'}
+                </dd>
+              </div>
 
-            {incident.location ? (
-              <>
+              {incident.location ? (
+                <>
+                  <div>
+                    <dt>Accuracy</dt>
+                    <dd>
+                      ±
+                      {Math.round(
+                        incident.location
+                          .accuracyM,
+                      )}{' '}
+                      m
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Location captured</dt>
+                    <dd>
+                      {formatDateTime(
+                        incident.location
+                          .capturedAt,
+                      )}
+                    </dd>
+                  </div>
+                </>
+              ) : null}
+
+              {incident.acknowledgement ? (
                 <div>
-                  <dt>Accuracy</dt>
-                  <dd>
-                    ±
-                    {Math.round(
-                      incident.location
-                        .accuracyM,
-                    )}{' '}
-                    m
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Location captured</dt>
+                  <dt>Acknowledged at</dt>
                   <dd>
                     {formatDateTime(
-                      incident.location
-                        .capturedAt,
+                      incident
+                        .acknowledgement
+                        .acknowledgedAt,
                     )}
                   </dd>
                 </div>
-              </>
-            ) : null}
+              ) : null}
 
-            {incident.acknowledgement ? (
-              <div>
-                <dt>Acknowledged at</dt>
-                <dd>
-                  {formatDateTime(
-                    incident
-                      .acknowledgement
-                      .acknowledgedAt,
-                  )}
-                </dd>
-              </div>
-            ) : null}
+              {incident.assignment ? (
+                <>
+                  <div>
+                    <dt>Responder user ID</dt>
+                    <dd
+                      className="soc-incident-detail__identifier"
+                      title={
+                        incident.assignment
+                          .responderUserId
+                      }
+                    >
+                      {
+                        incident.assignment
+                          .responderUserId
+                      }
+                    </dd>
+                  </div>
 
-            {incident.assignment ? (
-              <>
+                  <div>
+                    <dt>Assigned at</dt>
+                    <dd>
+                      {formatDateTime(
+                        incident.assignment
+                          .assignedAt,
+                      )}
+                    </dd>
+                  </div>
+                </>
+              ) : null}
+
+              {incident.resolvedAt ? (
                 <div>
-                  <dt>Responder user ID</dt>
-                  <dd>
-                    {
-                      incident.assignment
-                        .responderUserId
-                    }
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Assigned at</dt>
+                  <dt>Resolved at</dt>
                   <dd>
                     {formatDateTime(
-                      incident.assignment
-                        .assignedAt,
+                      incident.resolvedAt,
                     )}
                   </dd>
                 </div>
-              </>
-            ) : null}
+              ) : null}
 
-            {incident.resolvedAt ? (
-              <div>
-                <dt>Resolved at</dt>
-                <dd>
-                  {formatDateTime(
-                    incident.resolvedAt,
-                  )}
-                </dd>
-              </div>
-            ) : null}
+              {incident.closedAt ? (
+                <div>
+                  <dt>Closed at</dt>
+                  <dd>
+                    {formatDateTime(
+                      incident.closedAt,
+                    )}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
 
-            {incident.closedAt ? (
-              <div>
-                <dt>Closed at</dt>
-                <dd>
-                  {formatDateTime(
-                    incident.closedAt,
-                  )}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
+          <section
+            className="soc-incident-timeline"
+            aria-labelledby="incident-timeline-title"
+          >
+            <div>
+              <span className="app-page__eyebrow">
+                Persisted lifecycle history
+              </span>
+
+              <h2 id="incident-timeline-title">
+                Incident timeline
+              </h2>
+            </div>
+
+            <ol className="soc-timeline-list">
+              {incident.timeline.map(
+                (event) => (
+                  <li
+                    key={event.id}
+                    className={`soc-timeline-event soc-timeline-event--${event.newStatus.toLowerCase()}`}
+                  >
+                    <div className="soc-timeline-event__marker">
+                      <span
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="soc-timeline-event__body">
+                      <div className="soc-timeline-event__heading">
+                        <strong>
+                          {event.previousStatus
+                            ? `${incidentStatusLabel(event.previousStatus)} → ${incidentStatusLabel(event.newStatus)}`
+                            : incidentStatusLabel(
+                                event.newStatus,
+                              )}
+                        </strong>
+
+                        <time
+                          dateTime={
+                            event.createdAt
+                          }
+                        >
+                          {formatDateTime(
+                            event.createdAt,
+                          )}
+                        </time>
+                      </div>
+
+                      {event.note ? (
+                        <p>{event.note}</p>
+                      ) : null}
+
+                      <span className="soc-timeline-event__actor">
+                        Actor user ID:{' '}
+                        <span
+                          className="soc-timeline-event__actor-id"
+                          title={event.actorUserId}
+                        >
+                          {event.actorUserId}
+                        </span>
+                      </span>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ol>
+          </section>
+        </div>
 
         <section
-          className="soc-incident-detail__panel"
+          className="soc-incident-detail__panel soc-incident-detail__panel--action"
           aria-labelledby="incident-action-title"
         >
           <span className="app-page__eyebrow">
@@ -831,7 +936,7 @@ export function IncidentDetailWorkspace({
 
               <button
                 type="button"
-                className="sos-confirm-button"
+                className="button soc-incident-action-button"
                 onClick={() => {
                   void performNextAction();
                 }}
@@ -873,69 +978,6 @@ export function IncidentDetailWorkspace({
           </p>
         </section>
       </div>
-
-      <section
-        className="soc-incident-timeline"
-        aria-labelledby="incident-timeline-title"
-      >
-        <div>
-          <span className="app-page__eyebrow">
-            Persisted lifecycle history
-          </span>
-
-          <h2 id="incident-timeline-title">
-            Incident timeline
-          </h2>
-        </div>
-
-        <ol className="soc-timeline-list">
-          {incident.timeline.map(
-            (event) => (
-              <li
-                key={event.id}
-                className="soc-timeline-event"
-              >
-                <div className="soc-timeline-event__marker">
-                  <span
-                    aria-hidden="true"
-                  />
-                </div>
-
-                <div className="soc-timeline-event__body">
-                  <div className="soc-timeline-event__heading">
-                    <strong>
-                      {event.previousStatus
-                        ? `${incidentStatusLabel(event.previousStatus)} → ${incidentStatusLabel(event.newStatus)}`
-                        : incidentStatusLabel(
-                            event.newStatus,
-                          )}
-                    </strong>
-
-                    <time
-                      dateTime={
-                        event.createdAt
-                      }
-                    >
-                      {formatDateTime(
-                        event.createdAt,
-                      )}
-                    </time>
-                  </div>
-
-                  {event.note ? (
-                    <p>{event.note}</p>
-                  ) : null}
-
-                  <span className="soc-timeline-event__actor">
-                    Actor user ID:{' '}
-                    {event.actorUserId}
-                  </span>
-                </div>
-              </li>
-            ),
-          )}
-        </ol>
-      </section>
     </section>
   );
 }

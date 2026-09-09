@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -16,6 +17,7 @@ import {
 } from './account.enums';
 import type {
   CreateEmergencyContactInput,
+  ReorderEmergencyContactsInput,
   UpdateEmergencyContactInput,
   UpdateTouristProfileInput,
 } from './account-input.schemas';
@@ -46,6 +48,7 @@ export interface EmergencyContactView {
   relationship: string | null;
   phoneNumber: string;
   email: string | null;
+  sortOrder: number;
 }
 
 @Injectable()
@@ -202,6 +205,7 @@ export class AccountsService {
           touristUserId,
         },
         order: {
+          sortOrder: 'ASC',
           createdAt: 'ASC',
           id: 'ASC',
         },
@@ -216,20 +220,179 @@ export class AccountsService {
     touristUserId: string,
     input: CreateEmergencyContactInput,
   ): Promise<EmergencyContactView> {
-    const contact =
-      this.emergencyContactRepository.create({
-        touristUserId,
-        name: input.name,
-        relationship:
-          input.relationship ?? null,
-        phoneNumber: input.phoneNumber,
-        email: input.email ?? null,
-      });
+    return this.dataSource.transaction(
+      async (manager) => {
+        const profile =
+          await manager
+            .getRepository(TouristProfile)
+            .createQueryBuilder('profile')
+            .setLock('pessimistic_write')
+            .where(
+              'profile.userId = :touristUserId',
+              {
+                touristUserId,
+              },
+            )
+            .getOne();
 
-    const saved =
-      await this.emergencyContactRepository.save(contact);
+        if (!profile) {
+          throw new NotFoundException(
+            'Tourist profile was not found.',
+          );
+        }
 
-    return this.toEmergencyContactView(saved);
+        const contactRepository =
+          manager.getRepository(
+            EmergencyContact,
+          );
+
+        const maximum =
+          await contactRepository
+            .createQueryBuilder('contact')
+            .select(
+              'COALESCE(MAX(contact.sortOrder), -1)',
+              'maximum',
+            )
+            .where(
+              'contact.touristUserId = :touristUserId',
+              {
+                touristUserId,
+              },
+            )
+            .getRawOne<{
+              maximum: string | number;
+            }>();
+
+        const nextSortOrder =
+          Number(maximum?.maximum ?? -1) + 1;
+
+        const contact =
+          contactRepository.create({
+            touristUserId,
+            name: input.name,
+            relationship:
+              input.relationship ?? null,
+            phoneNumber:
+              input.phoneNumber,
+            email:
+              input.email ?? null,
+            sortOrder:
+              nextSortOrder,
+          });
+
+        const saved =
+          await contactRepository.save(
+            contact,
+          );
+
+        return this.toEmergencyContactView(
+          saved,
+        );
+      },
+    );
+  }
+
+  async reorderEmergencyContacts(
+    touristUserId: string,
+    input: ReorderEmergencyContactsInput,
+  ): Promise<EmergencyContactView[]> {
+    return this.dataSource.transaction(
+      async (manager) => {
+        const profile =
+          await manager
+            .getRepository(TouristProfile)
+            .createQueryBuilder('profile')
+            .setLock('pessimistic_write')
+            .where(
+              'profile.userId = :touristUserId',
+              {
+                touristUserId,
+              },
+            )
+            .getOne();
+
+        if (!profile) {
+          throw new NotFoundException(
+            'Tourist profile was not found.',
+          );
+        }
+
+        const contactRepository =
+          manager.getRepository(
+            EmergencyContact,
+          );
+
+        const contacts =
+          await contactRepository.find({
+            where: {
+              touristUserId,
+            },
+            order: {
+              sortOrder: 'ASC',
+              createdAt: 'ASC',
+              id: 'ASC',
+            },
+          });
+
+        const ownedContactIds =
+          new Set(
+            contacts.map(
+              (contact) => contact.id,
+            ),
+          );
+
+        const hasExactContactSet =
+          contacts.length ===
+            input.contactIds.length &&
+          input.contactIds.every(
+            (contactId) =>
+              ownedContactIds.has(
+                contactId,
+              ),
+          );
+
+        if (!hasExactContactSet) {
+          throw new BadRequestException(
+            'Emergency contact order must include every saved contact exactly once.',
+          );
+        }
+
+        for (
+          let index = 0;
+          index < input.contactIds.length;
+          index += 1
+        ) {
+          await contactRepository.update(
+            {
+              id: input.contactIds[index],
+              touristUserId,
+            },
+            {
+              sortOrder: index,
+            },
+          );
+        }
+
+        const reordered =
+          await contactRepository.find({
+            where: {
+              touristUserId,
+            },
+            order: {
+              sortOrder: 'ASC',
+              createdAt: 'ASC',
+              id: 'ASC',
+            },
+          });
+
+        return reordered.map(
+          (contact) =>
+            this.toEmergencyContactView(
+              contact,
+            ),
+        );
+      },
+    );
   }
 
   async updateEmergencyContact(
@@ -343,6 +506,7 @@ export class AccountsService {
       relationship: contact.relationship,
       phoneNumber: contact.phoneNumber,
       email: contact.email,
+      sortOrder: contact.sortOrder,
     };
   }
 }

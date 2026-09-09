@@ -18,16 +18,16 @@ export default async function TouristProfilePage() {
   const { account } = resolvedAccount;
 
   return (
-    <div className="app-page">
+    <div className="app-page tourist-profile-page">
       <header className="app-page__header">
         <div>
           <span className="app-page__eyebrow">
             Tourist profile
           </span>
-          <h1>Profile</h1>
+          <h1>Your profile</h1>
           <p>
-            Manage the personal profile information associated
-            with your Tourist Safety Platform account.
+            Review your account identity and keep the personal
+            information used across your Tourist workspace up to date.
           </p>
         </div>
       </header>

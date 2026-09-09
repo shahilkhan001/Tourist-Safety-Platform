@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -21,22 +22,16 @@ import {
 import {
   getBrowserAccessToken,
 } from '@/lib/auth/browser-access-token';
+import {
+  useIncidentRealtimeInvalidation,
+} from '@/lib/realtime/use-incident-realtime';
 
 interface SosPanelProps {
   accessTokenForTesting?: string;
+  safetyOverview?: ReactNode;
 }
 
 const LOCATION_TIMEOUT_MS = 5_000;
-
-function shortIncidentId(
-  id: string,
-): string {
-  if (id.length <= 18) {
-    return id;
-  }
-
-  return `${id.slice(0, 8)}…${id.slice(-6)}`;
-}
 
 function formatDateTime(
   value: string,
@@ -126,6 +121,7 @@ async function fetchOwnIncidents(
 
 export function SosPanel({
   accessTokenForTesting,
+  safetyOverview,
 }: SosPanelProps = {}) {
   const clientRequestIdRef =
     useRef<string | null>(null);
@@ -141,6 +137,9 @@ export function SosPanel({
 
   const [loadingIncidents, setLoadingIncidents] =
     useState(true);
+
+  const [showAllIncidents, setShowAllIncidents] =
+    useState(false);
 
   const [incidents, setIncidents] =
     useState<IncidentView[]>([]);
@@ -184,6 +183,37 @@ export function SosPanel({
       active = false;
     };
   }, [accessTokenForTesting]);
+
+  useIncidentRealtimeInvalidation({
+    scope: 'user',
+    accessTokenForTesting,
+    onInvalidate: async () => {
+      const loaded =
+        await fetchOwnIncidents(
+          accessTokenForTesting,
+        );
+
+      setIncidents(loaded);
+    },
+  });
+
+  useEffect(() => {
+    if (
+      !message ||
+      messageKind !== 'success'
+    ) {
+      return;
+    }
+
+    const timeoutId =
+      window.setTimeout(() => {
+        setMessage(null);
+      }, 6_000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [message, messageKind]);
 
   function beginConfirmation() {
     if (!clientRequestIdRef.current) {
@@ -337,12 +367,36 @@ export function SosPanel({
     }
   }
 
+  const RECENT_INCIDENT_LIMIT = 2;
+
+  const visibleIncidents =
+    showAllIncidents
+      ? incidents
+      : incidents.slice(
+          0,
+          RECENT_INCIDENT_LIMIT,
+        );
+
+  const hiddenIncidentCount =
+    Math.max(
+      0,
+      incidents.length -
+        RECENT_INCIDENT_LIMIT,
+    );
+
   return (
     <section
       className="sos-panel"
       aria-labelledby="sos-panel-title"
     >
-      <div className="sos-panel__hero">
+      <div className="tourist-dashboard__primary">
+        {safetyOverview ? (
+          <div className="tourist-dashboard__safety">
+            {safetyOverview}
+          </div>
+        ) : null}
+
+        <div className="sos-panel__hero">
         <div>
           <span className="sos-panel__label">
             Emergency SOS
@@ -373,14 +427,13 @@ export function SosPanel({
             </span>
           </button>
         ) : null}
-      </div>
 
-      {confirming ? (
-        <div
-          className="sos-confirmation"
-          role="group"
-          aria-labelledby="sos-confirm-title"
-        >
+        {confirming ? (
+          <div
+            className="sos-confirmation"
+            role="group"
+            aria-labelledby="sos-confirm-title"
+          >
           <div>
             <span className="sos-confirmation__label">
               Confirmation required
@@ -422,8 +475,10 @@ export function SosPanel({
                 : 'Confirm and send SOS'}
             </button>
           </div>
+          </div>
+        ) : null}
         </div>
-      ) : null}
+      </div>
 
       {message ? (
         <div
@@ -447,26 +502,46 @@ export function SosPanel({
         <div className="sos-history__heading">
           <div>
             <span className="app-page__eyebrow">
-              SOS status
+              Emergency activity
             </span>
-            <h3>Your emergency reports</h3>
+            <h3>Recent emergency activity</h3>
           </div>
 
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => {
-              void refreshStatus();
-            }}
-            disabled={
-              loadingIncidents ||
-              pending
-            }
-          >
-            {loadingIncidents
-              ? 'Refreshing…'
-              : 'Refresh status'}
-          </button>
+          <div className="sos-history__actions">
+            {hiddenIncidentCount > 0 ||
+            showAllIncidents ? (
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setShowAllIncidents(
+                    (current) =>
+                      !current,
+                  );
+                }}
+              >
+                {showAllIncidents
+                  ? 'Show recent activity'
+                  : 'View all emergency activity'}
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => {
+                void refreshStatus();
+              }}
+              disabled={
+                loadingIncidents ||
+                pending
+              }
+            >
+              {loadingIncidents
+                ? 'Refreshing…'
+                : 'Refresh status'}
+            </button>
+          </div>
         </div>
 
         {!loadingIncidents &&
@@ -485,7 +560,7 @@ export function SosPanel({
 
         {incidents.length > 0 ? (
           <div className="sos-history__list">
-            {incidents.map((incident) => (
+            {visibleIncidents.map((incident) => (
               <article
                 key={incident.id}
                 className="sos-incident-card"
@@ -519,10 +594,11 @@ export function SosPanel({
                 <dl className="incident-facts">
                   <div>
                     <dt>Reference</dt>
-                    <dd title={incident.id}>
-                      {shortIncidentId(
-                        incident.id,
-                      )}
+                    <dd
+                      title={incident.id}
+                      className="incident-reference"
+                    >
+                      {incident.id}
                     </dd>
                   </div>
 
@@ -582,13 +658,6 @@ export function SosPanel({
         ) : null}
       </div>
 
-      <p className="sos-panel__disclaimer">
-        This engineering platform does not
-        replace police, medical, fire, rescue,
-        or disaster authorities. Contact the
-        appropriate local emergency service when
-        you are able to do so.
-      </p>
     </section>
   );
 }

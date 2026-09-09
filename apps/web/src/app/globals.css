@@ -5021,3 +5021,4634 @@ button:focus-visible {
 /* ---------- End Stage 8D Google Maps operational provider polish ---------- */
 
 /* ---------- End Stage 8D SOC operational incident map ---------- */
+
+/* Stage 9 — authenticated realtime dashboard refinement */
+
+/*
+ * Dashboard metrics are summaries of persisted platform records.
+ * They do not represent external-agency dispatch, physical responder
+ * arrival, continuous tracking, or real-world safety.
+ */
+
+/* ---------- Shared dashboard frame ---------- */
+
+.tourist-dashboard,
+.soc-dashboard {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+}
+
+.tourist-dashboard,
+.soc-dashboard {
+  display: grid;
+  gap: 1rem;
+}
+
+.tourist-dashboard__header,
+.soc-dashboard > .app-page__header {
+  margin: 0;
+  padding: 0;
+}
+
+.tourist-dashboard__header h1,
+.soc-dashboard > .app-page__header h1 {
+  margin: 0.18rem 0 0;
+  font-size: clamp(1.7rem, 2vw, 2.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.tourist-dashboard__header p,
+.soc-dashboard > .app-page__header p {
+  max-width: 58rem;
+  margin: 0.35rem 0 0;
+  color: #526273;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.tourist-dashboard .app-page__eyebrow,
+.soc-dashboard .app-page__eyebrow {
+  margin-bottom: 0.15rem;
+  font-size: 0.66rem;
+}
+
+/* ---------- Dashboard metrics ---------- */
+
+.dashboard-metrics {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.tourist-dashboard-metrics {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+.soc-dashboard-metrics {
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+}
+
+.dashboard-metric {
+  min-width: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) auto;
+  gap: 0.1rem 0.75rem;
+  align-items: end;
+  padding: 0.72rem 0.8rem;
+  border: 1px solid #dde6e3;
+  border-radius: 0.72rem;
+  background: #ffffff;
+}
+
+.dashboard-metric span {
+  align-self: center;
+  color: #4f6070;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.dashboard-metric strong {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  color: #12252d;
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.dashboard-metric small {
+  color: #73818c;
+  font-size: 0.67rem;
+  line-height: 1.3;
+}
+
+.dashboard-metric--urgent {
+  border-color: #e8c1be;
+  background: #fffafa;
+}
+
+.dashboard-metric--urgent strong {
+  color: #a52f2a;
+}
+
+/* ---------- Tourist dashboard ---------- */
+
+/*
+ * Outside the real Tourist dashboard this wrapper should not alter
+ * existing test/demo layouts.
+ */
+.sos-panel > .tourist-dashboard__primary {
+  display: contents;
+}
+
+.tourist-dashboard
+  .tourist-dashboard__primary {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(20rem, 0.65fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.tourist-dashboard__safety {
+  min-width: 0;
+  display: contents;
+}
+
+.tourist-dashboard__safety
+  .location-safety {
+  display: contents;
+}
+
+.tourist-dashboard__safety
+  .location-safety__control {
+  grid-column: 1;
+  grid-row: 1;
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid #d9e5e1;
+  border-radius: 0.78rem;
+  background: #ffffff;
+}
+
+.tourist-dashboard__safety
+  .location-safety__control h2 {
+  margin-top: 0.18rem;
+  font-size: 1.08rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__control
+  > div:first-child p {
+  max-width: 46rem;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  line-height: 1.42;
+}
+
+.tourist-dashboard__safety
+  .location-safety__actions {
+  margin-top: 0.15rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.55rem;
+  padding: 0.62rem 0.7rem;
+  border: 1px solid #dfe8e5;
+  border-radius: 0.62rem;
+  background: #f7faf9;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot > div {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot span {
+  color: #60707d;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot strong {
+  color: #15262e;
+  font-size: 0.82rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot
+  .location-safety__snapshot-meta {
+  max-width: 18rem;
+  text-align: right;
+  font-size: 0.65rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tourist-dashboard__safety
+  .location-alert,
+.tourist-dashboard__safety
+  .form-message,
+.tourist-dashboard__safety
+  .location-safety__details {
+  grid-column: 1 / -1;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details {
+  margin-top: 0.05rem;
+  border: 1px solid #dde6e3;
+  border-radius: 0.72rem;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details > summary {
+  cursor: pointer;
+  padding: 0.68rem 0.8rem;
+  color: #174f43;
+  font-size: 0.74rem;
+  font-weight: 750;
+  list-style-position: inside;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details[open]
+  > summary {
+  border-bottom: 1px solid #e4ebe8;
+  background: #f8fbfa;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details-body {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.6rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__empty {
+  padding: 0.58rem 0.72rem;
+  border: 1px solid #e1e9e6;
+  border-radius: 0.65rem;
+  background: #f8fbfa;
+}
+
+.tourist-dashboard__safety
+  .location-safety__empty h2 {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.tourist-dashboard__safety
+  .location-safety__empty p {
+  margin: 0.18rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+/*
+ * Inside the primary Tourist workspace, SOS is deliberately obvious
+ * but compact. It is an emergency action, not the whole dashboard.
+ */
+.tourist-dashboard
+  .tourist-dashboard__primary
+  .sos-panel__hero {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 100%;
+  height: 100%;
+  grid-template-columns: 1fr;
+  align-content: space-between;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+}
+
+.tourist-dashboard
+  .tourist-dashboard__primary
+  .sos-panel__hero > div {
+  max-width: none;
+}
+
+.tourist-dashboard
+  .tourist-dashboard__primary
+  .sos-primary-button {
+  align-self: end;
+}
+
+/*
+ * When mapped safety information exists, it remains visible rather
+ * than being reduced to a misleading "safe / unsafe" badge.
+ */
+.tourist-dashboard__safety
+  .location-alert,
+.tourist-dashboard__safety
+  .location-status,
+.tourist-dashboard__safety
+  .location-coverage,
+.tourist-dashboard__safety
+  .location-unsupported,
+.tourist-dashboard__safety
+  .location-zones {
+  padding: 0.72rem 0.8rem;
+  border-radius: 0.68rem;
+}
+
+
+.tourist-dashboard .sos-panel {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.tourist-dashboard .sos-panel__hero {
+  min-height: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(13rem, 16rem);
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e8c3c0;
+  border-left: 4px solid #b8322d;
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(
+      135deg,
+      #ffffff 0%,
+      #fffafa 100%
+    );
+  box-shadow: none;
+}
+
+.tourist-dashboard .sos-panel__hero > div {
+  max-width: 46rem;
+}
+
+.tourist-dashboard .sos-panel__hero h2 {
+  margin: 0.22rem 0 0;
+  font-size: 1.08rem;
+}
+
+.tourist-dashboard .sos-panel__hero p {
+  max-width: 44rem;
+  margin: 0.3rem 0 0;
+  color: #526273;
+  font-size: 0.79rem;
+  line-height: 1.42;
+}
+
+.tourist-dashboard .sos-panel__label {
+  font-size: 0.63rem;
+}
+
+.tourist-dashboard .sos-primary-button {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.58rem 0.8rem;
+  border-radius: 0.62rem;
+  box-shadow: none;
+  font-size: 0.95rem;
+}
+
+.tourist-dashboard .sos-primary-button span {
+  font-size: 0.69rem;
+}
+
+.tourist-dashboard .sos-confirmation {
+  margin-top: 0.15rem;
+  padding: 0.75rem;
+  border-radius: 0.72rem;
+}
+
+.tourist-dashboard .sos-confirmation h3 {
+  margin: 0.14rem 0 0.2rem;
+  font-size: 0.98rem;
+}
+
+.tourist-dashboard .sos-confirmation p {
+  font-size: 0.77rem;
+  line-height: 1.4;
+}
+
+.tourist-dashboard .sos-message {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 60;
+  width: min(30rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.7rem;
+  box-shadow:
+    0 14px 34px rgba(21, 38, 47, 0.16);
+  font-size: 0.79rem;
+  line-height: 1.4;
+}
+
+/* ---------- Tourist incident activity ---------- */
+
+.tourist-dashboard .sos-history {
+  min-height: 0;
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dfe7e4;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 5px 18px rgba(21, 38, 47, 0.025);
+}
+
+.tourist-dashboard .sos-history__heading {
+  align-items: center;
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border-bottom: 1px solid #e5ece9;
+  background: #fbfcfc;
+}
+
+.tourist-dashboard .sos-history__heading h3 {
+  margin: 0.12rem 0 0;
+  font-size: 0.98rem;
+}
+
+.tourist-dashboard
+  .sos-history__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.tourist-dashboard
+  .sos-history__heading .button {
+  min-height: 2.15rem;
+  padding: 0.4rem 0.68rem;
+  font-size: 0.73rem;
+}
+
+.tourist-dashboard .sos-history__empty {
+  margin: 0.8rem;
+}
+
+.tourist-dashboard .sos-history__list {
+  display: grid;
+  gap: 0;
+}
+
+.tourist-dashboard .sos-incident-card {
+  display: grid;
+  grid-template-columns:
+    minmax(10rem, 0.78fr)
+    minmax(14rem, 1.12fr)
+    minmax(20rem, 1.7fr);
+  gap: 0.8rem 1rem;
+  align-items: center;
+  padding: 0.72rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid #e6ece9;
+  border-radius: 0;
+  background: #ffffff;
+}
+
+.tourist-dashboard
+  .sos-incident-card:last-child {
+  border-bottom: 0;
+}
+
+.tourist-dashboard
+  .sos-incident-card:hover {
+  background: #fbfdfc;
+}
+
+.tourist-dashboard
+  .sos-incident-card__top {
+  display: grid;
+  justify-content: stretch;
+  gap: 0.25rem;
+}
+
+.tourist-dashboard
+  .sos-incident-card__top > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.18rem;
+}
+
+.tourist-dashboard
+  .sos-incident-card__top h4 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.tourist-dashboard
+  .sos-incident-card__top time {
+  text-align: left;
+  font-size: 0.67rem;
+}
+
+.tourist-dashboard
+  .sos-incident-card > p {
+  margin: 0;
+  color: #526273;
+  font-size: 0.73rem;
+  line-height: 1.38;
+}
+
+.tourist-dashboard
+  .sos-history .incident-facts {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tourist-dashboard
+  .sos-history .incident-facts div {
+  gap: 0.08rem;
+}
+
+.tourist-dashboard
+  .sos-history .incident-facts dt {
+  font-size: 0.56rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.tourist-dashboard
+  .sos-history .incident-facts dd {
+  font-size: 0.69rem;
+  line-height: 1.3;
+}
+
+.tourist-dashboard .incident-status {
+  padding: 0.16rem 0.4rem;
+  font-size: 0.58rem;
+}
+
+.tourist-dashboard .sos-panel__disclaimer {
+  margin: 0;
+  padding: 0.1rem 0.15rem;
+  color: #657483;
+  font-size: 0.69rem;
+  line-height: 1.4;
+}
+
+
+/*
+ * Keep the complete persisted incident UUID selectable/copyable while
+ * presenting it compactly in the dashboard row.
+ */
+.tourist-dashboard .incident-reference {
+  display: block;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+  cursor: text;
+}
+
+/* ---------- Tourist location module ---------- */
+
+.tourist-dashboard__location {
+  min-width: 0;
+}
+
+.tourist-dashboard .location-safety {
+  gap: 0.65rem;
+}
+
+.tourist-dashboard
+  .location-safety__control,
+.tourist-dashboard
+  .location-status,
+.tourist-dashboard
+  .location-coverage,
+.tourist-dashboard
+  .location-unsupported,
+.tourist-dashboard
+  .location-zones,
+.tourist-dashboard
+  .location-safety__empty,
+.tourist-dashboard
+  .location-alert {
+  padding: 0.82rem 0.9rem;
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+.tourist-dashboard
+  .location-safety__control {
+  gap: 0.6rem;
+}
+
+.tourist-dashboard
+  .location-safety__control h2 {
+  font-size: 1.02rem;
+}
+
+.tourist-dashboard
+  .location-safety__control
+  > div:first-child p {
+  max-width: 54rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.tourist-dashboard
+  .location-safety__actions .button {
+  min-height: 2.3rem;
+  padding-block: 0.42rem;
+  font-size: 0.75rem;
+}
+
+.tourist-dashboard
+  .location-safety__privacy {
+  padding-top: 0.52rem;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+
+/* Stage 9 — Tourist dashboard surface hierarchy polish */
+
+/*
+ * Restrained surface hierarchy:
+ * workspace canvas -> primary cards -> nested status surfaces.
+ * Existing green/red colors remain semantic accents rather than
+ * decorative page colors.
+ */
+
+.app-main:has(> .tourist-dashboard) {
+  background: #edf3f0;
+}
+
+.tourist-dashboard {
+  color: #15262e;
+}
+
+/* ---------- Primary safety surfaces ---------- */
+
+.tourist-dashboard__safety
+  .location-safety__control {
+  border-color: #c6d7d0;
+  border-left: 3px solid #27705e;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.045),
+    0 10px 26px rgba(18, 42, 35, 0.055);
+}
+
+.tourist-dashboard
+  .tourist-dashboard__primary
+  .sos-panel__hero {
+  border-color: #e2aca8;
+  border-left-color: #b8322d;
+  background: #fff7f6;
+  box-shadow:
+    0 1px 2px rgba(67, 25, 22, 0.04),
+    0 10px 26px rgba(67, 25, 22, 0.045);
+}
+
+/* ---------- Safety status inset ---------- */
+
+.tourist-dashboard__safety
+  .location-safety__snapshot {
+  border-color: #d2dfda;
+  background: #f0f6f3;
+}
+
+.tourist-dashboard__safety
+  .location-safety__snapshot strong {
+  color: #143a31;
+}
+
+.tourist-dashboard__safety
+  .location-safety__privacy {
+  color: #66766f;
+}
+
+/* ---------- Expanded location information ---------- */
+
+.tourist-dashboard__safety
+  .location-safety__details {
+  border-color: #d5e1dc;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.025);
+}
+
+.tourist-dashboard__safety
+  .location-safety__details > summary {
+  background: #fbfcfc;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details > summary:hover {
+  background: #f2f7f5;
+}
+
+.tourist-dashboard__safety
+  .location-safety__details[open]
+  > summary {
+  background: #f2f7f5;
+}
+
+/* ---------- Emergency activity surface ---------- */
+
+.tourist-dashboard .sos-history {
+  border-color: #c7d8d1;
+  background: #ffffff;
+  box-shadow:
+    0 2px 4px rgba(18, 42, 35, 0.04),
+    0 12px 30px rgba(18, 42, 35, 0.055);
+}
+
+.tourist-dashboard .sos-history__heading {
+  border-bottom-color: #d4e0db;
+  background: #f2f7f4;
+}
+
+/*
+ * Rows stay neutral. Alternating surfaces improve scanning without
+ * turning the activity history into a decorative striped table.
+ */
+.tourist-dashboard
+  .sos-incident-card {
+  background: #ffffff;
+}
+
+.tourist-dashboard
+  .sos-incident-card:nth-child(even) {
+  background: #f7faf8;
+}
+
+.tourist-dashboard
+  .sos-incident-card:hover {
+  background: #eef5f2;
+}
+
+/* ---------- Report details ---------- */
+
+.tourist-dashboard
+  .sos-report-details > summary {
+  border-color: #cddbd5;
+  background: #f3f7f5;
+}
+
+.tourist-dashboard
+  .sos-report-details > summary:hover {
+  border-color: #bdcec7;
+  background: #f1f6f4;
+}
+
+.tourist-dashboard
+  .sos-report-details
+  .incident-facts {
+  border-color: #dbe5e1;
+  background: #f5f8f7;
+}
+
+/* ---------- Controls ---------- */
+
+.tourist-dashboard
+  .sos-history__actions
+  .button--secondary {
+  background: #ffffff;
+}
+
+.tourist-dashboard
+  .sos-history__actions
+  .button--secondary:hover {
+  background: #f3f7f5;
+}
+
+/* ---------- End Tourist dashboard surface hierarchy polish ---------- */
+
+/* ---------- SOC operations dashboard ---------- */
+
+.soc-dashboard
+  .soc-incident-queue {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid #dfe7e4;
+  border-radius: 0.8rem;
+  background: #ffffff;
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading {
+  align-items: center;
+  gap: 1rem;
+  padding: 0 0 0.65rem;
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading h2 {
+  margin: 0.12rem 0 0.2rem;
+  font-size: 1rem;
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading p {
+  max-width: 52rem;
+  font-size: 0.75rem;
+  line-height: 1.38;
+}
+
+.soc-dashboard
+  .soc-incident-queue__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.soc-dashboard
+  .soc-incident-queue__controls .button {
+  min-height: 2.2rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.73rem;
+}
+
+/* Dense operational rows rather than feature cards. */
+
+.soc-dashboard .soc-incident-list {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #dfe6e3;
+  border-radius: 0.7rem;
+}
+
+.soc-dashboard .soc-incident-card {
+  display: grid;
+  grid-template-columns:
+    minmax(10rem, 0.8fr)
+    minmax(0, 2.6fr)
+    auto;
+  gap: 0.8rem 1rem;
+  align-items: center;
+  padding: 0.72rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid #e5ebe8;
+  border-radius: 0;
+  background: #ffffff;
+}
+
+.soc-dashboard
+  .soc-incident-card:last-child {
+  border-bottom: 0;
+}
+
+.soc-dashboard
+  .soc-incident-card--reported {
+  border-left: 3px solid #c74a45;
+  background: #fffafa;
+}
+
+.soc-dashboard
+  .soc-incident-card__top {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__top > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.18rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__top h3 {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__top time {
+  text-align: left;
+  font-size: 0.65rem;
+}
+
+.soc-dashboard
+  .incident-status {
+  padding: 0.15rem 0.38rem;
+  font-size: 0.56rem;
+}
+
+.soc-dashboard
+  .incident-facts--soc {
+  display: grid;
+  grid-template-columns:
+    1.25fr 1.25fr 0.9fr 0.9fr;
+  gap: 0.32rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.soc-dashboard
+  .incident-facts--soc div {
+  gap: 0.08rem;
+}
+
+.soc-dashboard
+  .incident-facts--soc dt {
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.soc-dashboard
+  .incident-facts--soc dd {
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.38rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions .button,
+.soc-dashboard
+  .soc-incident-card__actions
+  .sos-confirm-button {
+  min-height: 2.15rem;
+  padding: 0.38rem 0.58rem;
+  border-radius: 0.5rem;
+  font-size: 0.69rem;
+  white-space: nowrap;
+}
+
+.soc-dashboard
+  .soc-incident-queue__notice {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+/* ---------- Responsive dashboard layout ---------- */
+
+@media (max-width: 1280px) {
+  .soc-dashboard
+    .soc-incident-card {
+    grid-template-columns:
+      minmax(9rem, 0.8fr)
+      minmax(0, 2fr);
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .tourist-dashboard
+    .sos-incident-card {
+    grid-template-columns:
+      minmax(9rem, 0.8fr)
+      minmax(0, 1.2fr);
+  }
+
+  .tourist-dashboard
+    .sos-history .incident-facts {
+    grid-column: 1 / -1;
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1120px) {
+  .tourist-dashboard
+    .tourist-dashboard__primary {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-dashboard
+    .tourist-dashboard__primary
+    .sos-panel__hero {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  .soc-dashboard-metrics {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .soc-dashboard
+    .soc-incident-card,
+  .tourist-dashboard
+    .sos-incident-card {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-dashboard
+    .incident-facts--soc,
+  .tourist-dashboard
+    .sos-history .incident-facts {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .tourist-dashboard-metrics,
+  .soc-dashboard-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-dashboard
+    .sos-panel__hero {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .tourist-dashboard
+    .sos-primary-button {
+    max-width: none;
+  }
+
+  .soc-dashboard
+    .incident-facts--soc,
+  .tourist-dashboard
+    .sos-history .incident-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-dashboard
+    .sos-history__actions {
+    justify-content: flex-start;
+  }
+
+  .soc-dashboard
+    .soc-incident-queue__heading,
+  .soc-dashboard
+    .soc-incident-card__top,
+  .tourist-dashboard
+    .sos-history__heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .soc-dashboard
+    .soc-incident-queue__controls {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- End Stage 9 dashboard refinement ---------- */
+
+
+@media (max-width: 760px) {
+  .tourist-dashboard__safety
+    .location-safety__snapshot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tourist-dashboard__safety
+    .location-safety__snapshot
+    .location-safety__snapshot-meta {
+    max-width: none;
+    text-align: left;
+  }
+}
+
+@media (max-width: 1120px) {
+  .tourist-dashboard__safety
+    .location-safety__control,
+  .tourist-dashboard
+    .tourist-dashboard__primary
+    .sos-panel__hero,
+  .tourist-dashboard__safety
+    .location-alert,
+  .tourist-dashboard__safety
+    .form-message,
+  .tourist-dashboard__safety
+    .location-safety__details {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .tourist-dashboard
+    .tourist-dashboard__primary
+    .sos-panel__hero {
+    min-height: 0;
+    height: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .tourist-dashboard .sos-message {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: calc(100vw - 1.5rem);
+  }
+}
+
+/* Stage 9 — Tourist compact report disclosure */
+
+.tourist-dashboard
+  .sos-report-details:not([open]) {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: end;
+  align-self: center;
+}
+
+.tourist-dashboard
+  .sos-report-details:not([open])
+  > summary {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  padding: 0.4rem 0.62rem;
+  border: 1px solid #c8d8d1;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #174f43;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tourist-dashboard
+  .sos-report-details:not([open])
+  > summary:hover {
+  border-color: #adc4ba;
+  background: #eef5f2;
+}
+
+.tourist-dashboard
+  .sos-report-details[open] {
+  grid-column: 1 / -1;
+  width: 100%;
+  justify-self: stretch;
+}
+
+.tourist-dashboard
+  .sos-report-details[open]
+  > summary {
+  display: inline-flex;
+  width: fit-content;
+  margin-left: auto;
+  padding: 0.4rem 0.62rem;
+  border: 1px solid #c8d8d1;
+  border-radius: 0.5rem;
+  background: #eef5f2;
+}
+
+/* End Stage 9 — Tourist compact report disclosure */
+
+/* Stage 9 — Tourist profile refinement */
+
+.app-main:has(> .tourist-profile-page) {
+  background: #edf3f0;
+}
+
+.tourist-profile-page {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+}
+
+.tourist-profile-page
+  > .app-page__header {
+  margin-bottom: 1rem;
+}
+
+.tourist-profile-page
+  > .app-page__header h1 {
+  margin-top: 0.18rem;
+  font-size: clamp(1.8rem, 2.2vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.tourist-profile-page
+  > .app-page__header p {
+  max-width: 54rem;
+  margin-top: 0.4rem;
+  color: #566873;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tourist-profile-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(15rem, 0.7fr)
+    minmax(0, 1.8fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+/* ---------- Identity summary ---------- */
+
+.tourist-profile-summary {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid #c7d8d1;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.04),
+    0 10px 26px rgba(18, 42, 35, 0.05);
+}
+
+.tourist-profile-summary__avatar {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 0.8rem;
+  background: #0d6b58;
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.tourist-profile-summary__identity {
+  min-width: 0;
+}
+
+.tourist-profile-summary__identity h2 {
+  margin: 0.15rem 0 0;
+  color: #14272e;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.tourist-profile-summary__identity p {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+  color: #5e6f79;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.tourist-profile-summary__meta {
+  width: 100%;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid #d5e2dc;
+  border-radius: 0.62rem;
+  background: #f1f6f3;
+}
+
+.tourist-profile-summary__meta span {
+  color: #687973;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tourist-profile-summary__meta strong {
+  color: #173a31;
+  font-size: 0.82rem;
+}
+
+.tourist-profile-summary__note {
+  margin: 0;
+  color: #65766f;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+/* ---------- Personal details form ---------- */
+
+.tourist-profile-form {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: #cbdad4;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.035),
+    0 10px 26px rgba(18, 42, 35, 0.045);
+}
+
+.tourist-profile-form
+  .app-form-card__heading {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #dce6e2;
+  background: #f6f9f7;
+}
+
+.tourist-profile-form
+  .app-form-card__heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.tourist-profile-form
+  .app-form-card__heading p {
+  max-width: 44rem;
+  margin: 0.25rem 0 0;
+  color: #60717b;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.tourist-profile-form
+  .app-form-grid {
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.tourist-profile-form
+  .form-field label {
+  font-size: 0.76rem;
+}
+
+.tourist-profile-form
+  .form-field input {
+  min-height: 2.9rem;
+  border-color: #cbd9d3;
+  background: #ffffff;
+}
+
+.tourist-profile-form
+  .form-field input:focus {
+  border-color: #377d6c;
+}
+
+.tourist-profile-form
+  .form-field input[readonly] {
+  color: #53646e;
+  background: #f1f5f3;
+  cursor: default;
+}
+
+.tourist-profile-form
+  .app-field-help {
+  margin-top: 0.35rem;
+  color: #697a73;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.tourist-profile-form
+  .app-form-message {
+  margin: 0 1rem 0.8rem;
+}
+
+.tourist-profile-form
+  .app-form-actions {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-top: 1px solid #e0e8e4;
+  background: #fbfcfc;
+}
+
+.tourist-profile-form
+  .app-form-actions .button {
+  min-height: 2.55rem;
+  padding: 0.48rem 0.85rem;
+}
+
+/* ---------- Responsive profile ---------- */
+
+@media (max-width: 900px) {
+  .tourist-profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-profile-summary {
+    grid-template-columns:
+      auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .tourist-profile-summary__meta,
+  .tourist-profile-summary__note {
+    grid-column: 1 / -1;
+  }
+}
+
+/* End Stage 9 — Tourist profile refinement */
+
+/* Stage 9 — Tourist emergency contacts refinement */
+
+.app-main:has(> .tourist-emergency-contacts-page) {
+  background: #edf3f0;
+}
+
+.tourist-emergency-contacts-page {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+}
+
+.tourist-emergency-contacts-page
+  > .app-page__header {
+  margin-bottom: 1rem;
+}
+
+.tourist-emergency-contacts-page
+  > .app-page__header h1 {
+  margin-top: 0.18rem;
+  font-size: clamp(1.8rem, 2.2vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.tourist-emergency-contacts-page
+  > .app-page__header p {
+  max-width: 58rem;
+  margin-top: 0.4rem;
+  color: #566873;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* ---------- Main contacts workspace ---------- */
+
+.tourist-emergency-contacts-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.2fr)
+    minmax(19rem, 0.8fr);
+  grid-template-areas: "create saved";
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.tourist-emergency-contacts-layout
+  > .emergency-contact-create-card {
+  grid-area: create;
+  min-width: 0;
+}
+
+.tourist-emergency-contacts-layout
+  > .emergency-contact-saved-panel {
+  grid-area: saved;
+  min-width: 0;
+  align-self: start;
+}
+
+/*
+ * Operation feedback must not create another grid row and move the
+ * contacts workspace. Successful feedback auto-dismisses in the
+ * component; errors remain until the next operation.
+ */
+.tourist-emergency-contacts-layout
+  > .app-form-message {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 60;
+  width: min(30rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.7rem;
+  box-shadow:
+    0 14px 34px rgba(21, 38, 47, 0.16);
+  font-size: 0.79rem;
+  line-height: 1.4;
+}
+
+/* ---------- Add-contact form ---------- */
+
+.emergency-contact-create-card {
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid #c7d8d1;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.04),
+    0 10px 26px rgba(18, 42, 35, 0.05);
+}
+
+.emergency-contact-create-card
+  .app-form-card__heading {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #dce6e2;
+  background: #f5f9f7;
+}
+
+.emergency-contact-create-card
+  .app-form-card__heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.emergency-contact-create-card
+  .app-form-card__heading p {
+  max-width: 44rem;
+  margin: 0.25rem 0 0;
+  color: #60717b;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.emergency-contact-create-card
+  > .app-form-grid {
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.emergency-contact-create-card
+  .form-field label {
+  font-size: 0.75rem;
+}
+
+.emergency-contact-create-card
+  .form-field input {
+  min-height: 2.85rem;
+  border-color: #cbd9d3;
+  background: #ffffff;
+}
+
+.emergency-contact-create-card
+  .form-field input:focus {
+  border-color: #377d6c;
+}
+
+.emergency-contact-create-card
+  .phone-country-select {
+  min-height: 2.85rem;
+}
+
+.emergency-contact-create-card
+  .phone-country-select__button {
+  min-height: 2.85rem;
+}
+
+.emergency-contact-create-card
+  .app-form-actions {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-top: 1px solid #e0e8e4;
+  background: #fbfcfc;
+}
+
+.emergency-contact-create-card
+  .app-form-actions .button {
+  min-height: 2.55rem;
+  padding: 0.48rem 0.85rem;
+}
+
+/* ---------- Saved contacts panel ---------- */
+
+.emergency-contact-saved-panel {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #cbdad4;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.035),
+    0 10px 26px rgba(18, 42, 35, 0.045);
+}
+
+.emergency-contact-saved-panel
+  .contacts-section__heading {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #dce6e2;
+  background: #f5f9f7;
+}
+
+.emergency-contact-saved-panel
+  .contacts-section__heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.emergency-contact-saved-panel
+  .contacts-section__heading p {
+  margin-top: 0.25rem;
+  color: #60717b;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.emergency-contact-saved-panel
+  .app-empty-state {
+  margin: 0.8rem;
+  padding: 1rem;
+  border: 1px dashed #cfded8;
+  border-radius: 0.68rem;
+  background: #f7faf8;
+}
+
+.emergency-contact-saved-panel
+  .app-empty-state__mark {
+  background: #dff0e9;
+  color: #17604f;
+}
+
+.emergency-contact-saved-panel
+  .app-empty-state h2 {
+  font-size: 0.9rem;
+}
+
+.emergency-contact-saved-panel
+  .app-empty-state p {
+  font-size: 0.73rem;
+}
+
+/* ---------- Saved contact records ---------- */
+
+.emergency-contact-saved-panel
+  .contact-list {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.75rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card {
+  padding: 0.8rem;
+  border-color: #d8e3df;
+  border-radius: 0.65rem;
+  background: #ffffff;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__body {
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card h3 {
+  font-size: 0.9rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__relationship {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-details {
+  gap: 0.55rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-details dt {
+  font-size: 0.58rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-details dd {
+  font-size: 0.73rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__actions {
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__actions .button,
+.emergency-contact-saved-panel
+  .contact-delete-button {
+  min-height: 2.2rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.72rem;
+}
+
+/*
+ * Edit forms use one column in the narrower saved-contact panel.
+ * This avoids squeezing the phone-country control and text inputs.
+ */
+.emergency-contact-saved-panel
+  .contact-card form
+  .app-form-grid {
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card form
+  .form-field input,
+.emergency-contact-saved-panel
+  .contact-card form
+  .phone-country-select__button {
+  min-height: 2.7rem;
+}
+
+/* ---------- Responsive contacts workspace ---------- */
+
+@media (max-width: 1080px) {
+  .tourist-emergency-contacts-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "create"
+      "saved";
+  }
+}
+
+@media (max-width: 720px) {
+  .tourist-emergency-contacts-layout
+    > .app-form-message {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: calc(100vw - 1.5rem);
+  }
+
+  .emergency-contact-create-card
+    > .app-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-contact-saved-panel
+    .contact-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* End Stage 9 — Tourist emergency contacts refinement */
+
+/* Stage 9 — Emergency contacts unified edit workflow */
+
+/*
+ * Desktop uses one stable two-panel workspace. Creating and editing
+ * both happen in the left form; saved records stay compact on the
+ * right. The panels therefore do not jump between different layouts.
+ */
+.tourist-emergency-contacts-layout {
+  align-items: stretch;
+}
+
+.tourist-emergency-contacts-layout
+  > .emergency-contact-create-card,
+.tourist-emergency-contacts-layout
+  > .emergency-contact-saved-panel {
+  align-self: stretch;
+  height: 100%;
+}
+
+/* ---------- Left form ---------- */
+
+.emergency-contact-create-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.emergency-contact-create-card
+  > .app-form-grid {
+  flex: 0 0 auto;
+}
+
+.emergency-contact-create-card
+  .app-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+/* ---------- Right saved-contact panel ---------- */
+
+.emergency-contact-saved-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.emergency-contact-saved-panel
+  .contact-list {
+  flex: 1;
+  align-content: start;
+}
+
+.emergency-contact-saved-panel
+  > .app-empty-state {
+  flex: 1;
+  align-content: center;
+}
+
+/* ---------- Record currently being edited ---------- */
+
+.emergency-contact-saved-panel
+  .contact-card--editing {
+  border-color: #8fb8ab;
+  background: #f4f9f7;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+/*
+ * The old inline-edit form no longer renders in saved cards. Keep
+ * the contact cards compact in every state.
+ */
+.emergency-contact-saved-panel
+  .contact-card__body {
+  align-items: start;
+}
+
+/* ---------- Stacked layouts ---------- */
+
+@media (max-width: 1080px) {
+  .tourist-emergency-contacts-layout {
+    align-items: start;
+  }
+
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-create-card,
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-saved-panel {
+    align-self: auto;
+    height: auto;
+  }
+
+  .emergency-contact-saved-panel
+    > .app-empty-state {
+    flex: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .emergency-contact-create-card
+    .app-form-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-contact-create-card
+    .app-form-actions .button {
+    width: 100%;
+  }
+}
+
+/* End Stage 9 — Emergency contacts unified edit workflow */
+
+/* Stage 9 — Emergency contacts stable workspace polish */
+
+/*
+ * Keep the two desktop workspaces visually aligned and
+ * independent of the number of saved contacts.
+ */
+.tourist-emergency-contacts-layout {
+  align-items: start;
+}
+
+.tourist-emergency-contacts-layout
+  > .emergency-contact-create-card,
+.tourist-emergency-contacts-layout
+  > .emergency-contact-saved-panel {
+  height: 25rem;
+  min-height: 25rem;
+  max-height: 25rem;
+  align-self: start;
+}
+
+/* ---------- Matching outer-card geometry ---------- */
+
+.emergency-contact-create-card {
+  border-radius: 0.8rem;
+}
+
+/*
+ * The country menu must remain able to escape the form,
+ * so the form itself cannot use overflow:hidden.
+ * Radius is therefore applied to the edge sections too.
+ */
+.emergency-contact-create-card
+  > .app-form-card__heading {
+  border-radius: 0.72rem 0.72rem 0 0;
+}
+
+.emergency-contact-create-card
+  > .app-form-actions {
+  border-radius: 0 0 0.72rem 0.72rem;
+}
+
+.emergency-contact-saved-panel {
+  border-radius: 0.8rem;
+  overflow: hidden;
+}
+
+/* ---------- Stable left form ---------- */
+
+.emergency-contact-create-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.emergency-contact-create-card
+  > .app-form-grid {
+  flex: 0 0 auto;
+}
+
+.emergency-contact-create-card
+  > .app-form-actions {
+  margin-top: auto;
+}
+
+/* ---------- Saved contacts list ---------- */
+
+.emergency-contact-saved-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.emergency-contact-saved-panel
+  > .contacts-section__heading {
+  flex: 0 0 auto;
+}
+
+/*
+ * Saved contacts behave like records in one panel rather
+ * than separate large cards nested inside another card.
+ */
+.emergency-contact-saved-panel
+  .contact-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  padding: 0;
+  scrollbar-gutter: stable;
+}
+
+.emergency-contact-saved-panel
+  .contact-card {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #dce6e2;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.emergency-contact-saved-panel
+  .contact-card:last-child {
+  border-bottom: 0;
+}
+
+.emergency-contact-saved-panel
+  .contact-card:hover {
+  background: #f8fbf9;
+}
+
+.emergency-contact-saved-panel
+  .contact-card--editing {
+  border-color: #dce6e2;
+  background: #f0f7f4;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__body {
+  gap: 0.55rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-details {
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__actions {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+}
+
+/* ---------- Empty state occupies the stable panel ---------- */
+
+.emergency-contact-saved-panel
+  > .app-empty-state {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0.8rem;
+  align-content: center;
+}
+
+/* ---------- Phone field ---------- */
+
+.emergency-contact-create-card
+  .phone-field-group input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Responsive: return to natural document height ---------- */
+
+@media (max-width: 1080px) {
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-create-card,
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-saved-panel {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .emergency-contact-saved-panel
+    .contact-list {
+    overflow-y: visible;
+  }
+
+  .emergency-contact-saved-panel
+    > .app-empty-state {
+    flex: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .emergency-contact-saved-panel
+    .contact-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* End Stage 9 — Emergency contacts stable workspace polish */
+
+/* Stage 9 — Emergency contacts compact record polish */
+
+/*
+ * Keep both desktop workspaces equal without creating a large
+ * artificial empty band below the contact form.
+ */
+.tourist-emergency-contacts-layout
+  > .emergency-contact-create-card,
+.tourist-emergency-contacts-layout
+  > .emergency-contact-saved-panel {
+  height: 22.25rem;
+  min-height: 22.25rem;
+  max-height: 22.25rem;
+}
+
+/* ---------- Add / Edit form ---------- */
+
+.emergency-contact-create-card
+  > .app-form-grid {
+  padding: 0.85rem 1rem 0.7rem;
+}
+
+.emergency-contact-create-card
+  > .app-form-actions {
+  margin-top: auto;
+  padding: 0.65rem 1rem 0.75rem;
+}
+
+/* ---------- Saved contacts ---------- */
+
+.emergency-contact-saved-panel
+  .contact-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Each saved contact is a compact operational record rather than
+ * plain text or a large nested card.
+ */
+.emergency-contact-saved-panel
+  .contact-card {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.7rem 0.72rem;
+  border: 1px solid #d5e1dc;
+  border-left: 3px solid #83aa9d;
+  border-radius: 0.62rem;
+  background: #fbfdfc;
+  box-shadow: none;
+}
+
+.emergency-contact-saved-panel
+  .contact-card:last-child {
+  border-bottom:
+    1px solid #d5e1dc;
+}
+
+.emergency-contact-saved-panel
+  .contact-card:hover {
+  border-color: #bdd1c9;
+  border-left-color: #568d7d;
+  background: #f5f9f7;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__body {
+  display: grid;
+  grid-template-columns:
+    minmax(7rem, 0.8fr)
+    minmax(8rem, 1.2fr);
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__body h3 {
+  margin: 0;
+  color: #17332c;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__relationship {
+  display: inline-flex;
+  width: fit-content;
+  margin: 0.25rem 0 0;
+  padding: 0.18rem 0.38rem;
+  border-radius: 999px;
+  background: #e7f2ed;
+  color: #416b5e;
+  font-size: 0.61rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.emergency-contact-saved-panel
+  .contact-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  min-width: 0;
+}
+
+.emergency-contact-saved-panel
+  .contact-details > div {
+  min-width: 6.3rem;
+}
+
+.emergency-contact-saved-panel
+  .contact-details dt {
+  margin-bottom: 0.1rem;
+  color: #6b7b75;
+  font-size: 0.54rem;
+  letter-spacing: 0.045em;
+}
+
+.emergency-contact-saved-panel
+  .contact-details dd {
+  margin: 0;
+  color: #243a34;
+  font-size: 0.69rem;
+  line-height: 1.3;
+}
+
+/*
+ * Edit and Remove use the available right side of the same record.
+ * They no longer create a separate action row.
+ */
+.emergency-contact-saved-panel
+  .contact-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  white-space: nowrap;
+}
+
+.emergency-contact-saved-panel
+  .contact-card__actions .button,
+.emergency-contact-saved-panel
+  .contact-delete-button {
+  min-height: 2.05rem;
+  padding: 0.34rem 0.55rem;
+  border-radius: 0.52rem;
+  font-size: 0.66rem;
+}
+
+/* Current edit target remains identifiable but compact. */
+.emergency-contact-saved-panel
+  .contact-card--editing {
+  border-color: #8eb5a8;
+  border-left-color: #27705e;
+  background: #eef6f3;
+  box-shadow: none;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1180px) and (min-width: 1081px) {
+  .emergency-contact-saved-panel
+    .contact-card__body {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 1080px) {
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-create-card,
+  .tourist-emergency-contacts-layout
+    > .emergency-contact-saved-panel {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .emergency-contact-saved-panel
+    .contact-list {
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .emergency-contact-saved-panel
+    .contact-card {
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-contact-saved-panel
+    .contact-card__body {
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-contact-saved-panel
+    .contact-card__actions {
+    justify-content: flex-start;
+    padding-top: 0.45rem;
+    border-top: 1px solid #e0e8e4;
+  }
+}
+
+/* End Stage 9 — Emergency contacts compact record polish */
+
+/* Stage 9 — Emergency contact priority controls */
+
+/*
+ * Reordering is integrated into the existing compact action row.
+ * No outer-card height, grid, padding, or saved-list dimensions
+ * are changed here.
+ */
+
+.emergency-contact-saved-panel
+  .contact-reorder-handle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.05rem;
+  min-width: 2.05rem;
+  height: 2.05rem;
+  min-height: 2.05rem;
+  padding: 0;
+  border: 1px solid #cbd9d3;
+  border-radius: 0.52rem;
+  background: #ffffff;
+  color: #526b63;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: grab;
+}
+
+.emergency-contact-saved-panel
+  .contact-reorder-handle:hover:not(:disabled) {
+  border-color: #9dbcb1;
+  background: #eef6f3;
+  color: #275f51;
+}
+
+.emergency-contact-saved-panel
+  .contact-reorder-handle:focus-visible {
+  outline: 2px solid #28735f;
+  outline-offset: 2px;
+}
+
+.emergency-contact-saved-panel
+  .contact-reorder-handle:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.emergency-contact-saved-panel
+  .contact-reorder-handle:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.emergency-contact-saved-panel
+  .contact-card--dragging {
+  opacity: 0.55;
+}
+
+.emergency-contact-saved-panel
+  .contact-card--drag-target {
+  border-color: #5e9786;
+  border-left-color: #27705e;
+  background: #eef6f3;
+  box-shadow:
+    0 0 0 2px
+    rgba(39, 112, 94, 0.12);
+}
+
+/* End Stage 9 — Emergency contact priority controls */
+
+/* Stage 9 — Tourist profile transient feedback */
+
+/*
+ * Profile operation feedback is removed from document flow so
+ * the Personal details card never grows or shifts after save.
+ */
+.tourist-profile-layout
+  > .app-form-message {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 60;
+  width: min(30rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.7rem;
+  box-shadow:
+    0 14px 34px rgba(21, 38, 47, 0.16);
+  font-size: 0.79rem;
+  line-height: 1.4;
+}
+
+/* End Stage 9 — Tourist profile transient feedback */
+
+/* Stage 9 — Tourist account final refinement */
+
+.app-main:has(> .tourist-account-page) {
+  background: #edf3f0;
+}
+
+.tourist-account-page {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+}
+
+.tourist-account-page
+  > .app-page__header {
+  margin-bottom: 1rem;
+}
+
+.tourist-account-page
+  > .app-page__header h1 {
+  margin-top: 0.18rem;
+  font-size: clamp(1.8rem, 2.2vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.tourist-account-page
+  > .app-page__header p {
+  max-width: 54rem;
+  margin-top: 0.4rem;
+  color: #566873;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tourist-account-page
+  .account-settings-stack {
+  gap: 0.85rem;
+}
+
+/* ---------- Read-only account summary ---------- */
+
+.tourist-account-page
+  .account-summary-card {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #cbdad4;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 42, 35, 0.035),
+    0 10px 26px rgba(18, 42, 35, 0.045);
+}
+
+.tourist-account-page
+  .account-summary-card
+  .app-form-card__heading {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #dce6e2;
+  background: #f6f9f7;
+}
+
+.tourist-account-page
+  .account-summary-card
+  .app-form-card__heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.tourist-account-page
+  .account-summary-card
+  .app-form-card__heading p {
+  margin: 0.25rem 0 0;
+  color: #60717b;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.tourist-account-page
+  .account-summary-list {
+  gap: 0.7rem;
+  padding: 0.8rem 1rem 1rem;
+}
+
+.tourist-account-page
+  .account-summary-list > div {
+  min-height: 4.3rem;
+  display: grid;
+  align-content: center;
+  padding: 0.68rem 0.78rem;
+  border-color: #d5e2dc;
+  border-radius: 0.62rem;
+  background: #f5f9f7;
+}
+
+.tourist-account-page
+  .account-summary-list dt {
+  margin-bottom: 0.2rem;
+  color: #687973;
+  font-size: 0.62rem;
+  letter-spacing: 0.045em;
+}
+
+.tourist-account-page
+  .account-summary-list dd {
+  color: #17332c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.account-status--active {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.account-status__dot {
+  width: 0.46rem;
+  height: 0.46rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #278068;
+  box-shadow:
+    0 0 0 3px
+    rgba(39, 128, 104, 0.12);
+}
+
+/* ---------- Compact danger zone ---------- */
+
+.tourist-account-page
+  .account-danger-zone {
+  padding: 0.85rem 1rem;
+  border: 1px solid #ecc9c6;
+  border-left: 3px solid #b42318;
+  border-radius: 0.8rem;
+  background: #fffdfd;
+  box-shadow: none;
+}
+
+.tourist-account-page
+  .account-danger-zone__compact {
+  gap: 1rem;
+}
+
+.tourist-account-page
+  .account-danger-zone__compact > div {
+  min-width: 0;
+}
+
+.tourist-account-page
+  .account-danger-zone__label {
+  margin-bottom: 0.18rem;
+  color: #a32622;
+  font-size: 0.62rem;
+  letter-spacing: 0.055em;
+}
+
+.tourist-account-page
+  .account-danger-zone__compact h2 {
+  font-size: 0.98rem;
+}
+
+.tourist-account-page
+  .account-danger-zone__compact p {
+  max-width: 52rem;
+  margin-top: 0.2rem;
+  color: #6d6866;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.tourist-account-page
+  .account-danger-trigger {
+  min-height: 2.45rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.58rem;
+  font-size: 0.75rem;
+}
+
+/* ---------- Destructive confirmation dialog ---------- */
+
+.account-deletion-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(
+    39rem,
+    calc(100vw - 2rem)
+  );
+  max-width: none;
+  max-height: min(
+    40rem,
+    calc(100vh - 2rem)
+  );
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0.9rem;
+  background: transparent;
+  transform: translate(-50%, -50%);
+}
+
+.account-deletion-dialog::backdrop {
+  background:
+    rgba(10, 28, 23, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.account-deletion-dialog__surface {
+  max-height: min(
+    40rem,
+    calc(100vh - 2rem)
+  );
+  overflow-y: auto;
+  border: 1px solid #e7c5c2;
+  border-left: 3px solid #b42318;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  box-shadow:
+    0 24px 70px
+    rgba(15, 30, 26, 0.24);
+}
+
+.account-deletion-dialog__heading {
+  padding: 0.82rem 1rem 0.72rem;
+  border-bottom: 1px solid #efdcda;
+  background: #fffafa;
+}
+
+.account-deletion-dialog__heading
+  .account-danger-zone__label {
+  margin-bottom: 0.25rem;
+}
+
+.account-deletion-dialog__heading h2 {
+  margin: 0;
+  color: #2a201f;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.account-deletion-dialog__heading p {
+  margin: 0.3rem 0 0;
+  color: #756563;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.account-deletion-dialog__body {
+  padding-top: 0.7rem;
+}
+
+.account-deletion-dialog
+  .account-danger-zone__explanation {
+  padding-inline: 1rem;
+}
+
+.account-deletion-dialog
+  .account-danger-zone__explanation p {
+  margin: 0;
+  color: #5f6e68;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.account-deletion-dialog
+  .account-danger-zone__warning {
+  margin: 0.62rem 1rem 0;
+  padding: 0.62rem 0.72rem;
+  border-color: #edcfcc;
+  border-radius: 0.62rem;
+  background: #fff5f4;
+}
+
+.account-deletion-dialog
+  .account-danger-zone__warning strong {
+  margin-bottom: 0.18rem;
+  font-size: 0.8rem;
+}
+
+.account-deletion-dialog
+  .account-danger-zone__warning p {
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+.account-deletion-dialog
+  .account-deletion-form {
+  gap: 0.68rem 0.8rem;
+  margin: 0;
+  padding: 0.72rem 1rem 0.82rem;
+}
+
+.account-deletion-dialog
+  .account-deletion-form
+  .form-field {
+  align-content: start;
+}
+
+.account-deletion-dialog
+  .account-deletion-form
+  .form-field label {
+  font-size: 0.74rem;
+}
+
+.account-deletion-dialog
+  .account-deletion-form
+  .form-field input {
+  min-height: 2.75rem;
+  border-color: #d5deda;
+  background: #ffffff;
+}
+
+.account-deletion-field-note {
+  margin: 0.3rem 0 0;
+  color: #74817c;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.account-deletion-dialog
+  .account-deletion-form
+  .app-form-message {
+  margin: 0;
+  padding: 0.68rem 0.75rem;
+  border-radius: 0.6rem;
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+.account-deletion-dialog
+  .account-deletion-form__actions {
+  gap: 0.55rem;
+  margin:
+    0.1rem -1rem -0.82rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid #efe2e0;
+  background: #fffafa;
+}
+
+.account-deletion-dialog
+  .account-deletion-form__actions
+  .button,
+.account-deletion-dialog
+  .account-delete-button {
+  min-height: 2.45rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.58rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .tourist-account-page
+    .account-summary-list {
+    grid-template-columns: 1fr;
+  }
+
+  .account-deletion-dialog
+    .account-deletion-form {
+    grid-template-columns: 1fr;
+  }
+
+  .account-deletion-dialog
+    .account-deletion-form__actions,
+  .account-deletion-dialog
+    .account-deletion-form
+    .app-form-message {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .tourist-account-page
+    .account-danger-zone__compact {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tourist-account-page
+    .account-danger-trigger {
+    width: 100%;
+  }
+
+  .account-deletion-dialog {
+    width:
+      min(
+        calc(100vw - 1rem),
+        44rem
+      );
+    max-height:
+      calc(100vh - 1rem);
+  }
+
+  .account-deletion-dialog__surface {
+    max-height:
+      calc(100vh - 1rem);
+  }
+
+  .account-deletion-dialog
+    .account-deletion-form__actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .account-deletion-dialog
+    .account-deletion-form__actions
+    .button,
+  .account-deletion-dialog
+    .account-delete-button {
+    width: 100%;
+  }
+}
+
+/* End Stage 9 — Tourist account final refinement */
+
+/* Stage 9 — Tourist sidebar emergency notice refinement */
+
+.app-sidebar__notice {
+  position: relative;
+  padding: 0.9rem 0.9rem 0.9rem 1rem;
+  border: 1px solid #e6d5d3;
+  border-left: 3px solid #b65a52;
+  border-radius: 0.8rem;
+  background: #fffafa;
+  box-shadow:
+    0 1px 2px
+    rgba(72, 35, 31, 0.025);
+}
+
+.app-sidebar__notice strong {
+  margin-bottom: 0.35rem;
+  color: #8f3029;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.app-sidebar__notice p {
+  color: #5f6663;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+/* End Stage 9 — Tourist sidebar emergency notice refinement */
+
+/* Stage 9 — SOC Operations overview final polish */
+
+/* ---------- Operations frame ---------- */
+
+.app-main:has(> .soc-dashboard) {
+  background: #edf3f0;
+}
+
+.soc-dashboard {
+  max-width: 92rem;
+}
+
+.soc-dashboard
+  > .app-page__header {
+  padding-inline: 0.1rem;
+}
+
+.soc-dashboard
+  > .app-page__header p {
+  max-width: 48rem;
+}
+
+/* ---------- Operational queue ---------- */
+
+.soc-dashboard
+  .soc-incident-queue {
+  gap: 0.65rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ccdcd6;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.025),
+    0 10px 26px
+    rgba(18, 42, 35, 0.035);
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading {
+  margin: 0;
+  padding: 0.8rem 0.9rem 0.72rem;
+  border-bottom: 1px solid #dde7e3;
+  background: #f7faf8;
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading h2 {
+  font-size: 1.02rem;
+}
+
+.soc-dashboard
+  .soc-incident-queue__heading p {
+  max-width: 48rem;
+  color: #60716b;
+  font-size: 0.72rem;
+}
+
+.soc-dashboard
+  .soc-incident-queue__controls
+  .button {
+  min-height: 2.3rem;
+  padding: 0.42rem 0.68rem;
+}
+
+/* ---------- Metrics ---------- */
+
+.soc-dashboard
+  .soc-dashboard-metrics {
+  gap: 0.55rem;
+  padding-inline: 0.9rem;
+}
+
+.soc-dashboard
+  .dashboard-metric {
+  min-height: 3.75rem;
+  padding: 0.62rem 0.72rem;
+  border-radius: 0.62rem;
+  background: #f7faf8;
+}
+
+.soc-dashboard
+  .dashboard-metric--urgent {
+  border-color: #e6c2bf;
+  border-left: 3px solid #c74a45;
+  background: #fff8f7;
+}
+
+.soc-dashboard
+  .dashboard-metric span {
+  font-size: 0.62rem;
+}
+
+.soc-dashboard
+  .dashboard-metric strong {
+  font-size: 1.4rem;
+}
+
+.soc-dashboard
+  .dashboard-metric small {
+  font-size: 0.61rem;
+}
+
+/* ---------- Scrollable operational record table ---------- */
+
+.soc-dashboard
+  .soc-incident-list {
+  max-height:
+    clamp(22rem, 52vh, 34rem);
+  margin: 0 0.9rem 0.85rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  border-color: #dbe5e1;
+  border-radius: 0.62rem;
+}
+
+.soc-dashboard
+  .soc-incident-card {
+  grid-template-columns:
+    minmax(9.5rem, 0.75fr)
+    minmax(0, 2.8fr)
+    auto;
+  gap: 0.65rem 0.85rem;
+  min-height: 4.8rem;
+  padding: 0.62rem 0.72rem;
+  transition:
+    background-color 120ms ease;
+}
+
+.soc-dashboard
+  .soc-incident-card:hover {
+  background: #f8fbfa;
+}
+
+.soc-dashboard
+  .soc-incident-card--reported {
+  border-left: 3px solid #c74a45;
+  background: #fff9f8;
+}
+
+.soc-dashboard
+  .soc-incident-card--reported:hover {
+  background: #fff5f4;
+}
+
+.soc-dashboard
+  .soc-incident-card__top {
+  gap: 0.18rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__top > div {
+  gap: 0.14rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__top h3 {
+  color: #142b25;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.soc-dashboard
+  .soc-incident-card__top time {
+  color: #66766f;
+  font-size: 0.61rem;
+  line-height: 1.3;
+}
+
+.soc-dashboard
+  .incident-status {
+  padding: 0.14rem 0.36rem;
+  font-size: 0.53rem;
+}
+
+/* ---------- Compact facts ---------- */
+
+.soc-dashboard
+  .incident-facts--soc {
+  grid-template-columns:
+    1.2fr
+    1.2fr
+    0.85fr
+    0.9fr;
+  gap: 0.25rem 0.72rem;
+}
+
+.soc-dashboard
+  .incident-facts--soc dt {
+  color: #697972;
+  font-size: 0.51rem;
+}
+
+.soc-dashboard
+  .incident-facts--soc dd {
+  min-width: 0;
+  color: #162e27;
+  font-size: 0.65rem;
+  line-height: 1.28;
+}
+
+.soc-dashboard
+  .soc-incident-identifier {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The complete UUID remains in the DOM and can still be
+ * selected/copied or inspected through the title tooltip.
+ */
+
+/* ---------- Actions ---------- */
+
+.soc-dashboard
+  .soc-incident-card__actions {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.38rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .button {
+  min-height: 2.15rem;
+  padding: 0.38rem 0.58rem;
+  border-radius: 0.5rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.soc-dashboard
+  .soc-acknowledge-button {
+  border: 1px solid #176a55;
+  background: #176a55;
+  color: #ffffff;
+  font-weight: 750;
+}
+
+.soc-dashboard
+  .soc-acknowledge-button:hover:not(:disabled) {
+  border-color: #105944;
+  background: #105944;
+}
+
+.soc-dashboard
+  .soc-acknowledge-button:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.22);
+  outline-offset: 2px;
+}
+
+.soc-dashboard
+  .soc-acknowledge-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+/* ---------- Empty / operation feedback ---------- */
+
+.soc-dashboard
+  .soc-queue-empty {
+  margin: 0 0.9rem 0.85rem;
+}
+
+.soc-dashboard
+  > .soc-incident-queue
+  > .sos-message {
+  margin-inline: 0.9rem;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1280px) {
+  .soc-dashboard
+    .soc-incident-card {
+    grid-template-columns:
+      minmax(9rem, 0.75fr)
+      minmax(0, 2.25fr);
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 1000px) {
+  .soc-dashboard
+    .soc-incident-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .soc-dashboard
+    .soc-incident-card {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-dashboard
+    .incident-facts--soc {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .soc-dashboard
+    .soc-dashboard-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-dashboard
+    .incident-facts--soc {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-dashboard
+    .soc-incident-list {
+    margin-inline: 0.65rem;
+  }
+
+  .soc-dashboard
+    .soc-incident-queue__heading,
+  .soc-dashboard
+    .soc-dashboard-metrics {
+    padding-inline: 0.65rem;
+  }
+}
+
+/* End Stage 9 — SOC Operations overview final polish */
+
+/* Stage 9 — SOC compact primary identifiers */
+
+/*
+ * Keep the complete UUID available in the DOM and title tooltip,
+ * while showing only a shorter operational reference in the queue.
+ */
+.soc-dashboard
+  .soc-incident-identifier--compact {
+  max-width: 16ch;
+}
+
+/* End Stage 9 — SOC compact primary identifiers */
+
+/* Stage 9 — SOC lifecycle filtering */
+
+/* ---------- Clickable queue metrics ---------- */
+
+.soc-dashboard
+  .dashboard-metric--interactive {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+.soc-dashboard
+  .dashboard-metric--interactive:hover {
+  border-color: #9fbeb2;
+  background: #f1f7f4;
+}
+
+.soc-dashboard
+  .dashboard-metric--interactive:active {
+  transform: translateY(1px);
+}
+
+.soc-dashboard
+  .dashboard-metric--interactive:focus-visible {
+  outline: 3px solid
+    rgba(31, 107, 88, 0.2);
+  outline-offset: 2px;
+}
+
+/*
+ * Selected summary view uses a restrained SOC green
+ * rather than making the entire card visually loud.
+ */
+.soc-dashboard
+  .dashboard-metric--selected:not(
+    .dashboard-metric--urgent
+  ) {
+  border-color: #68a794;
+  background: #f0f8f5;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+/*
+ * The acknowledgement summary keeps its existing
+ * urgency semantics when selected.
+ */
+.soc-dashboard
+  .dashboard-metric--urgent.dashboard-metric--selected {
+  border-color: #d77e77;
+  background: #fff5f4;
+  box-shadow:
+    inset 3px 0 0 #c74a45;
+}
+
+/* ---------- Queue filter toolbar ---------- */
+
+.soc-queue-filter-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.soc-queue-filter-control {
+  min-width: 11rem;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.soc-queue-filter-control > span {
+  color: #65766f;
+  font-size: 0.55rem;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.soc-queue-filter-control select {
+  min-height: 2.3rem;
+  border: 1px solid #cddbd6;
+  border-radius: 0.55rem;
+  padding: 0.38rem 2rem 0.38rem 0.6rem;
+  background: #ffffff;
+  color: #17332c;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.soc-queue-filter-control
+  select:hover:not(:disabled) {
+  border-color: #9fbeb2;
+}
+
+.soc-queue-filter-control
+  select:focus-visible {
+  outline: 3px solid
+    rgba(31, 107, 88, 0.18);
+  outline-offset: 2px;
+}
+
+.soc-queue-filter-control
+  select:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.soc-queue-filter-summary {
+  color: #687972;
+  font-size: 0.61rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* ---------- Filter-specific empty state ---------- */
+
+.soc-dashboard
+  .soc-queue-empty--filtered {
+  margin: 0 0.9rem 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border-color: #cddbd6;
+  background: #f8fbfa;
+}
+
+.soc-dashboard
+  .soc-queue-empty--filtered strong {
+  font-size: 0.76rem;
+}
+
+.soc-dashboard
+  .soc-queue-empty--filtered p {
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+}
+
+/* ---------- Responsive filter controls ---------- */
+
+@media (max-width: 900px) {
+  .soc-queue-filter-toolbar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .soc-incident-queue__controls {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .soc-queue-filter-toolbar {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .soc-queue-filter-control {
+    width: 100%;
+  }
+
+  .soc-queue-filter-control select,
+  .soc-queue-filter-toolbar .button {
+    width: 100%;
+  }
+}
+
+/* End Stage 9 — SOC lifecycle filtering */
+
+/* Stage 9 — SOC Operational map final polish */
+
+/* ---------- Page frame ---------- */
+
+.app-main:has(> .soc-operational-map) {
+  background: #edf3f0;
+}
+
+.soc-operational-map {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+  gap: 0.75rem;
+}
+
+.soc-operational-map__heading {
+  gap: 1rem;
+}
+
+.soc-operational-map__heading h1 {
+  margin: 0.18rem 0 0;
+  font-size: clamp(
+    1.7rem,
+    2vw,
+    2.15rem
+  );
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.soc-operational-map__heading p {
+  max-width: 48rem;
+  margin-top: 0.35rem;
+  color: #52666e;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.soc-operational-map__heading
+  > .button {
+  min-height: 2.35rem;
+  padding: 0.42rem 0.7rem;
+  border-radius: 0.55rem;
+  font-size: 0.7rem;
+}
+
+/* ---------- Lifecycle filter ---------- */
+
+.soc-map-filter-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid #d4e1dc;
+  border-radius: 0.7rem;
+  background: #f8fbfa;
+}
+
+.soc-map-filter-control {
+  min-width: 12rem;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.soc-map-filter-control > span {
+  color: #63756e;
+  font-size: 0.56rem;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.soc-map-filter-control select {
+  min-height: 2.25rem;
+  border: 1px solid #c7d7d1;
+  border-radius: 0.5rem;
+  padding: 0.38rem 2rem 0.38rem 0.6rem;
+  background: #ffffff;
+  color: #17332c;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.soc-map-filter-control
+  select:hover {
+  border-color: #94b7aa;
+}
+
+.soc-map-filter-control
+  select:focus-visible {
+  outline: 3px solid
+    rgba(31, 106, 85, 0.18);
+  outline-offset: 2px;
+}
+
+.soc-map-filter-summary {
+  color: #667870;
+  font-size: 0.63rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* ---------- Location summary filters ---------- */
+
+.soc-map-summary {
+  gap: 0.55rem;
+}
+
+.soc-map-summary__item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+  gap: 0.08rem 0.7rem;
+  align-items: center;
+  min-height: 3.7rem;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid #d9e4e0;
+  border-radius: 0.66rem;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.soc-map-summary__item:hover {
+  border-color: #9dbdaf;
+  background: #f4f9f7;
+}
+
+.soc-map-summary__item:focus-visible {
+  outline: 3px solid
+    rgba(31, 106, 85, 0.18);
+  outline-offset: 2px;
+}
+
+.soc-map-summary__item--selected {
+  border-color: #6fa695;
+  background: #f0f8f5;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+.soc-map-summary__item span {
+  align-self: end;
+  color: #536761;
+  font-size: 0.63rem;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.soc-map-summary__item strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  color: #142d26;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.soc-map-summary__item small {
+  color: #74827d;
+  font-size: 0.61rem;
+  line-height: 1.25;
+}
+
+/* ---------- Compact lifecycle legend ---------- */
+
+.soc-map-legend {
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.48rem 0.7rem;
+  border-color: #d5e0dc;
+  border-radius: 0.68rem;
+  background: #f9fbfa;
+}
+
+.soc-map-legend > strong {
+  color: #53655f;
+  font-size: 0.64rem;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.soc-map-legend ul {
+  gap: 0.32rem 0.72rem;
+}
+
+.soc-map-legend li {
+  gap: 0.3rem;
+  font-size: 0.66rem;
+}
+
+.soc-map-legend__dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-width: 1px;
+}
+
+/* ---------- Main map workspace ---------- */
+
+.soc-map-layout {
+  grid-template-columns:
+    minmax(0, 2.2fr)
+    minmax(17rem, 0.8fr);
+  gap: 0.7rem;
+}
+
+.soc-map-stage,
+.soc-map-selection {
+  border-color: #ccdcd6;
+  border-radius: 0.8rem;
+}
+
+.soc-map-stage {
+  min-height: 32rem;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.025);
+}
+
+.soc-map-canvas {
+  height: 32rem;
+}
+
+.soc-map-placeholder {
+  min-height: 32rem;
+}
+
+.soc-map-toolbar {
+  top: 0.65rem;
+  left: 0.65rem;
+  right: 4rem;
+  gap: 0.5rem;
+}
+
+.soc-map-mode-switcher,
+.soc-map-fit-button {
+  border-radius: 0.52rem;
+}
+
+.soc-map-mode-button,
+.soc-map-fit-button {
+  min-height: 2.15rem;
+  font-size: 0.68rem;
+}
+
+.soc-map-mode-button {
+  padding: 0.42rem 0.58rem;
+}
+
+.soc-map-fit-button {
+  padding: 0.42rem 0.62rem;
+}
+
+/* ---------- Selected incident ---------- */
+
+.soc-map-selection {
+  position: relative;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem;
+  overflow: hidden;
+  border-left: 3px solid #8a9a94;
+  background: #ffffff;
+}
+
+.soc-map-selection--reported {
+  border-left-color: #b63d32;
+}
+
+.soc-map-selection--acknowledged {
+  border-left-color: #d68b0f;
+}
+
+.soc-map-selection--triaged {
+  border-left-color: #466b9d;
+}
+
+.soc-map-selection--assigned {
+  border-left-color: #9b7318;
+}
+
+.soc-map-selection--responding {
+  border-left-color: #2670a8;
+}
+
+.soc-map-selection--resolved {
+  border-left-color: #347a4d;
+}
+
+.soc-map-selection--closed {
+  border-left-color: #65737d;
+}
+
+.soc-map-selection
+  .app-page__eyebrow {
+  margin-bottom: 0;
+  font-size: 0.57rem;
+}
+
+.soc-map-selection h2 {
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.soc-map-selection
+  > .incident-status {
+  justify-self: start;
+  padding: 0.14rem 0.38rem;
+  font-size: 0.54rem;
+}
+
+.soc-map-selection
+  .incident-facts--soc {
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+}
+
+.soc-map-selection
+  .incident-facts--soc > div {
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid #e0e8e4;
+  border-radius: 0.5rem;
+  background: #f8faf9;
+}
+
+.soc-map-selection
+  .incident-facts--soc dt {
+  margin-bottom: 0.12rem;
+  color: #6b7974;
+  font-size: 0.53rem;
+}
+
+.soc-map-selection
+  .incident-facts--soc dd {
+  min-width: 0;
+  color: #173129;
+  font-size: 0.67rem;
+  line-height: 1.3;
+}
+
+.soc-map-selection__identifier {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soc-map-selection
+  > .button {
+  min-height: 2.25rem;
+  justify-self: start;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.52rem;
+  font-size: 0.68rem;
+}
+
+/* ---------- Accessible operational records ---------- */
+
+.soc-map-records {
+  gap: 0.65rem;
+  padding: 0;
+  overflow: hidden;
+  border-color: #ccdcd6;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.02);
+}
+
+.soc-map-records
+  > div:first-child {
+  padding: 0.75rem 0.85rem 0.65rem;
+  border-bottom: 1px solid #dde7e3;
+  background: #f7faf8;
+}
+
+.soc-map-records
+  > div:first-child
+  .app-page__eyebrow {
+  font-size: 0.57rem;
+}
+
+.soc-map-records
+  > div:first-child h2 {
+  margin: 0.12rem 0 0;
+  font-size: 1rem;
+}
+
+.soc-map-records
+  > div:first-child p {
+  max-width: 48rem;
+  margin-top: 0.25rem;
+  color: #63736d;
+  font-size: 0.69rem;
+  line-height: 1.4;
+}
+
+.soc-map-record-list {
+  max-height: 22rem;
+  display: grid;
+  gap: 0;
+  margin: 0 0.75rem 0.75rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid #dce5e1;
+  border-radius: 0.58rem;
+}
+
+.soc-map-record {
+  grid-template-columns:
+    minmax(9rem, 0.9fr)
+    minmax(0, 2.2fr)
+    auto;
+  gap: 0.25rem 0.8rem;
+  align-items: center;
+  min-height: 4.6rem;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid #e2e8e5;
+  border-radius: 0;
+  background: #ffffff;
+}
+
+.soc-map-record:last-child {
+  border-bottom: 0;
+}
+
+.soc-map-record:hover {
+  background: #f8fbfa;
+}
+
+.soc-map-record--selected {
+  border-color: transparent;
+  background: #f1f8f5;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+.soc-map-record__heading {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.soc-map-record__heading > div {
+  gap: 0.35rem;
+}
+
+.soc-map-record__heading strong {
+  font-size: 0.72rem;
+}
+
+.soc-map-record__heading time {
+  font-size: 0.6rem;
+}
+
+.soc-map-record__id {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 17ch;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.63rem;
+}
+
+.soc-map-record
+  > p:not(
+    .soc-map-record__id
+  ) {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  overflow: hidden;
+  color: #53655f;
+  font-size: 0.64rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soc-map-record__actions {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+.soc-map-record__actions
+  .button {
+  min-height: 2.1rem;
+  padding: 0.36rem 0.52rem;
+  border-radius: 0.48rem;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+.soc-map-records__filtered-empty {
+  margin: 0 0.75rem 0.75rem;
+}
+
+/* ---------- Integrity note ---------- */
+
+.soc-operational-map__integrity-note {
+  padding: 0.65rem 0.75rem;
+  border-color: #d6e2dd;
+  border-radius: 0.65rem;
+  background: #f7faf9;
+  color: #66766f;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1120px) {
+  .soc-map-layout {
+    grid-template-columns:
+      minmax(0, 1.8fr)
+      minmax(16rem, 0.8fr);
+  }
+
+  .soc-map-record {
+    grid-template-columns:
+      minmax(8rem, 0.8fr)
+      minmax(0, 1.6fr);
+  }
+
+  .soc-map-record__actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 980px) {
+  .soc-map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-map-stage,
+  .soc-map-canvas,
+  .soc-map-placeholder {
+    min-height: 28rem;
+    height: 28rem;
+  }
+
+  .soc-map-selection
+    .incident-facts--soc {
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(0, 1fr)
+      );
+  }
+}
+
+@media (max-width: 700px) {
+  .soc-map-filter-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .soc-map-filter-control {
+    width: 100%;
+  }
+
+  .soc-map-filter-control select {
+    width: 100%;
+  }
+
+  .soc-map-filter-summary {
+    white-space: normal;
+  }
+
+  .soc-map-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-map-legend {
+    align-items: flex-start;
+  }
+
+  .soc-map-record {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-map-record__id,
+  .soc-map-record
+    > p:not(
+      .soc-map-record__id
+    ),
+  .soc-map-record__actions {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .soc-map-record__actions {
+    flex-wrap: wrap;
+  }
+
+  .soc-map-selection
+    .incident-facts--soc {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* End Stage 9 — SOC Operational map final polish */
+
+/* Stage 9 — SOC map record selection interaction */
+
+.soc-map-record {
+  cursor: pointer;
+}
+
+.soc-map-record:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid
+    rgba(31, 106, 85, 0.2);
+  outline-offset: -3px;
+}
+
+.soc-map-record--selected {
+  background: #edf7f3;
+  box-shadow:
+    inset 3px 0 0 #27705e;
+}
+
+.soc-map-record--selected:hover {
+  background: #eaf5f1;
+}
+
+/*
+ * Controls inside the selectable row retain
+ * their normal individual interaction.
+ */
+.soc-map-record__actions {
+  cursor: default;
+}
+
+/* End Stage 9 — SOC map record selection interaction */
+
+/* Stage 9 — SOC map focus action consistency */
+
+.soc-map-record__actions
+  .button {
+  cursor: pointer;
+}
+
+/* End Stage 9 — SOC map focus action consistency */
+
+/* Stage 9 — SOC incident detail final polish */
+
+/* ---------- Workspace ---------- */
+
+.app-main:has(.soc-incident-detail) {
+  background: #edf3f0;
+}
+
+.soc-incident-detail {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+  gap: 0.75rem;
+}
+
+/* ---------- Compact top controls ---------- */
+
+.soc-incident-detail__toolbar {
+  gap: 0.55rem;
+}
+
+.soc-incident-detail__toolbar
+  .button {
+  min-height: 2.35rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 0.55rem;
+  font-size: 0.72rem;
+}
+
+/* ---------- Incident identity ---------- */
+
+.soc-incident-detail__hero {
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  overflow: hidden;
+  border: 1px solid #ccdcd6;
+  border-left: 3px solid #899993;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.025);
+}
+
+.soc-incident-detail__hero--reported {
+  border-left-color: #c74a45;
+}
+
+.soc-incident-detail__hero--acknowledged {
+  border-left-color: #278068;
+}
+
+.soc-incident-detail__hero--triaged {
+  border-left-color: #466b9d;
+}
+
+.soc-incident-detail__hero--assigned {
+  border-left-color: #9b7318;
+}
+
+.soc-incident-detail__hero--responding {
+  border-left-color: #2670a8;
+}
+
+.soc-incident-detail__hero--resolved {
+  border-left-color: #347a4d;
+}
+
+.soc-incident-detail__hero--closed {
+  border-left-color: #65737d;
+}
+
+.soc-incident-detail__hero
+  > div:first-child {
+  min-width: 0;
+}
+
+.soc-incident-detail__hero
+  .incident-status {
+  padding: 0.15rem 0.4rem;
+  font-size: 0.56rem;
+}
+
+.soc-incident-detail__hero h1 {
+  margin: 0.35rem 0 0;
+  font-size: 1.12rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.soc-incident-detail__hero p {
+  margin-top: 0.28rem;
+  color: #60716b;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.soc-incident-detail__identity {
+  min-width: 10rem;
+  max-width: 17rem;
+  align-content: start;
+  gap: 0.18rem;
+}
+
+.soc-incident-detail__identity span {
+  color: #65756f;
+  font-size: 0.58rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.soc-incident-detail__identity strong {
+  max-width: 100%;
+  color: #183129;
+  font-size: 0.7rem;
+}
+
+.soc-incident-detail__identifier {
+  display: block;
+  max-width: 20ch;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Main facts/action workspace ---------- */
+
+.soc-incident-detail__grid {
+  grid-template-columns:
+    minmax(0, 1.55fr)
+    minmax(18.5rem, 0.65fr);
+  gap: 0.75rem;
+}
+
+.soc-incident-detail__panel {
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid #ccdcd6;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.02);
+}
+
+.soc-incident-detail__panel h2 {
+  margin: 0;
+  color: #173129;
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+/* ---------- Facts ---------- */
+
+.soc-incident-detail__panel--facts
+  .incident-facts--soc {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  padding-top: 0.65rem;
+}
+
+.soc-incident-detail__panel--facts
+  .incident-facts--soc > div {
+  min-width: 0;
+  padding: 0.52rem 0.58rem;
+  border: 1px solid #dde7e3;
+  border-radius: 0.52rem;
+  background: #f8faf9;
+}
+
+.soc-incident-detail__panel--facts
+  .incident-facts--soc dt {
+  margin-bottom: 0.12rem;
+  color: #687872;
+  font-size: 0.54rem;
+  letter-spacing: 0.045em;
+}
+
+.soc-incident-detail__panel--facts
+  .incident-facts--soc dd {
+  min-width: 0;
+  color: #173129;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+
+/* ---------- Backend-permitted action ---------- */
+
+.soc-incident-detail__panel--action {
+  align-content: start;
+  border-left: 3px solid #27705e;
+}
+
+.soc-incident-detail__panel--action
+  > .app-page__eyebrow {
+  font-size: 0.57rem;
+}
+
+.soc-incident-detail__panel--action
+  > p:not(
+    .soc-incident-detail__integrity-note
+  ) {
+  margin: 0;
+  color: #61716b;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.soc-incident-detail__panel
+  .form-field {
+  gap: 0.28rem;
+}
+
+.soc-incident-detail__panel
+  .form-field span {
+  font-size: 0.68rem;
+}
+
+.soc-incident-detail__panel select,
+.soc-incident-detail__panel textarea {
+  border-color: #cbd9d4;
+  border-radius: 0.52rem;
+  padding: 0.55rem 0.62rem;
+  font-size: 0.72rem;
+}
+
+.soc-incident-detail__panel textarea {
+  min-height: 6.5rem;
+}
+
+.soc-incident-action-button {
+  width: 100%;
+  min-height: 2.7rem;
+  border: 1px solid #176a55;
+  border-radius: 0.58rem;
+  background: #176a55;
+  color: #ffffff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.soc-incident-action-button:hover:not(:disabled) {
+  border-color: #105944;
+  background: #105944;
+}
+
+.soc-incident-action-button:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.2);
+  outline-offset: 2px;
+}
+
+.soc-incident-action-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.soc-incident-detail__integrity-note {
+  margin: 0.1rem 0 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid #e2e9e6;
+  color: #687872;
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+
+/* ---------- Lifecycle timeline ---------- */
+
+.soc-incident-timeline {
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #ccdcd6;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.02);
+}
+
+.soc-incident-timeline
+  > div:first-child {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #e0e8e4;
+}
+
+.soc-incident-timeline
+  .app-page__eyebrow {
+  font-size: 0.57rem;
+}
+
+.soc-incident-timeline h2 {
+  margin-top: 0.15rem;
+  font-size: 1rem;
+}
+
+.soc-timeline-list {
+  padding-top: 0.1rem;
+}
+
+.soc-timeline-event {
+  grid-template-columns:
+    1rem minmax(0, 1fr);
+  gap: 0.55rem;
+}
+
+.soc-timeline-event__marker::after {
+  top: 0.9rem;
+  bottom: -0.1rem;
+  background: #d7e1dd;
+}
+
+.soc-timeline-event__marker span {
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-top: 0.25rem;
+  border-color: #71857d;
+}
+
+.soc-timeline-event--reported
+  .soc-timeline-event__marker span {
+  border-color: #c74a45;
+}
+
+.soc-timeline-event--acknowledged
+  .soc-timeline-event__marker span {
+  border-color: #278068;
+}
+
+.soc-timeline-event--triaged
+  .soc-timeline-event__marker span {
+  border-color: #466b9d;
+}
+
+.soc-timeline-event--assigned
+  .soc-timeline-event__marker span {
+  border-color: #9b7318;
+}
+
+.soc-timeline-event--responding
+  .soc-timeline-event__marker span {
+  border-color: #2670a8;
+}
+
+.soc-timeline-event--resolved
+  .soc-timeline-event__marker span {
+  border-color: #347a4d;
+}
+
+.soc-timeline-event--closed
+  .soc-timeline-event__marker span {
+  border-color: #65737d;
+}
+
+.soc-timeline-event__body {
+  padding-bottom: 0.75rem;
+}
+
+.soc-timeline-event:last-child
+  .soc-timeline-event__body {
+  padding-bottom: 0.1rem;
+}
+
+.soc-timeline-event__heading {
+  gap: 0.75rem;
+}
+
+.soc-timeline-event__heading strong {
+  color: #173129;
+  font-size: 0.73rem;
+}
+
+.soc-timeline-event__heading time {
+  color: #687872;
+  font-size: 0.61rem;
+}
+
+.soc-timeline-event__body p {
+  margin: 0.28rem 0;
+  color: #566963;
+  font-size: 0.67rem;
+  line-height: 1.4;
+}
+
+.soc-timeline-event__actor {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.2rem;
+  color: #718079;
+  font-size: 0.61rem;
+}
+
+.soc-timeline-event__actor-id {
+  display: inline-block;
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1050px) {
+  .soc-incident-detail__grid {
+    grid-template-columns:
+      minmax(0, 1.35fr)
+      minmax(17rem, 0.65fr);
+  }
+
+  .soc-incident-detail__panel--facts
+    .incident-facts--soc {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 880px) {
+  .soc-incident-detail__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-incident-detail__panel--facts
+    .incident-facts--soc {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .soc-incident-detail__hero {
+    flex-direction: column;
+  }
+
+  .soc-incident-detail__identity {
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .soc-incident-detail__panel--facts
+    .incident-facts--soc {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-timeline-event__heading {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .soc-timeline-event__actor {
+    display: block;
+  }
+}
+
+/* End Stage 9 — SOC incident detail final polish */
+
+/* Stage 9 — SOC incident detail split workspace */
+
+/*
+ * Facts and lifecycle history form the primary
+ * operational column. The currently permitted action
+ * is an independent secondary column, so either side
+ * can grow without creating artificial empty space.
+ */
+.soc-incident-detail__workspace {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.55fr)
+    minmax(18.5rem, 0.65fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.soc-incident-detail__primary {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.soc-incident-detail__panel--facts,
+.soc-incident-detail__panel--action,
+.soc-incident-detail__primary
+  .soc-incident-timeline {
+  align-self: start;
+}
+
+.soc-incident-detail__panel--facts
+  .incident-facts--soc {
+  height: auto;
+  grid-auto-rows: auto;
+  align-content: start;
+}
+
+/*
+ * The action card keeps only the height required by
+ * the backend-permitted controls for the current state.
+ */
+.soc-incident-detail__panel--action {
+  height: fit-content;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 880px) {
+  .soc-incident-detail__workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* End Stage 9 — SOC incident detail split workspace */
+
+/* Stage 9 — SOC incident operational rail */
+
+/*
+ * Keep the currently permitted lifecycle action available
+ * while an operator reviews longer incident history.
+ *
+ * Future communication capabilities can be added as
+ * separate cards in this secondary rail without changing
+ * the primary incident record layout.
+ */
+@media (min-width: 881px) {
+  .soc-incident-detail__panel--action {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* End Stage 9 — SOC incident operational rail */
+
+/* Stage 9 — Authenticated desktop sticky sidebar */
+
+/*
+ * Keep navigation and the persistent safety/integrity notice
+ * available while long Tourist or SOC workspaces scroll.
+ *
+ * The notice remains part of the sidebar layout rather than
+ * floating over application content.
+ */
+@media (min-width: 901px) {
+  .app-sidebar {
+    position: sticky;
+    top: 4.75rem;
+    z-index: 20;
+
+    align-self: start;
+    width: 100%;
+    height: calc(100vh - 4.75rem);
+    max-height: calc(100vh - 4.75rem);
+
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  /*
+   * Existing flex space-between layout places navigation
+   * at the top and the notice at the bottom. margin-top
+   * also makes that intent explicit if the sidebar grows.
+   */
+  .app-sidebar__notice {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+}
+
+/*
+ * Preserve the existing compact navigation layout on
+ * tablet/mobile. The notice is already intentionally hidden
+ * there by the authenticated-shell responsive rules.
+ */
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: static;
+    top: auto;
+    z-index: auto;
+
+    width: auto;
+    height: auto;
+    max-height: none;
+
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+}
+
+/* End Stage 9 — Authenticated desktop sticky sidebar */

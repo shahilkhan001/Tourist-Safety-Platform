@@ -17,10 +17,50 @@ import {
 import {
   incidentStatusLabel,
 } from '@/lib/incidents/incident-status';
+import {
+  useIncidentRealtimeInvalidation,
+} from '@/lib/realtime/use-incident-realtime';
 
 interface IncidentQueueProps {
   accessTokenForTesting?: string;
   incidentDetailHrefForTesting?: string;
+  enableRealtimeForTesting?: boolean;
+  realtimeBaseUrlForTesting?: string;
+}
+
+type IncidentQueueFilter =
+  | 'ALL'
+  | 'AWAITING_ACKNOWLEDGEMENT'
+  | 'ACTIVE_LIFECYCLE'
+  | 'COMPLETED'
+  | IncidentStatus;
+
+function matchesQueueFilter(
+  incident: SocIncidentView,
+  filter: IncidentQueueFilter,
+): boolean {
+  switch (filter) {
+    case 'ALL':
+      return true;
+
+    case 'AWAITING_ACKNOWLEDGEMENT':
+      return incident.status === 'REPORTED';
+
+    case 'ACTIVE_LIFECYCLE':
+      return (
+        incident.status !== 'RESOLVED' &&
+        incident.status !== 'CLOSED'
+      );
+
+    case 'COMPLETED':
+      return (
+        incident.status === 'RESOLVED' ||
+        incident.status === 'CLOSED'
+      );
+
+    default:
+      return incident.status === filter;
+  }
 }
 
 const statusOrder:
@@ -95,6 +135,8 @@ async function fetchQueue(
 export function IncidentQueue({
   accessTokenForTesting,
   incidentDetailHrefForTesting,
+  enableRealtimeForTesting,
+  realtimeBaseUrlForTesting,
 }: IncidentQueueProps = {}) {
   const [incidents, setIncidents] =
     useState<SocIncidentView[]>([]);
@@ -121,6 +163,13 @@ export function IncidentQueue({
     hasSuccessfulLoad,
     setHasSuccessfulLoad,
   ] = useState(false);
+
+  const [
+    queueFilter,
+    setQueueFilter,
+  ] = useState<IncidentQueueFilter>(
+    'ACTIVE_LIFECYCLE',
+  );
 
   useEffect(() => {
     let active = true;
@@ -181,6 +230,24 @@ export function IncidentQueue({
     }
   }
 
+  useIncidentRealtimeInvalidation({
+    scope: 'soc',
+    accessTokenForTesting,
+    enableRealtimeForTesting,
+    realtimeBaseUrlForTesting,
+    onInvalidate: async () => {
+      const loaded =
+        await fetchQueue(
+          accessTokenForTesting,
+        );
+
+      setIncidents(
+        orderIncidents(loaded),
+      );
+      setHasSuccessfulLoad(true);
+    },
+  });
+
   async function acknowledge(
     incidentId: string,
   ) {
@@ -240,6 +307,28 @@ export function IncidentQueue({
         incident.status === 'REPORTED',
     ).length;
 
+  const activeLifecycleCount =
+    incidents.filter(
+      (incident) =>
+        incident.status !== 'RESOLVED' &&
+        incident.status !== 'CLOSED',
+    ).length;
+
+  const completedCount =
+    incidents.filter(
+      (incident) =>
+        incident.status === 'RESOLVED' ||
+        incident.status === 'CLOSED',
+    ).length;
+
+  const visibleIncidents =
+    incidents.filter((incident) =>
+      matchesQueueFilter(
+        incident,
+        queueFilter,
+      ),
+    );
+
   return (
     <section
       className="soc-incident-queue"
@@ -256,40 +345,199 @@ export function IncidentQueue({
           </h2>
 
           <p>
-            Review persisted incidents across the
-            backend-controlled operational lifecycle.
-            Open an incident for its timeline and
-            permitted next action.
+            Prioritized operational records with direct access
+            to each incident timeline and permitted next action.
           </p>
         </div>
 
         <div className="soc-incident-queue__controls">
+          <div className="soc-queue-filter-toolbar">
+            <label className="soc-queue-filter-control">
+              <span>Queue filter</span>
+
+              <select
+                value={queueFilter}
+                onChange={(event) => {
+                  setQueueFilter(
+                    event.target
+                      .value as IncidentQueueFilter,
+                  );
+                }}
+                disabled={!hasSuccessfulLoad}
+              >
+                <optgroup label="Queue views">
+                  <option value="ACTIVE_LIFECYCLE">
+                    Active lifecycle
+                  </option>
+
+                  <option value="ALL">
+                    All incidents
+                  </option>
+
+                  <option value="AWAITING_ACKNOWLEDGEMENT">
+                    Awaiting acknowledgement
+                  </option>
+
+                  <option value="COMPLETED">
+                    Completed
+                  </option>
+                </optgroup>
+
+                <optgroup label="Exact status">
+                  <option value="REPORTED">
+                    Received
+                  </option>
+
+                  <option value="ACKNOWLEDGED">
+                    Acknowledged
+                  </option>
+
+                  <option value="TRIAGED">
+                    Triaged
+                  </option>
+
+                  <option value="ASSIGNED">
+                    Assigned
+                  </option>
+
+                  <option value="RESPONDING">
+                    Responding
+                  </option>
+
+                  <option value="RESOLVED">
+                    Resolved
+                  </option>
+
+                  <option value="CLOSED">
+                    Closed
+                  </option>
+                </optgroup>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => {
+                void refreshQueue();
+              }}
+              disabled={
+                loading ||
+                Boolean(
+                  acknowledgingIncidentId,
+                )
+              }
+            >
+              {loading
+                ? 'Refreshing…'
+                : 'Refresh queue'}
+            </button>
+          </div>
+
           {hasSuccessfulLoad ? (
-            <div className="soc-queue-summary">
-              <span>Awaiting acknowledgement</span>
-              <strong>{reportedCount}</strong>
-            </div>
+            <span className="soc-queue-filter-summary">
+              Showing {visibleIncidents.length} of{' '}
+              {incidents.length} incidents
+            </span>
           ) : null}
+        </div>
+      </div>
+
+      {hasSuccessfulLoad ? (
+        <div
+          className="dashboard-metrics soc-dashboard-metrics"
+          aria-label="Incident queue summary"
+          aria-live="polite"
+        >
+          <button
+            type="button"
+            className={`dashboard-metric dashboard-metric--interactive${
+              queueFilter === 'ALL'
+                ? ' dashboard-metric--selected'
+                : ''
+            }`}
+            onClick={() => {
+              setQueueFilter('ALL');
+            }}
+            aria-pressed={queueFilter === 'ALL'}
+          >
+            <span>All incidents</span>
+            <strong>{incidents.length}</strong>
+            <small>
+              All platform records
+            </small>
+          </button>
 
           <button
             type="button"
-            className="button button--secondary"
+            className={`dashboard-metric dashboard-metric--interactive dashboard-metric--urgent${
+              queueFilter ===
+              'AWAITING_ACKNOWLEDGEMENT'
+                ? ' dashboard-metric--selected'
+                : ''
+            }`}
             onClick={() => {
-              void refreshQueue();
+              setQueueFilter(
+                'AWAITING_ACKNOWLEDGEMENT',
+              );
             }}
-            disabled={
-              loading ||
-              Boolean(
-                acknowledgingIncidentId,
-              )
+            aria-pressed={
+              queueFilter ===
+              'AWAITING_ACKNOWLEDGEMENT'
             }
           >
-            {loading
-              ? 'Refreshing…'
-              : 'Refresh queue'}
+            <span>Awaiting acknowledgement</span>
+            <strong>{reportedCount}</strong>
+            <small>
+              Requires SOC review
+            </small>
+          </button>
+
+          <button
+            type="button"
+            className={`dashboard-metric dashboard-metric--interactive${
+              queueFilter === 'ACTIVE_LIFECYCLE'
+                ? ' dashboard-metric--selected'
+                : ''
+            }`}
+            onClick={() => {
+              setQueueFilter(
+                'ACTIVE_LIFECYCLE',
+              );
+            }}
+            aria-pressed={
+              queueFilter === 'ACTIVE_LIFECYCLE'
+            }
+          >
+            <span>Active lifecycle</span>
+            <strong>{activeLifecycleCount}</strong>
+            <small>
+              Not resolved or closed
+            </small>
+          </button>
+
+          <button
+            type="button"
+            className={`dashboard-metric dashboard-metric--interactive${
+              queueFilter === 'COMPLETED'
+                ? ' dashboard-metric--selected'
+                : ''
+            }`}
+            onClick={() => {
+              setQueueFilter('COMPLETED');
+            }}
+            aria-pressed={
+              queueFilter === 'COMPLETED'
+            }
+          >
+            <span>Completed</span>
+            <strong>{completedCount}</strong>
+            <small>
+              Resolved or closed records
+            </small>
           </button>
         </div>
-      </div>
+      ) : null}
 
       {message ? (
         <div
@@ -319,9 +567,25 @@ export function IncidentQueue({
         </div>
       ) : null}
 
-      {incidents.length > 0 ? (
+      {hasSuccessfulLoad &&
+      !loading &&
+      incidents.length > 0 &&
+      visibleIncidents.length === 0 ? (
+        <div className="soc-queue-empty soc-queue-empty--filtered">
+          <strong>
+            No incidents match this view
+          </strong>
+
+          <p>
+            Choose another lifecycle view or exact
+            status to review other persisted records.
+          </p>
+        </div>
+      ) : null}
+
+      {visibleIncidents.length > 0 ? (
         <div className="soc-incident-list">
-          {incidents.map(
+          {visibleIncidents.map(
             (incident) => (
               <article
                 key={incident.id}
@@ -361,12 +625,20 @@ export function IncidentQueue({
                 <dl className="incident-facts incident-facts--soc">
                   <div>
                     <dt>Incident ID</dt>
-                    <dd>{incident.id}</dd>
+                    <dd
+                      className="soc-incident-identifier soc-incident-identifier--compact"
+                      title={incident.id}
+                    >
+                      {incident.id}
+                    </dd>
                   </div>
 
                   <div>
                     <dt>Tourist user ID</dt>
-                    <dd>
+                    <dd
+                      className="soc-incident-identifier soc-incident-identifier--compact"
+                      title={incident.touristUserId}
+                    >
                       {incident.touristUserId}
                     </dd>
                   </div>
@@ -398,7 +670,13 @@ export function IncidentQueue({
                       <dt>
                         Assigned responder
                       </dt>
-                      <dd>
+                      <dd
+                        className="soc-incident-identifier"
+                        title={
+                          incident.assignment
+                            .responderUserId
+                        }
+                      >
                         {
                           incident.assignment
                             .responderUserId
@@ -424,7 +702,7 @@ export function IncidentQueue({
                   'REPORTED' ? (
                     <button
                       type="button"
-                      className="sos-confirm-button"
+                      className="button soc-acknowledge-button"
                       onClick={() => {
                         void acknowledge(
                           incident.id,
@@ -459,13 +737,6 @@ export function IncidentQueue({
         </div>
       ) : null}
 
-      <p className="soc-incident-queue__notice">
-        Platform lifecycle state records operational
-        actions taken in this system. It must not be
-        interpreted as proof of external-agency
-        dispatch, physical responder arrival, or
-        real-world safety.
-      </p>
     </section>
   );
 }
