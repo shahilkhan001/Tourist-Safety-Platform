@@ -2700,6 +2700,16 @@ Tasks:
 - password/reset flows as supported;
 - self-service account deletion.
 
+Durable Emergency Contact rules:
+
+- Emergency Contact telephone details are mobile-number only.
+- Web and API validation must use country-aware mobile numbering metadata rather than hardcoded per-country digit lengths.
+- The country selector owns the international calling code; the editable field represents the remaining national significant number.
+- Persisted mobile numbers use canonical E.164 form.
+- Human-facing input and saved-contact views may apply country-aware formatting without changing the canonical stored value.
+- The input may remain permissive while typing, but an invalid, excessive-length, or non-mobile number must not be persisted.
+- Saving an Emergency Contact does not prove that the number is owned, reachable, verified, called, messaged, or notified.
+
 Security tests include:
 
 - duplicate email;

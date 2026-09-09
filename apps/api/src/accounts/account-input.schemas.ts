@@ -1,3 +1,6 @@
+import {
+  parsePhoneNumberFromString,
+} from 'libphonenumber-js/mobile';
 import { z } from 'zod';
 
 export const deleteAccountSchema = z
@@ -19,6 +22,30 @@ export const updateTouristProfileSchema = z
   })
   .strict();
 
+const emergencyContactMobileNumberSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^\+[1-9]\d{7,14}$/,
+    'Mobile number must use international E.164 format, for example +919876543210.',
+  )
+  .refine(
+    (value) => {
+      const parsed =
+        parsePhoneNumberFromString(value);
+
+      return Boolean(
+        parsed &&
+          parsed.isValid() &&
+          parsed.number === value,
+      );
+    },
+    {
+      message:
+        'Mobile number must be valid for its international calling code.',
+    },
+  );
+
 export const createEmergencyContactSchema = z
   .object({
     name: z
@@ -33,13 +60,8 @@ export const createEmergencyContactSchema = z
       .max(80)
       .nullable()
       .optional(),
-    phoneNumber: z
-      .string()
-      .trim()
-      .regex(
-        /^\+[1-9]\d{7,14}$/,
-        'Phone number must use international format, for example +919876543210.',
-      ),
+    phoneNumber:
+      emergencyContactMobileNumberSchema,
     email: z
       .string()
       .trim()

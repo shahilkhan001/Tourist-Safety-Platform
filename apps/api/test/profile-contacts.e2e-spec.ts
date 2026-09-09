@@ -230,6 +230,39 @@ describe('Tourist profile and emergency contacts (e2e)', () => {
         phoneNumber: '9876543210',
       })
       .expect(400);
+
+    /*
+     * E.164-looking input is not enough. Emergency
+     * Contacts accept mobile numbers only.
+     */
+    await request(app.getHttpServer())
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Too Long Mobile Contact',
+        phoneNumber: '+919565720347999',
+      })
+      .expect(400);
+
+    /*
+     * This is a structurally valid UK fixed-line
+     * number under general phone metadata, but it
+     * must not pass the mobile-only contact rule.
+     */
+    await request(app.getHttpServer())
+      .post('/api/v1/me/emergency-contacts')
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .send({
+        name: 'Landline Contact',
+        phoneNumber: '+442079460018',
+      })
+      .expect(400);
   });
 
   it('prevents IDOR updates and deletes against another tourist contact', async () => {

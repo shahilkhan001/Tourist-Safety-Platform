@@ -9652,3 +9652,54 @@ button:focus-visible {
 }
 
 /* End Stage 9 — Authenticated desktop sticky sidebar */
+
+
+/* Post-Stage 9 — emergency-contact phone input normalization */
+
+/*
+ * The country selector owns the international calling code.
+ * The phone input shows a progressively consumed national
+ * example behind the real text without changing form layout.
+ */
+
+.phone-number-input {
+  position: relative;
+  min-width: 0;
+  border-radius: 0.7rem;
+  background: #ffffff;
+}
+
+.phone-number-input__hint {
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  overflow: hidden;
+  pointer-events: none;
+  color: #8a979f;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-kerning: none;
+  line-height: 1.3;
+  white-space: pre;
+}
+
+.phone-number-input__hint-prefix {
+  color: transparent;
+  white-space: pre;
+}
+
+.phone-number-input__control {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-kerning: none;
+}
+
+/* End post-Stage 9 emergency-contact phone input normalization */

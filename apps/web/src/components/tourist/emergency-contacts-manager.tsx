@@ -9,13 +9,13 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  AsYouType,
   getCountries,
   getCountryCallingCode,
   getExampleNumber,
   parsePhoneNumberFromString,
-  validatePhoneNumberLength,
   type CountryCode,
-} from 'libphonenumber-js';
+} from 'libphonenumber-js/mobile';
 import examples from 'libphonenumber-js/examples.mobile.json';
 import { apiRequest } from '@/lib/api/client';
 import { getBrowserSupabaseClient } from '@/lib/supabase/browser';
@@ -49,38 +49,313 @@ const emptyDraft: ContactDraft = {
   email: '',
 };
 
-function clampNationalPhoneDigits(
+function getPhoneExampleNationalDigits(
+  countryCode: CountryCode,
+): string {
+  return (
+    getExampleNumber(
+      countryCode,
+      examples,
+    )?.nationalNumber ?? ''
+  );
+}
+
+function getNationalTrunkPrefix(
+  countryCode: CountryCode,
+): string {
+  const example =
+    getExampleNumber(
+      countryCode,
+      examples,
+    );
+
+  if (!example) {
+    return '';
+  }
+
+  const nationalDigits =
+    example.nationalNumber;
+
+  const formattedNationalDigits =
+    example
+      .formatNational()
+      .replace(/\D/g, '');
+
+  if (
+    !nationalDigits ||
+    !formattedNationalDigits.endsWith(
+      nationalDigits,
+    )
+  ) {
+    return '';
+  }
+
+  return formattedNationalDigits.slice(
+    0,
+    formattedNationalDigits.length -
+      nationalDigits.length,
+  );
+}
+
+function normalizeNationalPhoneDigits(
   value: string,
   countryCode: CountryCode,
 ): string {
+  /*
+   * The country selector owns the international
+   * calling code. The text field therefore stores
+   * only the national significant number.
+   *
+   * 32 is only a defensive paste/input bound.
+   * Country-specific maximum lengths come from
+   * libphonenumber-js metadata below.
+   */
   let digits =
-    value
-      .replace(/\D/g, '')
-      .slice(0, 20);
+    value.replace(/\D/g, '');
+
+  const callingCode =
+    getCountryCallingCode(countryCode);
+
+  const trimmedValue = value.trim();
 
   /*
-   * India uses a 10-digit national mobile-number input
-   * beside the +91 country selector in this UI.
-   *
-   * Other countries keep the metadata-driven maximum
-   * supported by libphonenumber-js because their valid
-   * national-number lengths can vary.
+   * Explicit international paste, for example
+   * +8801812345678 beside the +880 selector.
    */
-  if (countryCode === 'IN') {
-    return digits.slice(0, 10);
+  if (
+    trimmedValue.startsWith('+') &&
+    digits.startsWith(callingCode)
+  ) {
+    digits = digits.slice(
+      callingCode.length,
+    );
+  } else if (
+    digits.startsWith(callingCode)
+  ) {
+    /*
+     * The user may paste/type a complete international
+     * number without its leading "+" even though the
+     * country selector already owns the calling code.
+     *
+     * Let libphonenumber-js determine whether the
+     * completed value really resolves to the selected
+     * country. If it does and its canonical national
+     * number is shorter than the entered digits, use
+     * that national number.
+     *
+     * This avoids country-specific rules and, unlike
+     * blindly removing matching leading digits, does
+     * not strip a legitimate national number merely
+     * because it starts with digits resembling the
+     * country's calling code.
+     */
+    const parsedRepeatedCallingCode =
+      parsePhoneNumberFromString(
+        `+${digits}`,
+      );
+
+    if (
+      parsedRepeatedCallingCode?.country ===
+        countryCode &&
+      parsedRepeatedCallingCode.isValid() &&
+      parsedRepeatedCallingCode.nationalNumber !==
+        digits
+    ) {
+      digits =
+        parsedRepeatedCallingCode.nationalNumber;
+    }
   }
 
-  while (
-    digits.length > 0 &&
-    validatePhoneNumberLength(
-      digits,
-      countryCode,
-    ) === 'TOO_LONG'
+  /*
+   * Some countries display a national trunk prefix
+   * that is not part of the international number.
+   *
+   * Derive it from libphonenumber-js examples rather
+   * than hardcoding countries such as BD, GB, etc.
+   *
+   * For example:
+   * BD national display 01812... -> input 1812...
+   * because the selector already owns +880.
+   */
+  const trunkPrefix =
+    getNationalTrunkPrefix(countryCode);
+
+  if (
+    trunkPrefix &&
+    digits.startsWith(trunkPrefix)
   ) {
-    digits = digits.slice(0, -1);
+    digits = digits.slice(
+      trunkPrefix.length,
+    );
+  }
+
+  /*
+   * Do not hard-stop typing by national-number
+   * length. International numbering plans have
+   * country-specific and prefix-sensitive rules
+   * that are better validated once the candidate
+   * number is complete.
+   *
+   * The Web and API both require a valid mobile
+   * number before persistence.
+   */
+  return digits;
+}
+
+function formatNationalSignificantDigits(
+  digits: string,
+  countryCode: CountryCode,
+): string {
+  if (!digits) {
+    return '';
+  }
+
+  /*
+   * Format in international context so countries
+   * whose domestic display requires a trunk prefix
+   * still receive useful grouping without showing
+   * that trunk prefix in this field.
+   *
+   * The country selector already displays the
+   * calling code, so remove it from the formatted
+   * result before presenting the national portion.
+   */
+  const callingCode =
+    getCountryCallingCode(countryCode);
+
+  const formattedInternational =
+    new AsYouType().input(
+      `+${callingCode}${digits}`,
+    );
+
+  const callingCodePrefix =
+    `+${callingCode}`;
+
+  if (
+    formattedInternational.startsWith(
+      callingCodePrefix,
+    )
+  ) {
+    return formattedInternational
+      .slice(callingCodePrefix.length)
+      .trimStart();
   }
 
   return digits;
+}
+
+function formatNationalPhoneInput(
+  value: string,
+  countryCode: CountryCode,
+): string {
+  const digits =
+    normalizeNationalPhoneDigits(
+      value,
+      countryCode,
+    );
+
+  return formatNationalSignificantDigits(
+    digits,
+    countryCode,
+  );
+}
+
+function getPhoneInputPresentation(
+  value: string,
+  countryCode: CountryCode,
+): {
+  formattedValue: string;
+  hintRemainder: string;
+} {
+  const currentDigits =
+    normalizeNationalPhoneDigits(
+      value,
+      countryCode,
+    );
+
+  const formattedValue =
+    formatNationalSignificantDigits(
+      currentDigits,
+      countryCode,
+    );
+
+  const exampleDigits =
+    getPhoneExampleNationalDigits(
+      countryCode,
+    );
+
+  if (
+    !exampleDigits ||
+    currentDigits.length >=
+      exampleDigits.length
+  ) {
+    return {
+      formattedValue,
+      hintRemainder: '',
+    };
+  }
+
+  /*
+   * Complete the user's current digit prefix with
+   * the remaining example digits, then format the
+   * whole candidate using the same formatter used
+   * for the actual input.
+   *
+   * This lets the faint hint disappear progressively
+   * instead of disappearing all at once after the
+   * first keystroke.
+   */
+  const completedDigits =
+    currentDigits +
+    exampleDigits.slice(
+      currentDigits.length,
+    );
+
+  const completedFormatted =
+    formatNationalSignificantDigits(
+      completedDigits,
+      countryCode,
+    );
+
+  if (
+    completedFormatted.startsWith(
+      formattedValue,
+    )
+  ) {
+    return {
+      formattedValue,
+      hintRemainder:
+        completedFormatted.slice(
+          formattedValue.length,
+        ),
+    };
+  }
+
+  /*
+   * Do not show a misleading suffix for unusual
+   * numbering plans whose formatting changes based
+   * on the entered prefix.
+   */
+  return {
+    formattedValue,
+    hintRemainder:
+      currentDigits.length === 0
+        ? completedFormatted
+        : '',
+  };
+}
+
+function formatSavedPhoneNumber(
+  value: string,
+): string {
+  const parsed =
+    parsePhoneNumberFromString(value);
+
+  if (!parsed || !parsed.isValid()) {
+    return value;
+  }
+
+  return parsed.formatInternational();
 }
 
 const regionNames = new Intl.DisplayNames(
@@ -547,11 +822,11 @@ export function EmergencyContactsManager({
     }
 
     if (!phoneNumber) {
-      return 'Phone number is required.';
+      return 'Mobile number is required.';
     }
 
     if (!toCanonicalPhoneNumber(value)) {
-      return 'Enter a valid phone number for the selected country.';
+      return 'Enter a valid mobile number for the selected country.';
     }
 
     if (email.length > 320) {
@@ -569,7 +844,7 @@ export function EmergencyContactsManager({
 
     if (!phoneNumber) {
       throw new Error(
-        'A valid phone number is required.',
+        'A valid mobile number is required.',
       );
     }
 
@@ -650,17 +925,23 @@ export function EmergencyContactsManager({
         contact.phoneNumber,
       );
 
+    const editingCountryCode =
+      parsedPhone?.country ?? 'IN';
+
     setMessage(null);
     setEditingId(contact.id);
     setEditingDraft({
       name: contact.name,
       relationship:
         contact.relationship ?? '',
-      countryCode:
-        parsedPhone?.country ?? 'IN',
+      countryCode: editingCountryCode,
       phoneNumber:
-        parsedPhone?.nationalNumber ??
-        contact.phoneNumber,
+        parsedPhone
+          ? formatNationalPhoneInput(
+              parsedPhone.nationalNumber,
+              editingCountryCode,
+            )
+          : contact.phoneNumber,
       email: contact.email ?? '',
     });
   }
@@ -1267,9 +1548,13 @@ export function EmergencyContactsManager({
 
                     <dl className="contact-details">
                       <div>
-                        <dt>Phone</dt>
-                        <dd>
-                          {contact.phoneNumber}
+                        <dt>Mobile</dt>
+                        <dd
+                          title={contact.phoneNumber}
+                        >
+                          {formatSavedPhoneNumber(
+                            contact.phoneNumber,
+                          )}
                         </dd>
                       </div>
 
@@ -1376,22 +1661,11 @@ function ContactFields({
   prefix,
   disabled,
 }: ContactFieldsProps) {
-  const phoneExample =
-    getExampleNumber(
+  const phonePresentation =
+    getPhoneInputPresentation(
+      draft.phoneNumber,
       draft.countryCode,
-      examples,
     );
-
-  const formattedPhoneExample =
-    phoneExample?.formatNational() ?? '';
-
-  const phonePlaceholder =
-    draft.countryCode === 'IN'
-      ? formattedPhoneExample.replace(
-          /^0(?=\d)/,
-          '',
-        )
-      : formattedPhoneExample;
 
   return (
     <div className="app-form-grid">
@@ -1437,7 +1711,7 @@ function ContactFields({
 
       <div className="form-field">
         <label htmlFor={`${prefix}-phone`}>
-          Phone number
+          Mobile number
         </label>
 
         <div className="phone-field-group">
@@ -1449,7 +1723,7 @@ function ContactFields({
                 ...draft,
                 countryCode,
                 phoneNumber:
-                  clampNationalPhoneDigits(
+                  formatNationalPhoneInput(
                     draft.phoneNumber,
                     countryCode,
                   ),
@@ -1458,27 +1732,42 @@ function ContactFields({
             disabled={disabled}
           />
 
-          <input
-            id={`${prefix}-phone`}
-            type="tel"
-            value={draft.phoneNumber}
-            onChange={(event) => {
-              onChange({
-                ...draft,
-                phoneNumber:
-                  clampNationalPhoneDigits(
-                    event.target.value,
-                    draft.countryCode,
-                  ),
-              });
-            }}
-            autoComplete="tel-national"
-            inputMode="tel"
-            placeholder={phonePlaceholder}
-            required
-            maxLength={20}
-            disabled={disabled}
-          />
+          <div className="phone-number-input">
+            {phonePresentation.hintRemainder ? (
+              <span
+                className="phone-number-input__hint"
+                aria-hidden="true"
+              >
+                <span className="phone-number-input__hint-prefix">
+                  {phonePresentation.formattedValue}
+                </span>
+                <span>
+                  {phonePresentation.hintRemainder}
+                </span>
+              </span>
+            ) : null}
+
+            <input
+              id={`${prefix}-phone`}
+              className="phone-number-input__control"
+              type="tel"
+              value={phonePresentation.formattedValue}
+              onChange={(event) => {
+                onChange({
+                  ...draft,
+                  phoneNumber:
+                    formatNationalPhoneInput(
+                      event.target.value,
+                      draft.countryCode,
+                    ),
+                });
+              }}
+              autoComplete="tel-national"
+              inputMode="tel"
+              required
+              disabled={disabled}
+            />
+          </div>
         </div>
       </div>
 

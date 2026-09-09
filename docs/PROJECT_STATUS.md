@@ -1793,3 +1793,38 @@ Stage 9 is now marked **COMPLETE**.
 The next planned implementation stage is Stage 10 — Incident Communication according to `docs/PROJECT_MASTER_PLAN.md`.
 
 Do not begin Stage 10 until this Stage 9 completion documentation commit has also been pushed and its exact GitHub Actions CI run has succeeded.
+
+---
+
+## Post-Stage-9 Emergency Contact mobile-number bugfix — 2026-09-09
+
+A focused bugfix was completed before Stage 10 to make international Emergency Contact mobile-number entry consistent and safer across country selections.
+
+### Final behavior
+
+- Emergency Contact telephone input is explicitly **Mobile number**.
+- `libphonenumber-js/mobile` provides country-aware mobile formatting and validation.
+- The country selector owns the international calling code.
+- The editable field represents the national significant number rather than duplicating the calling code.
+- National trunk prefixes that are not part of the international number are normalized from the editable value.
+- Explicit international-number paste and accidentally repeated calling-code input are normalized where the selected country can be resolved safely.
+- Country-aware formatting is applied while typing.
+- A progressive example hint remains visible for the untyped remainder and stays aligned with entered digits.
+- Saved contacts use readable international formatting while the API/database retain canonical E.164 values.
+- No hard per-country typing-length clamp is imposed in the browser.
+- Invalid, excessive-length, or non-mobile values may be typed but are rejected before persistence.
+- The API independently applies the same mobile-only rule; browser validation is not treated as authoritative.
+- Saving an Emergency Contact does not verify ownership/reachability and does not automatically call, message, or notify the contact.
+
+### Validation coverage
+
+Regression coverage verifies that:
+
+- ordinary non-E.164 local-number input is rejected by the API;
+- an E.164-shaped but invalid excessive-length mobile candidate is rejected;
+- a valid general UK fixed-line number is rejected by the mobile-only Emergency Contact rule;
+- existing valid mobile-number contact workflows continue to use canonical E.164 persistence.
+
+The mobile-number library carries numbering-plan metadata. Normal dependency maintenance should keep that metadata current as international numbering plans evolve.
+
+This bugfix is separate from Stage 10 Incident Communication and does not begin Stage 10 functionality.
