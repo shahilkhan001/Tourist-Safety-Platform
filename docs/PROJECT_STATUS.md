@@ -491,7 +491,7 @@ Master Plan stages:
 - Stage 6 — Tourist Location and Geofencing: COMPLETE
 - Stage 7 — Core SOS: COMPLETE
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
-- Stage 9 — Authenticated Realtime: IN PROGRESS
+- Stage 9 — Authenticated Realtime: COMPLETE
 - Stage 10 — Incident Communication: NOT STARTED
 - Stage 11 — Triage Engine: NOT STARTED
 - Stage 12 — Responder Workflow: NOT STARTED
@@ -1589,13 +1589,13 @@ Stage 8 is complete. The next planned implementation stage is Stage 9 — Authen
 
 ---
 
-## Stage 9 local implementation verified — 2026-09-09
+## Stage 9 complete — 2026-09-09
 
-**Stage 9 local implementation and verification gates: PASSED. Remote commit/CI verification remains pending.**
+**Stage 9 local and exact remote implementation gates: PASSED.**
 
 Stage 9 implements authenticated Socket.IO delivery as a non-authoritative invalidation layer over the existing persisted incident domain. PostgreSQL and canonical authenticated HTTP APIs remain the source of truth.
 
-Stage 9 is **not yet COMPLETE** because the implementation has not yet been committed, pushed, and verified against the exact remote GitHub Actions CI run.
+The exact Stage 9 implementation commit has been committed, pushed to `origin/main`, and verified successfully by its exact GitHub Actions CI run.
 
 ### Authenticated realtime architecture
 
@@ -1774,17 +1774,22 @@ Stage 9 intentionally does **not** implement Stage 10 communication capabilities
 
 Stage 10 must not begin until Stage 9 has been committed, pushed, and exact remote CI verification has succeeded.
 
-### Stage 9 remaining completion gate
+### Stage 9 remote verification
 
-Before Stage 9 may be marked COMPLETE:
+- implementation commit: `8b9246d` — `feat: implement Stage 9 authenticated realtime`;
+- full implementation commit SHA: `8b9246dcea267221b322b7a99b8fd8b9ae6a500f`;
+- implementation commit pushed successfully to `origin/main`;
+- local `HEAD` and `origin/main` were verified at the exact implementation SHA;
+- GitHub Actions CI run `34359340574` completed successfully for the exact Stage 9 implementation commit;
+- the verified workflow was `CI`, triggered by the `push` event;
+- `Build, lint, and test` completed successfully;
+- the CI run reported 45 passing browser tests;
+- Stage 9 therefore passed its local and exact remote implementation gates.
 
-1. review the final intended Stage 9 diff and staging set;
-2. commit the Stage 9 implementation;
-3. push the exact implementation commit to `origin/main`;
-4. verify `origin/main` at the exact commit SHA;
-5. verify the exact GitHub Actions CI run succeeds;
-6. update this status document with the implementation commit SHA and CI run;
-7. commit/push the Stage 9 completion documentation;
-8. verify the exact documentation commit CI run.
+### Stage boundary
 
-Until those steps succeed, Stage 9 remains **IN PROGRESS**.
+Stage 9 is now marked **COMPLETE**.
+
+The next planned implementation stage is Stage 10 — Incident Communication according to `docs/PROJECT_MASTER_PLAN.md`.
+
+Do not begin Stage 10 until this Stage 9 completion documentation commit has also been pushed and its exact GitHub Actions CI run has succeeded.
