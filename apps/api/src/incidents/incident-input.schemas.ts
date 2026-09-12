@@ -94,3 +94,44 @@ export type ResolveIncidentInput =
 
 export type CloseIncidentInput =
   z.infer<typeof closeIncidentBodySchema>;
+
+export const createIncidentTextMessageBodySchema =
+  z
+    .object({
+      clientMessageId: z
+        .string()
+        .uuid(),
+      type: z.literal('TEXT'),
+      text: z
+        .string()
+        .trim()
+        .min(1)
+        .max(4000),
+    })
+    .strict();
+
+export const listIncidentMessagesQuerySchema =
+  z
+    .object({
+      before: z
+        .string()
+        .uuid()
+        .optional(),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .default(50),
+    })
+    .strict();
+
+export type CreateIncidentTextMessageInput =
+  z.infer<
+    typeof createIncidentTextMessageBodySchema
+  >;
+
+export type ListIncidentMessagesQuery =
+  z.infer<
+    typeof listIncidentMessagesQuerySchema
+  >;

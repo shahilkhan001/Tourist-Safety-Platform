@@ -734,6 +734,107 @@ describe('Authenticated realtime (e2e)', () => {
     },
   );
 
+  it('restricts message-created invalidations to the tourist and SOC delivery paths',
+    async () => {
+      const touristA =
+        await connectClient({
+          accessToken:
+            touristAToken,
+        });
+
+      const soc =
+        await connectClient({
+          accessToken:
+            socToken,
+        });
+
+      const responder =
+        await connectClient({
+          accessToken:
+            responderAToken,
+        });
+
+      try {
+        await emitWithAck(
+          touristA,
+          'incident:subscribe',
+          {
+            incidentId:
+              assignedIncidentId,
+          },
+        );
+
+        const event:
+          RealtimeIncidentInvalidation = {
+            incidentId:
+              assignedIncidentId,
+            reason:
+              'MESSAGE_CREATED',
+            occurredAt:
+              new Date().toISOString(),
+          };
+
+        const ownerEvent =
+          waitForEvent<
+            RealtimeIncidentInvalidation
+          >(
+            touristA,
+            'user:incident-changed',
+          );
+
+        const socEvent =
+          waitForEvent<
+            RealtimeIncidentInvalidation
+          >(
+            soc,
+            'soc:incident-changed',
+          );
+
+        const responderEvent =
+          expectNoEvent(
+            responder,
+            'user:incident-changed',
+            200,
+          );
+
+        const incidentEvent =
+          expectNoEvent(
+            touristA,
+            'incident:changed',
+            200,
+          );
+
+        gateway
+          .publishIncidentInvalidation(
+            event,
+            {
+              touristUserId:
+                touristAUserId,
+              assignedResponderUserId:
+                null,
+            },
+            {
+              includeIncidentRoom:
+                false,
+            },
+          );
+
+        await expect(ownerEvent)
+          .resolves.toEqual(event);
+
+        await expect(socEvent)
+          .resolves.toEqual(event);
+
+        await responderEvent;
+        await incidentEvent;
+      } finally {
+        touristA.close();
+        soc.close();
+        responder.close();
+      }
+    },
+  );
+
   it('disconnects at verified token expiry and asks the client to reauthenticate',
     async () => {
       const socket =

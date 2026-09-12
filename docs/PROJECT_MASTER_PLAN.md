@@ -2894,7 +2894,44 @@ Tasks:
 - authorized playback;
 - conversation history.
 
-Voice must use object storage rather than large Socket.IO base64 payloads.
+Stage 10 is implemented in two controlled parts.
+
+### 115.1 Stage 10A — Persisted Text Communication
+
+Durable implementation rules:
+
+- Tourist and authorized SOC users may exchange incident-linked text messages.
+- Responders are not Stage 10A message participants.
+- PostgreSQL persistence and authenticated HTTP APIs remain authoritative.
+- Realtime remains an invalidation/refetch mechanism and does not become a second message store.
+- Text messages are limited to 4,000 characters.
+- Client-generated UUID `clientMessageId` values provide idempotent retry behavior.
+- Reusing the same client message identifier with the same content returns the existing stored message.
+- Reusing the same client message identifier with different content is a conflict.
+- `SYSTEM` messages are backend-controlled.
+- `VOICE` remains structurally reserved for Stage 10B.
+- Authorized conversation history remains readable after an incident is resolved or closed.
+- New communication is allowed through `RESOLVED`.
+- `CLOSED` incidents are read-only.
+- The shared incident-message API is scoped under `/api/v1/incidents/:incidentId/messages`.
+- Cross-tourist message access must never disclose another Tourist's incident communication.
+- Authorized SOC users may access incident communication according to their persisted application role.
+- `MESSAGE_CREATED` realtime delivery carries only invalidation information.
+- Message-created invalidation is delivered only to the relevant Tourist user and authorized SOC scope.
+- Message-created invalidation must not be broadcast through responder or general incident-room paths that could disclose communication timing to unauthorized participants.
+
+### 115.2 Stage 10B — Private Voice Communication
+
+Stage 10B will add:
+
+- Tourist voice recording;
+- private voice upload;
+- incident-linked voice-message metadata;
+- authenticated and authorized playback.
+
+Voice media must use private object storage rather than large Socket.IO base64 payloads.
+
+Object paths, upload metadata, and playback authorization must be enforced server-side rather than trusted from the client.
 
 ---
 

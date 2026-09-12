@@ -164,6 +164,10 @@ describe('Incident lifecycle API (e2e)', () => {
     IncidentDeliveryPublisher = {
       publishIncidentCreated,
       publishIncidentLifecycleChanged,
+      publishIncidentMessageCreated:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
     };
 
   beforeAll(async () => {

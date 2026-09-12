@@ -6,6 +6,8 @@ import { TouristProfile } from '../accounts/entities/tourist-profile.entity';
 import { User } from '../accounts/entities/user.entity';
 import { CoverageRegion } from '../geography/entities/coverage-region.entity';
 import { RiskZone } from '../geography/entities/risk-zone.entity';
+import { IncidentAttachment } from '../incidents/entities/incident-attachment.entity';
+import { IncidentMessage } from '../incidents/entities/incident-message.entity';
 import { Incident } from '../incidents/entities/incident.entity';
 import { IncidentStatusEvent } from '../incidents/entities/incident-status-event.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
@@ -28,6 +30,8 @@ export const databaseEntities = [
   RiskZone,
   Incident,
   IncidentStatusEvent,
+  IncidentMessage,
+  IncidentAttachment,
   CurrentLocation,
   TouristZoneState,
   GeofenceEvent,

@@ -520,14 +520,6 @@ test(
       ),
     ).toBeVisible();
 
-    await expect(
-      page.getByText(
-        'Missing markers or map coverage must never be interpreted as a safe condition.',
-        {
-          exact: false,
-        },
-      ),
-    ).toBeVisible();
   },
 );
 

@@ -111,6 +111,65 @@ export interface IncidentTransitionResultView {
 export type IncidentAcknowledgementResultView =
   IncidentTransitionResultView;
 
+export type IncidentMessageType =
+  | 'TEXT'
+  | 'VOICE'
+  | 'SYSTEM';
+
+export type IncidentAttachmentMediaType =
+  | 'VOICE'
+  | 'IMAGE'
+  | 'VIDEO'
+  | 'DOCUMENT';
+
+export type IncidentMessageSenderRole =
+  | 'TOURIST'
+  | 'SOC_OPERATOR'
+  | 'SOC_SUPERVISOR'
+  | 'RESPONDER';
+
+export interface IncidentAttachmentView {
+  id: string;
+  mediaType: IncidentAttachmentMediaType;
+  mimeType: string;
+  sizeBytes: string;
+  durationMs: number | null;
+  createdAt: string;
+}
+
+export interface IncidentMessageView {
+  id: string;
+  incidentId: string;
+  senderUserId: string;
+  senderRole: IncidentMessageSenderRole;
+  clientMessageId: string | null;
+  type: IncidentMessageType;
+  textContent: string | null;
+  attachment: IncidentAttachmentView | null;
+  createdAt: string;
+}
+
+export interface IncidentMessageHistoryView {
+  messages: IncidentMessageView[];
+  nextCursor: string | null;
+}
+
+export interface CreateIncidentTextMessageInput {
+  clientMessageId: string;
+  type: 'TEXT';
+  text: string;
+}
+
+export interface CreateIncidentMessageResultView {
+  created: boolean;
+  message: IncidentMessageView;
+}
+
+export interface ListIncidentMessagesOptions {
+  before?: string;
+  limit?: number;
+}
+
 interface LifecycleNoteInput {
   note: string;
 }
@@ -145,6 +204,57 @@ export async function listMyIncidents(
     '/api/v1/incidents/me',
     {
       accessToken,
+    },
+  );
+}
+
+export async function listIncidentMessages(
+  incidentId: string,
+  accessToken: string,
+  options: ListIncidentMessagesOptions = {},
+): Promise<IncidentMessageHistoryView> {
+  const searchParams =
+    new URLSearchParams();
+
+  if (options.before) {
+    searchParams.set(
+      'before',
+      options.before,
+    );
+  }
+
+  if (options.limit !== undefined) {
+    searchParams.set(
+      'limit',
+      String(options.limit),
+    );
+  }
+
+  const query = searchParams.toString();
+
+  return apiRequest<IncidentMessageHistoryView>(
+    `/api/v1/incidents/${incidentId}/messages${query ? `?${query}` : ''}`,
+    {
+      accessToken,
+    },
+  );
+}
+
+export async function createIncidentTextMessage(
+  incidentId: string,
+  input: CreateIncidentTextMessageInput,
+  accessToken: string,
+): Promise<CreateIncidentMessageResultView> {
+  return apiRequest<CreateIncidentMessageResultView>(
+    `/api/v1/incidents/${incidentId}/messages`,
+    {
+      method: 'POST',
+      accessToken,
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+      body: JSON.stringify(input),
     },
   );
 }

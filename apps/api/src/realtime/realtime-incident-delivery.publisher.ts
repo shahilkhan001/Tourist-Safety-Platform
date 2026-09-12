@@ -3,6 +3,7 @@ import {
   IncidentDeliveryPublisher,
   type IncidentCreatedDelivery,
   type IncidentLifecycleChangedDelivery,
+  type IncidentMessageCreatedDelivery,
 } from '../incidents/incident-delivery.publisher';
 import { RealtimeGateway } from './realtime.gateway';
 
@@ -58,6 +59,32 @@ export class RealtimeIncidentDeliveryPublisher
           assignedResponderUserId:
             delivery
               .assignedResponderUserId,
+        },
+      );
+  }
+
+  async publishIncidentMessageCreated(
+    delivery:
+      IncidentMessageCreatedDelivery,
+  ): Promise<void> {
+    this.realtimeGateway
+      .publishIncidentInvalidation(
+        {
+          incidentId:
+            delivery.incidentId,
+          reason:
+            'MESSAGE_CREATED',
+          occurredAt:
+            delivery.createdAt,
+        },
+        {
+          touristUserId:
+            delivery.touristUserId,
+          assignedResponderUserId:
+            null,
+        },
+        {
+          includeIncidentRoom: false,
         },
       );
   }

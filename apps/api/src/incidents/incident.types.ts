@@ -1,4 +1,11 @@
 import type {
+  UserRole,
+} from '../accounts/account.enums';
+import type {
+  IncidentAttachmentMediaType,
+  IncidentMessageType,
+} from './incident-message.enums';
+import type {
   IncidentLocationSource,
   IncidentStatus,
   IncidentType,
@@ -85,3 +92,34 @@ export interface IncidentTransitionResultView {
 
 export type IncidentAcknowledgementResultView =
   IncidentTransitionResultView;
+
+export interface IncidentAttachmentView {
+  id: string;
+  mediaType: IncidentAttachmentMediaType;
+  mimeType: string;
+  sizeBytes: string;
+  durationMs: number | null;
+  createdAt: string;
+}
+
+export interface IncidentMessageView {
+  id: string;
+  incidentId: string;
+  senderUserId: string;
+  senderRole: UserRole;
+  clientMessageId: string | null;
+  type: IncidentMessageType;
+  textContent: string | null;
+  attachment: IncidentAttachmentView | null;
+  createdAt: string;
+}
+
+export interface IncidentMessageHistoryView {
+  messages: IncidentMessageView[];
+  nextCursor: string | null;
+}
+
+export interface CreateIncidentMessageResultView {
+  created: boolean;
+  message: IncidentMessageView;
+}

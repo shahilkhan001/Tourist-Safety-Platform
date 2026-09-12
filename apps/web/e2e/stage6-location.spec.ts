@@ -289,13 +289,13 @@ test('location monitoring is opt-in and stopping clears the browser watch',
 
     await page
       .getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       })
       .click();
 
     await expect(
       page.getByText(
-        'Location monitoring active',
+        'Monitoring active',
         {
           exact: true,
         },
@@ -322,7 +322,7 @@ test('location monitoring is opt-in and stopping clears the browser watch',
 
     await page
       .getByRole('button', {
-        name: 'Stop location monitoring',
+        name: 'Stop monitoring',
       })
       .click();
 
@@ -388,7 +388,7 @@ test('permission denial keeps the application usable and explains recovery',
 
     await page
       .getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       })
       .click();
 
@@ -411,7 +411,7 @@ test('permission denial keeps the application usable and explains recovery',
 
     await expect(
       page.getByText(
-        'Not checked yet',
+        'Location monitoring is off',
         {
           exact: true,
         },
@@ -420,7 +420,7 @@ test('permission denial keeps the application usable and explains recovery',
 
     await expect(
       page.getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       }),
     ).toBeEnabled();
   });
@@ -448,29 +448,15 @@ test('unsupported-area response never presents missing coverage as safety',
 
     await page
       .getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       })
       .click();
 
     await expect(
-      page
-        .locator(
-          '.location-safety__snapshot strong',
-        )
-        .filter({
-          hasText:
-            'Mapped coverage unavailable',
-        }),
+      page.getByRole('heading', {
+        name: 'Mapped coverage unavailable',
+      }),
     ).toBeVisible();
-
-    await page
-      .getByText(
-        'View location safety details',
-        {
-          exact: true,
-        },
-      )
-      .click();
 
     await expect(
       page.getByText(
@@ -482,15 +468,11 @@ test('unsupported-area response never presents missing coverage as safety',
     ).toBeVisible();
 
     await expect(
-      page.getByRole('heading', {
-        name:
-          'No mapped risk-zone information for this area',
-      }),
-    ).toBeVisible();
-
-    await expect(
       page.getByText(
-        'Absence of coverage must not be interpreted as evidence that the area is safe.',
+        'No mapped risk-zone dataset is available for this reported location.',
+        {
+          exact: false,
+        },
       ),
     ).toBeVisible();
   });
@@ -520,19 +502,14 @@ test('approaching state renders mapped-zone warning and boundary distance',
 
     await page
       .getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       })
       .click();
 
     await expect(
-      page
-        .locator(
-          '.location-safety__snapshot strong',
-        )
-        .filter({
-          hasText:
-            'Approaching a mapped risk zone',
-        }),
+      page.getByRole('heading', {
+        name: 'Approaching a mapped risk zone',
+      }),
     ).toBeVisible();
 
     await expect(
@@ -540,15 +517,6 @@ test('approaching state renders mapped-zone warning and boundary distance',
         name: 'Mapped risk zone ahead',
       }),
     ).toBeVisible();
-
-    await page
-      .getByText(
-        'View location safety details',
-        {
-          exact: true,
-        },
-      )
-      .click();
 
     await expect(
       page.getByText(
@@ -596,19 +564,14 @@ test('inside state renders entry warning and active zone guidance',
 
     await page
       .getByRole('button', {
-        name: 'Start location monitoring',
+        name: 'Start monitoring',
       })
       .click();
 
     await expect(
-      page
-        .locator(
-          '.location-safety__snapshot strong',
-        )
-        .filter({
-          hasText:
-            'Inside a mapped risk zone',
-        }),
+      page.getByRole('heading', {
+        name: 'Inside a mapped risk zone',
+      }),
     ).toBeVisible();
 
     await expect(
@@ -616,15 +579,6 @@ test('inside state renders entry warning and active zone guidance',
         name: 'Mapped risk-zone entry',
       }),
     ).toBeVisible();
-
-    await page
-      .getByText(
-        'View location safety details',
-        {
-          exact: true,
-        },
-      )
-      .click();
 
     await expect(
       page.getByText(

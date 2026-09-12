@@ -7,11 +7,15 @@ import { AuthModule } from '../auth/auth.module';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { RealtimeIncidentDeliveryPublisher } from '../realtime/realtime-incident-delivery.publisher';
+import { IncidentAttachment } from './entities/incident-attachment.entity';
+import { IncidentMessage } from './entities/incident-message.entity';
 import { Incident } from './entities/incident.entity';
 import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import {
   IncidentDeliveryPublisher,
 } from './incident-delivery.publisher';
+import { IncidentMessagesController } from './incident-messages.controller';
+import { IncidentMessagesService } from './incident-messages.service';
 import { IncidentsService } from './incidents.service';
 import { SocIncidentsController } from './soc-incidents.controller';
 import { SocRespondersController } from './soc-responders.controller';
@@ -26,6 +30,8 @@ import { SosController } from './sos.controller';
     TypeOrmModule.forFeature([
       Incident,
       IncidentStatusEvent,
+      IncidentMessage,
+      IncidentAttachment,
       User,
       CurrentLocation,
       AuditLog,
@@ -36,9 +42,11 @@ import { SosController } from './sos.controller';
     TouristIncidentsController,
     SocIncidentsController,
     SocRespondersController,
+    IncidentMessagesController,
   ],
   providers: [
     IncidentsService,
+    IncidentMessagesService,
     {
       provide:
         IncidentDeliveryPublisher,

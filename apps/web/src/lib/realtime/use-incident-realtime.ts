@@ -221,7 +221,7 @@ export function useIncidentRealtimeInvalidation({
       }
 
       if (
-        scope === 'incident' &&
+        incidentId &&
         payload.incidentId !==
           incidentId
       ) {

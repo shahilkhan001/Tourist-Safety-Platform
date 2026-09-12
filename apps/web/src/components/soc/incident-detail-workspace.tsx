@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import {
+  IncidentConversation,
+} from '@/components/incidents/incident-conversation';
+import {
   useEffect,
   useState,
 } from 'react';
@@ -601,8 +604,7 @@ export function IncidentDetailWorkspace({
           </h1>
 
           <p>
-            Backend-controlled operational
-            record and lifecycle timeline.
+            Operational incident record, communication, and response history.
           </p>
         </div>
 
@@ -693,19 +695,6 @@ export function IncidentDetailWorkspace({
                     </dd>
                   </div>
                 </>
-              ) : null}
-
-              {incident.acknowledgement ? (
-                <div>
-                  <dt>Acknowledged at</dt>
-                  <dd>
-                    {formatDateTime(
-                      incident
-                        .acknowledgement
-                        .acknowledgedAt,
-                    )}
-                  </dd>
-                </div>
               ) : null}
 
               {incident.assignment ? (
@@ -831,12 +820,13 @@ export function IncidentDetailWorkspace({
           </section>
         </div>
 
-        <section
-          className="soc-incident-detail__panel soc-incident-detail__panel--action"
-          aria-labelledby="incident-action-title"
-        >
+        <div className="soc-incident-detail__rail">
+          <section
+            className="soc-incident-detail__panel soc-incident-detail__panel--action"
+            aria-labelledby="incident-action-title"
+          >
           <span className="app-page__eyebrow">
-            Backend-permitted next action
+            Next action
           </span>
 
           {nextAction ? (
@@ -846,12 +836,6 @@ export function IncidentDetailWorkspace({
                   nextAction,
                 )}
               </h2>
-
-              <p>
-                Only the lifecycle action currently
-                permitted by the backend is offered
-                here.
-              </p>
 
               {nextAction ===
                 'ASSIGN' &&
@@ -970,13 +954,19 @@ export function IncidentDetailWorkspace({
             </>
           )}
 
-          <p className="soc-incident-detail__integrity-note">
-            Platform status does not prove
-            external-agency dispatch, physical
-            responder arrival, or that the location
-            is safe.
-          </p>
-        </section>
+          </section>
+
+          <IncidentConversation
+            key={incidentId}
+            incidentId={incidentId}
+            incidentStatus={incident.status}
+            viewer="SOC"
+            mode="operations"
+            accessTokenForTesting={
+              accessTokenForTesting
+            }
+          />
+        </div>
       </div>
     </section>
   );

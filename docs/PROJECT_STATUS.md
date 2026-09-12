@@ -492,7 +492,7 @@ Master Plan stages:
 - Stage 7 — Core SOS: COMPLETE
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
 - Stage 9 — Authenticated Realtime: COMPLETE
-- Stage 10 — Incident Communication: NOT STARTED
+- Stage 10 — Incident Communication: IN PROGRESS (Stage 10A text communication complete locally; Stage 10B voice communication not started)
 - Stage 11 — Triage Engine: NOT STARTED
 - Stage 12 — Responder Workflow: NOT STARTED
 - Stage 13 — Native Android Application: NOT STARTED
@@ -1828,3 +1828,225 @@ Regression coverage verifies that:
 The mobile-number library carries numbering-plan metadata. Normal dependency maintenance should keep that metadata current as international numbering plans evolve.
 
 This bugfix is separate from Stage 10 Incident Communication and does not begin Stage 10 functionality.
+
+---
+
+## Stage 10A — Persisted Incident Text Communication complete locally — 2026-09-12
+
+**Stage 10A local implementation gates: PASSED.**
+
+Stage 10A implements persistent incident-linked text communication between Tourists and authorized Safety Operations users while preserving the Stage 9 rule that PostgreSQL and canonical authenticated HTTP APIs remain authoritative.
+
+Stage 10 overall remains **IN PROGRESS** because Stage 10B private voice recording/upload/playback has not started.
+
+### Persistence and data model
+
+Database migration `1788969600000-Stage10IncidentMessagingFoundation` adds the Stage 10 incident-communication foundation.
+
+The persisted model includes:
+
+- incident-linked messages;
+- incident-linked attachment metadata reserved for later media support;
+- sender identity and persisted sender role;
+- text, voice, and system message types;
+- client-generated idempotency identifiers;
+- creation timestamps and incident relationships.
+
+The ninth project migration is applied to the normal local development database.
+
+### Text-message API behavior
+
+Stage 10A provides authenticated incident-message history and text-message creation under:
+
+`/api/v1/incidents/:incidentId/messages`
+
+Durable behavior includes:
+
+- Tourist users may access only communication for their own incidents;
+- authorized SOC users may access incident communication according to their persisted application role;
+- responders are intentionally excluded from Stage 10A messaging endpoints;
+- cross-Tourist access does not disclose another Tourist's messages;
+- text messages are limited to 4,000 characters;
+- `SYSTEM` messages remain backend-controlled;
+- `VOICE` is structurally reserved for the later Stage 10B private-media flow.
+
+### Idempotent message retry
+
+Each client-created message uses a UUID `clientMessageId`.
+
+The API enforces:
+
+- same identifier + same stored content → existing message is returned;
+- same identifier + different content → conflict response;
+- a browser retry after an uncertain/lost response reuses the same message identifier rather than creating a duplicate.
+
+This keeps message persistence authoritative even when the client cannot determine whether the first response was received.
+
+### Incident lifecycle communication rules
+
+Authorized conversation history remains readable after incident resolution and closure.
+
+New communication is permitted through `RESOLVED`.
+
+`CLOSED` incidents retain their history but are read-only and reject new communication.
+
+These rules affect communication capability only; they do not alter the existing granular backend incident lifecycle.
+
+### Realtime integration
+
+Stage 10A extends the existing authenticated Stage 9 realtime invalidation model with `MESSAGE_CREATED`.
+
+Message realtime behavior intentionally remains minimal:
+
+- message content is not used as a second realtime source of truth;
+- persisted PostgreSQL state and authenticated HTTP reads remain authoritative;
+- realtime causes authorized clients to refetch canonical message history;
+- message-created invalidation is delivered to the relevant Tourist user and authorized SOC scope;
+- message-created invalidation is not sent through responder or general incident-room delivery paths that could expose communication timing to unauthorized participants.
+
+Realtime delivery failure therefore does not roll back a successfully persisted message.
+
+### Tourist communication experience
+
+The approved Tourist dashboard now places the primary emergency workflow in a compact operational hierarchy:
+
+1. Emergency SOS;
+2. active-incident communication;
+3. location monitoring.
+
+The most recent active incident is selected automatically rather than requiring a conversation picker.
+
+Its communication surface:
+
+- displays the active incident reference and simplified Tourist-facing status;
+- loads persisted incident history directly on the dashboard;
+- presents received and sent messages as separate message bubbles;
+- uses `Describe your situation` and `Send update` for additional Tourist context;
+- preserves idempotent retry behavior when a response is uncertain;
+- becomes read-only after closure.
+
+The former per-incident `Open conversation` interaction was intentionally removed.
+
+Tourist-facing lifecycle labels are simplified presentation only:
+
+- `REPORTED` → `Received`;
+- `ACKNOWLEDGED`, `TRIAGED`, `ASSIGNED`, `RESPONDING`, and `RESOLVED` → `In progress`;
+- `CLOSED` → `Completed`.
+
+The backend and SOC lifecycle remain granular.
+
+### Emergency Activity
+
+Tourist Emergency Activity is now a separate read-only history surface.
+
+It provides compact persisted SOS records with expandable details while keeping the main dashboard focused on current emergency tasks.
+
+Detailed historical incident presentation is intentionally separated from the active-incident communication workflow.
+
+### SOC communication experience
+
+SOC incident detail now includes a dedicated Incident Communication panel alongside the persisted lifecycle workflow.
+
+The approved presentation includes:
+
+- persisted Tourist/SOC message history;
+- own messages aligned separately from received messages;
+- authorized messaging while the incident remains communicable;
+- read-only history after closure;
+- no false implication that a stored message proves external-agency receipt, dispatch, physical responder arrival, or real-world action.
+
+SOC incident facts and lifecycle remain backend-driven and granular.
+
+### Concurrent interface refinement
+
+During Stage 10A, the authenticated and public Web surfaces were also refined without changing their established security boundaries.
+
+Approved refinements include:
+
+- Tourist dashboard layout and spacing improvements;
+- compact incident-message scrolling and composer presentation;
+- Tourist location-monitoring presentation cleanup;
+- SOC incident-detail layout and communication-column refinement;
+- SOC message-list scrollbar and spacing refinement;
+- removal of redundant operational-map/detail explanatory copy where the remaining interface already preserves the required safety meaning;
+- public Home, Safety Guide, Emergency Guidance, navigation, and footer copy/layout refinement;
+- continued explicit separation between platform workflow state and official emergency-service response.
+
+These are presentation changes only and do not establish external emergency-authority integration.
+
+### Browser regression coverage
+
+Existing Playwright coverage was updated where manually approved UI changes intentionally replaced old presentation details.
+
+The tests continue to verify the underlying safety and persistence behavior rather than preserving obsolete UI selectors such as:
+
+- `Open conversation`;
+- old expandable location-detail controls;
+- old granular Tourist-facing lifecycle labels;
+- deliberately removed duplicate SOC/map explanatory paragraphs.
+
+Focused verification of the five affected browser specifications passed:
+
+- **30/30 Playwright tests passed**.
+
+The complete Web browser suite then passed:
+
+- **49/49 Playwright tests passed**.
+
+### Automated verification
+
+Final local Stage 10A verification after the approved UI state was frozen:
+
+- root Web + API production build: passed;
+- root Web + API lint: passed;
+- root test gate: passed;
+- API unit tests: **46/46 passed across 7/7 suites**;
+- API E2E tests: **120/120 passed across 13/13 suites**;
+- focused affected Web Playwright tests: **30/30 passed**;
+- complete Web Playwright tests: **49/49 passed**;
+- `npm audit`: **0 vulnerabilities**;
+- `git diff --check`: no whitespace errors; CRLF-to-LF messages are working-tree normalization notices only.
+
+The API E2E suite completed its disposable database cleanup successfully.
+
+### Manual verification
+
+The final Stage 10A Web state was manually reviewed before completion.
+
+Verified presentation/interaction areas include:
+
+- Tourist active-incident communication;
+- Tourist Emergency Activity;
+- Tourist SOS/location dashboard arrangement;
+- SOC operations overview;
+- SOC operational map;
+- SOC incident-detail facts/lifecycle/action/communication layout;
+- message alignment and internal scrolling;
+- Home page;
+- Safety Guide;
+- Emergency Guidance;
+- shared public navigation and footer.
+
+Manual verification confirms application presentation and interaction only. It does not establish external-agency dispatch, physical responder arrival, continuous tracking, real-world hazard resolution, emergency-contact notification, or personal safety.
+
+### Stage 10A boundary
+
+Stage 10A implements persisted **text** communication only.
+
+It does **not** yet implement:
+
+- voice recording;
+- private voice-object upload;
+- private media storage;
+- authorized voice playback;
+- voice transcription;
+- responder messaging;
+- SOC account/profile display-name infrastructure.
+
+Stage 10B must use private object storage for voice media and must not transmit large base64 recordings through Socket.IO.
+
+Server-side authorization must protect upload and playback access.
+
+The next Stage 10 implementation work is **Stage 10B — private voice communication**.
+
+Stage 10A must be committed, pushed, and exact remote CI-verified before Stage 10B begins.

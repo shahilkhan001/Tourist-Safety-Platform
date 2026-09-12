@@ -9,12 +9,16 @@ const navigation = [
     label: 'Dashboard',
   },
   {
-    href: '/tourist/profile',
-    label: 'Profile',
+    href: '/tourist/emergency-activity',
+    label: 'Emergency activity',
   },
   {
     href: '/tourist/emergency-contacts',
     label: 'Emergency contacts',
+  },
+  {
+    href: '/tourist/profile',
+    label: 'Profile',
   },
   {
     href: '/tourist/account',

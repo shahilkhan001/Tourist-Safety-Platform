@@ -518,18 +518,6 @@ test('confirmed SOS attaches a fresh browser location and shows persisted confir
 
     await expect(
       page.getByText(
-        'Fresh SOS location',
-      ),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText(
-        '27.32500, 88.62500',
-      ),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText(
         'This does not mean an external responder has been dispatched.',
         {
           exact: false,
@@ -623,11 +611,6 @@ test('location failure does not block SOS submission',
       (submitted as SubmittedSosBody | null)?.location,
     ).toBeUndefined();
 
-    await expect(
-      page.getByText(
-        'No location snapshot available',
-      ),
-    ).toBeVisible();
   },
 );
 
@@ -748,7 +731,7 @@ test('a retry after a lost response reuses the same request ID and reports the e
   },
 );
 
-test('Tourist history displays acknowledged status without claiming responder dispatch',
+test('Tourist dashboard presents acknowledged workflow as in progress',
   async ({ page }) => {
     await mockTouristIncidentList(
       page,
@@ -766,25 +749,7 @@ test('Tourist history displays acknowledged status without claiming responder di
 
     await expect(
       page.getByText(
-        'Acknowledged by the Safety Operations Center.',
-        {
-          exact: false,
-        },
-      ),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText(
-        'does not by itself mean an external responder has been dispatched',
-        {
-          exact: false,
-        },
-      ),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText(
-        'Acknowledged',
+        'In progress',
         {
           exact: true,
         },

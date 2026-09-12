@@ -23,8 +23,8 @@ export default function TouristDashboardPage() {
 
           <p>
             Check your location-aware safety status,
-            review recent emergency activity, and
-            request assistance when needed.
+            request assistance when needed, and share
+            important updates for an active incident.
           </p>
         </div>
       </header>

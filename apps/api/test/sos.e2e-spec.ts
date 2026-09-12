@@ -144,6 +144,10 @@ describe('Core SOS API (e2e)', () => {
     IncidentDeliveryPublisher = {
       publishIncidentCreated,
       publishIncidentLifecycleChanged,
+      publishIncidentMessageCreated:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
     };
 
   beforeAll(async () => {

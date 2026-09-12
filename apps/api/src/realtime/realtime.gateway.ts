@@ -229,6 +229,9 @@ export class RealtimeGateway
   publishIncidentInvalidation(
     event: RealtimeIncidentInvalidation,
     recipients: RealtimeIncidentRecipients,
+    options: {
+      includeIncidentRoom?: boolean;
+    } = {},
   ): void {
     this.server
       .to(this.socRoom())
@@ -264,16 +267,21 @@ export class RealtimeGateway
         );
     }
 
-    this.server
-      .to(
-        this.incidentRoom(
-          event.incidentId,
-        ),
-      )
-      .emit(
-        'incident:changed',
-        event,
-      );
+    if (
+      options.includeIncidentRoom !==
+      false
+    ) {
+      this.server
+        .to(
+          this.incidentRoom(
+            event.incidentId,
+          ),
+        )
+        .emit(
+          'incident:changed',
+          event,
+        );
+    }
   }
 
   private async authenticateSocket(

@@ -431,17 +431,16 @@ export function LocationSafetyPanel({
       >
         <div>
           <span className="app-page__eyebrow">
-            Location monitoring
+            Location safety
           </span>
 
           <h2 id="location-monitoring-title">
-            Safety overview
+            Location monitoring
           </h2>
 
           <p>
-            Share your browser location to check the
-            platform&apos;s mapped risk-zone data. Location
-            access starts only when you choose to enable it.
+            Share your location to check mapped
+            risk-zone information around you.
           </p>
         </div>
 
@@ -452,7 +451,7 @@ export function LocationSafetyPanel({
               className="button button--secondary"
               onClick={stopMonitoring}
             >
-              Stop location monitoring
+              Stop monitoring
             </button>
           ) : (
             <button
@@ -460,7 +459,7 @@ export function LocationSafetyPanel({
               className="button button--primary"
               onClick={startMonitoring}
             >
-              Start location monitoring
+              Start monitoring
             </button>
           )}
 
@@ -470,291 +469,255 @@ export function LocationSafetyPanel({
           >
             {isMonitoring
               ? sending
-                ? 'Monitoring · checking location…'
-                : 'Location monitoring active'
-              : 'Location monitoring off'}
+                ? 'Checking location…'
+                : 'Monitoring active'
+              : 'Monitoring off'}
           </span>
         </div>
+      </section>
 
-        <div
-          className="location-safety__snapshot"
-          aria-live="polite"
-        >
-          <div>
-            <span>
-              {isMonitoring
-                ? 'Monitoring status'
-                : 'Last safety check'}
+      <section
+        className="location-safety__status-panel"
+        aria-label="Location safety status"
+      >
+        {message ? (
+          <div
+            className="form-message form-message--error"
+            role="alert"
+          >
+            {message}
+          </div>
+        ) : null}
+
+        {latestWarning ? (
+          <section
+            className="location-alert"
+            aria-live="assertive"
+            aria-labelledby="location-alert-title"
+          >
+            <span className="location-alert__label">
+              Safety alert
+            </span>
+
+            <h2 id="location-alert-title">
+              {latestWarning.type === 'ENTRY'
+                ? 'Mapped risk-zone entry'
+                : 'Mapped risk zone ahead'}
+            </h2>
+
+            <p>{latestWarning.message}</p>
+          </section>
+        ) : null}
+
+        {!result ? (
+          <div className="location-safety__status-placeholder">
+            <span className="app-page__eyebrow">
+              Location status
             </span>
 
             <strong>
-              {result
-                ? stateHeading(result)
-                : isMonitoring
-                  ? 'Checking mapped status…'
-                  : 'Not checked yet'}
+              {isMonitoring
+                ? 'Checking your location…'
+                : 'Location monitoring is off'}
             </strong>
+
+            <p>
+              {isMonitoring
+                ? 'Mapped safety information will appear here when the location check completes.'
+                : 'Start monitoring to view location-based safety information.'}
+            </p>
           </div>
+        ) : (
+          <div className="location-safety__result">
+            <section
+              className={`location-status location-status--${
+                result.overallState?.toLowerCase() ??
+                'unsupported'
+              }`}
+              aria-labelledby="location-status-title"
+            >
+              <div>
+                <span className="location-status__label">
+                  {isMonitoring
+                    ? 'Current mapped status'
+                    : 'Last checked mapped status'}
+                </span>
 
-          <span className="location-safety__snapshot-meta">
-            {result
-              ? `${isMonitoring
-                  ? 'Latest check'
-                  : 'Last checked'} · ±${Math.round(
-                    result.currentLocation
-                      .accuracyM,
-                  )} m`
-              : 'Enable monitoring to evaluate mapped risk-zone data.'}
-          </span>
-        </div>
+                <h2 id="location-status-title">
+                  {stateHeading(result)}
+                </h2>
 
-        <p className="location-safety__privacy">
-          The platform retains only your latest precise
-          location for location-aware checks. Stop monitoring
-          at any time to prevent further browser location
-          updates.
-        </p>
+                <p>
+                  {stateDescription(result)}
+                </p>
+              </div>
+
+              <dl className="location-status__facts">
+                <div>
+                  <dt>Accuracy</dt>
+                  <dd>
+                    ±
+                    {Math.round(
+                      result.currentLocation
+                        .accuracyM,
+                    )}{' '}
+                    m
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Captured</dt>
+                  <dd>
+                    {new Date(
+                      result.currentLocation
+                        .capturedAt,
+                    ).toLocaleString()}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Position</dt>
+                  <dd>
+                    {result.currentLocation.latitude.toFixed(
+                      5,
+                    )}
+                    ,{' '}
+                    {result.currentLocation.longitude.toFixed(
+                      5,
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {result.coverage.available ? (
+              <section
+                className="location-coverage"
+                aria-labelledby="location-coverage-title"
+              >
+                <div className="location-section-heading">
+                  <div>
+                    <span className="app-page__eyebrow">
+                      Mapped dataset
+                    </span>
+
+                    <h2 id="location-coverage-title">
+                      Coverage information
+                    </h2>
+                  </div>
+                </div>
+
+                <ul className="location-coverage__list">
+                  {result.coverage.regions.map(
+                    (region) => (
+                      <li key={region.id}>
+                        <strong>
+                          {region.name}
+                        </strong>
+                        <span>
+                          {[
+                            region.district,
+                            region.state,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            ) : null}
+
+            {result.zones.length > 0 ? (
+              <section
+                className="location-zones"
+                aria-labelledby="location-zones-title"
+              >
+                <div className="location-section-heading">
+                  <div>
+                    <span className="app-page__eyebrow">
+                      Active mapped zones
+                    </span>
+
+                    <h2 id="location-zones-title">
+                      Relevant risk zones
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="location-zones__grid">
+                  {result.zones.map(
+                    (zone) => (
+                      <article
+                        className="location-zone-card"
+                        key={zone.id}
+                      >
+                        <div className="location-zone-card__top">
+                          <div>
+                            <span className="location-zone-card__state">
+                              {zone.state ===
+                              'INSIDE'
+                                ? 'Inside'
+                                : 'Approaching'}
+                            </span>
+
+                            <h3>
+                              {zone.name}
+                            </h3>
+                          </div>
+
+                          <span className="location-zone-card__severity">
+                            {zone.severity}
+                          </span>
+                        </div>
+
+                        <dl>
+                          <div>
+                            <dt>
+                              Category
+                            </dt>
+                            <dd>
+                              {zone.category.replaceAll(
+                                '_',
+                                ' ',
+                              )}
+                            </dd>
+                          </div>
+
+                          <div>
+                            <dt>
+                              Distance to boundary
+                            </dt>
+                            <dd>
+                              {formatDistance(
+                                zone.distanceToBoundaryM,
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        {zone.advisoryText ? (
+                          <p className="location-zone-card__advisory">
+                            {zone.advisoryText}
+                          </p>
+                        ) : null}
+
+                        {zone.isSynthetic ? (
+                          <p className="location-zone-card__synthetic">
+                            Synthetic demonstration data
+                          </p>
+                        ) : null}
+                      </article>
+                    ),
+                  )}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        )}
       </section>
 
-      {message ? (
-        <div
-          className="form-message form-message--error"
-          role="alert"
-        >
-          {message}
-        </div>
-      ) : null}
-
-      {latestWarning ? (
-        <section
-          className="location-alert"
-          aria-live="assertive"
-          aria-labelledby="location-alert-title"
-        >
-          <span className="location-alert__label">
-            Safety alert
-          </span>
-
-          <h2 id="location-alert-title">
-            {latestWarning.type === 'ENTRY'
-              ? 'Mapped risk-zone entry'
-              : 'Mapped risk zone ahead'}
-          </h2>
-
-          <p>{latestWarning.message}</p>
-        </section>
-      ) : null}
-
-      {result ? (
-        <details className="location-safety__details">
-          <summary>
-            View location safety details
-          </summary>
-
-          <div className="location-safety__details-body">
-            <section
-            className={`location-status location-status--${
-              result.overallState?.toLowerCase() ??
-              'unsupported'
-            }`}
-            aria-labelledby="location-status-title"
-          >
-            <div>
-              <span className="location-status__label">
-                {isMonitoring
-                  ? 'Current mapped status'
-                  : 'Last checked mapped status'}
-              </span>
-
-              <h2 id="location-status-title">
-                {stateHeading(result)}
-              </h2>
-
-              <p>
-                {stateDescription(result)}
-              </p>
-            </div>
-
-            <dl className="location-status__facts">
-              <div>
-                <dt>Location accuracy</dt>
-                <dd>
-                  ±
-                  {Math.round(
-                    result.currentLocation
-                      .accuracyM,
-                  )}{' '}
-                  m
-                </dd>
-              </div>
-
-              <div>
-                <dt>Last captured</dt>
-                <dd>
-                  {new Date(
-                    result.currentLocation
-                      .capturedAt,
-                  ).toLocaleString()}
-                </dd>
-              </div>
-
-              <div>
-                <dt>Reported position</dt>
-                <dd>
-                  {result.currentLocation.latitude.toFixed(
-                    5,
-                  )}
-                  ,{' '}
-                  {result.currentLocation.longitude.toFixed(
-                    5,
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          {result.coverage.available ? (
-            <section
-              className="location-coverage"
-              aria-labelledby="location-coverage-title"
-            >
-              <div className="location-section-heading">
-                <div>
-                  <span className="app-page__eyebrow">
-                    Mapped dataset
-                  </span>
-
-                  <h2 id="location-coverage-title">
-                    Coverage information
-                  </h2>
-                </div>
-              </div>
-
-              <ul className="location-coverage__list">
-                {result.coverage.regions.map(
-                  (region) => (
-                    <li key={region.id}>
-                      <strong>{region.name}</strong>
-                      <span>
-                        {[
-                          region.district,
-                          region.state,
-                        ]
-                          .filter(Boolean)
-                          .join(', ')}
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ul>
-            </section>
-          ) : (
-            <section
-              className="location-unsupported"
-              aria-labelledby="location-unsupported-title"
-            >
-              <span className="app-page__eyebrow">
-                Unsupported area
-              </span>
-
-              <h2 id="location-unsupported-title">
-                No mapped risk-zone information for this area
-              </h2>
-
-              <p>
-                The platform remains usable, but it cannot
-                provide mapped hazard-zone status for this
-                reported location. Absence of coverage must
-                not be interpreted as evidence that the area
-                is safe.
-              </p>
-            </section>
-          )}
-
-          {result.zones.length > 0 ? (
-            <section
-              className="location-zones"
-              aria-labelledby="location-zones-title"
-            >
-              <div className="location-section-heading">
-                <div>
-                  <span className="app-page__eyebrow">
-                    Active mapped zones
-                  </span>
-
-                  <h2 id="location-zones-title">
-                    Relevant risk zones
-                  </h2>
-                </div>
-              </div>
-
-              <div className="location-zones__grid">
-                {result.zones.map(
-                  (zone) => (
-                    <article
-                      className="location-zone-card"
-                      key={zone.id}
-                    >
-                      <div className="location-zone-card__top">
-                        <div>
-                          <span className="location-zone-card__state">
-                            {zone.state ===
-                            'INSIDE'
-                              ? 'Inside'
-                              : 'Approaching'}
-                          </span>
-
-                          <h3>{zone.name}</h3>
-                        </div>
-
-                        <span className="location-zone-card__severity">
-                          {zone.severity}
-                        </span>
-                      </div>
-
-                      <dl>
-                        <div>
-                          <dt>Category</dt>
-                          <dd>
-                            {zone.category.replaceAll(
-                              '_',
-                              ' ',
-                            )}
-                          </dd>
-                        </div>
-
-                        <div>
-                          <dt>
-                            Distance to mapped boundary
-                          </dt>
-                          <dd>
-                            {formatDistance(
-                              zone.distanceToBoundaryM,
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {zone.advisoryText ? (
-                        <p className="location-zone-card__advisory">
-                          {zone.advisoryText}
-                        </p>
-                      ) : null}
-
-                      {zone.isSynthetic ? (
-                        <p className="location-zone-card__synthetic">
-                          Synthetic demonstration data
-                        </p>
-                      ) : null}
-                    </article>
-                  ),
-                )}
-              </div>
-            </section>
-          ) : null}
-          </div>
-        </details>
-      ) : null}
     </div>
   );
 }

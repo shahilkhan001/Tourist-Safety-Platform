@@ -1104,15 +1104,6 @@ test('SOC detail follows the complete backend-driven lifecycle with required not
       ),
     ).toBeVisible();
 
-    await expect(
-      page.getByText(
-        'Platform status does not prove external-agency dispatch, physical responder arrival',
-        {
-          exact: false,
-        },
-      ),
-    ).toBeVisible();
-
     expect(submissions)
       .toEqual([
         {
@@ -1441,7 +1432,7 @@ test('confirmed mutation followed by refresh failure remains explicitly confirme
   },
 );
 
-test('Tourist incident history presents assigned state without claiming real-world arrival',
+test('Tourist dashboard presents assigned workflow as in progress',
   async ({ page }) => {
     const assigned =
       makeIncidentAtStatus(
@@ -1478,18 +1469,9 @@ test('Tourist incident history presents assigned state without claiming real-wor
 
     await expect(
       page.getByText(
-        'Responder assigned',
+        'In progress',
         {
           exact: true,
-        },
-      ),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText(
-        'does not confirm real-world arrival or external-agency dispatch',
-        {
-          exact: false,
         },
       ),
     ).toBeVisible();

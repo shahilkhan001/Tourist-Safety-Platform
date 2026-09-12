@@ -7,6 +7,9 @@ import {
   useState,
 } from 'react';
 import {
+  IncidentConversation,
+} from '@/components/incidents/incident-conversation';
+import {
   ApiRequestError,
 } from '@/lib/api/client';
 import {
@@ -16,8 +19,8 @@ import {
   type SosLocationInput,
 } from '@/lib/api/incidents';
 import {
-  incidentStatusLabel,
-  touristIncidentStatusMessage,
+  touristIncidentStatusBadgeClass,
+  touristIncidentStatusLabel,
 } from '@/lib/incidents/incident-status';
 import {
   getBrowserAccessToken,
@@ -32,26 +35,6 @@ interface SosPanelProps {
 }
 
 const LOCATION_TIMEOUT_MS = 5_000;
-
-function formatDateTime(
-  value: string,
-): string {
-  const parsed = new Date(value);
-
-  if (
-    Number.isNaN(parsed.getTime())
-  ) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(
-    undefined,
-    {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
-    },
-  ).format(parsed);
-}
 
 function acquireEmergencyLocation():
   Promise<SosLocationInput | undefined> {
@@ -135,14 +118,11 @@ export function SosPanel({
   const [pending, setPending] =
     useState(false);
 
-  const [loadingIncidents, setLoadingIncidents] =
-    useState(true);
-
-  const [showAllIncidents, setShowAllIncidents] =
-    useState(false);
-
   const [incidents, setIncidents] =
     useState<IncidentView[]>([]);
+
+  const [incidentsLoaded, setIncidentsLoaded] =
+    useState(false);
 
   const [message, setMessage] =
     useState<string | null>(null);
@@ -169,12 +149,12 @@ export function SosPanel({
         if (active) {
           setMessageKind('error');
           setMessage(
-            'Your previous SOS status could not be loaded right now.',
+            'Your active incident status could not be loaded right now.',
           );
         }
       } finally {
         if (active) {
-          setLoadingIncidents(false);
+          setIncidentsLoaded(true);
         }
       }
     })();
@@ -250,27 +230,6 @@ export function SosPanel({
     setMessage(null);
   }
 
-  async function refreshStatus() {
-    setLoadingIncidents(true);
-    setMessage(null);
-
-    try {
-      const loaded =
-        await fetchOwnIncidents(
-          accessTokenForTesting,
-        );
-
-      setIncidents(loaded);
-    } catch {
-      setMessageKind('error');
-      setMessage(
-        'SOS status could not be refreshed. Please try again.',
-      );
-    } finally {
-      setLoadingIncidents(false);
-    }
-  }
-
   async function confirmSos() {
     if (pending) {
       return;
@@ -327,7 +286,7 @@ export function SosPanel({
       setMessage(
         result.created
           ? 'SOS received by the platform. Your emergency report is stored. This does not mean an external responder has been dispatched.'
-          : 'This SOS had already been received by the platform. The existing emergency record is shown below.',
+          : 'This SOS had already been received by the platform. The existing emergency record remains available in Emergency activity.',
       );
 
       setConfirming(false);
@@ -367,22 +326,21 @@ export function SosPanel({
     }
   }
 
-  const RECENT_INCIDENT_LIMIT = 2;
-
-  const visibleIncidents =
-    showAllIncidents
-      ? incidents
-      : incidents.slice(
-          0,
-          RECENT_INCIDENT_LIMIT,
-        );
-
-  const hiddenIncidentCount =
-    Math.max(
-      0,
-      incidents.length -
-        RECENT_INCIDENT_LIMIT,
-    );
+  const activeIncident =
+    [...incidents]
+      .filter(
+        (incident) =>
+          incident.status !== 'CLOSED',
+      )
+      .sort(
+        (left, right) =>
+          new Date(
+            right.createdAt,
+          ).getTime() -
+          new Date(
+            left.createdAt,
+          ).getTime(),
+      )[0] ?? null;
 
   return (
     <section
@@ -478,6 +436,108 @@ export function SosPanel({
           </div>
         ) : null}
         </div>
+
+        {!incidentsLoaded ? (
+          <section
+            className="tourist-incident-update tourist-incident-update--placeholder"
+            aria-label="Incident message status"
+          >
+            <span className="app-page__eyebrow">
+              Incident message
+            </span>
+
+            <div className="tourist-incident-update__placeholder-body">
+              <strong>
+                Checking active incident…
+              </strong>
+            </div>
+          </section>
+        ) : activeIncident ? (
+          <section
+            className="tourist-incident-update"
+            aria-labelledby="tourist-incident-update-title"
+          >
+            <header className="tourist-incident-update__heading">
+              <span
+                id="tourist-incident-update-title"
+                className="app-page__eyebrow"
+              >
+                Active incident
+              </span>
+
+              <span
+                className={`incident-status ${touristIncidentStatusBadgeClass(
+                  activeIncident.status,
+                )}`}
+              >
+                {touristIncidentStatusLabel(
+                  activeIncident.status,
+                )}
+              </span>
+            </header>
+
+            <p className="tourist-incident-update__reference">
+              Incident ref{' '}
+              <span title={activeIncident.id}>
+                {activeIncident.id.slice(0, 8)}
+              </span>
+            </p>
+
+            <IncidentConversation
+              key={activeIncident.id}
+              incidentId={activeIncident.id}
+              incidentStatus={
+                activeIncident.status
+              }
+              viewer="TOURIST"
+              mode="update"
+              accessTokenForTesting={
+                accessTokenForTesting
+              }
+            />
+
+          </section>
+        ) : (
+          <section
+            className="tourist-incident-update tourist-incident-update--placeholder"
+            aria-label="Incident message status"
+          >
+            <span className="app-page__eyebrow">
+              Incident message
+            </span>
+
+            <div className="tourist-incident-update__placeholder-body">
+              <strong>
+                No active incident
+              </strong>
+
+              <p>
+                Incident messages become available
+                after an SOS is active.
+              </p>
+            </div>
+          </section>
+        )}
+
+        <section
+          className="tourist-map-placeholder"
+          aria-labelledby="tourist-map-placeholder-title"
+        >
+          <div>
+            <span className="app-page__eyebrow">
+              Tourist safety map
+            </span>
+
+            <h2 id="tourist-map-placeholder-title">
+              Map placeholder
+            </h2>
+
+            <p>
+              The Tourist safety map will be added
+              here in a later stage.
+            </p>
+          </div>
+        </section>
       </div>
 
       {message ? (
@@ -498,165 +558,6 @@ export function SosPanel({
         </div>
       ) : null}
 
-      <div className="sos-history">
-        <div className="sos-history__heading">
-          <div>
-            <span className="app-page__eyebrow">
-              Emergency activity
-            </span>
-            <h3>Recent emergency activity</h3>
-          </div>
-
-          <div className="sos-history__actions">
-            {hiddenIncidentCount > 0 ||
-            showAllIncidents ? (
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={() => {
-                  setShowAllIncidents(
-                    (current) =>
-                      !current,
-                  );
-                }}
-              >
-                {showAllIncidents
-                  ? 'Show recent activity'
-                  : 'View all emergency activity'}
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => {
-                void refreshStatus();
-              }}
-              disabled={
-                loadingIncidents ||
-                pending
-              }
-            >
-              {loadingIncidents
-                ? 'Refreshing…'
-                : 'Refresh status'}
-            </button>
-          </div>
-        </div>
-
-        {!loadingIncidents &&
-        incidents.length === 0 ? (
-          <div className="sos-history__empty">
-            <strong>
-              No SOS reports recorded
-            </strong>
-            <p>
-              Emergency reports you submit will
-              appear here with their persisted
-              platform status.
-            </p>
-          </div>
-        ) : null}
-
-        {incidents.length > 0 ? (
-          <div className="sos-history__list">
-            {visibleIncidents.map((incident) => (
-              <article
-                key={incident.id}
-                className="sos-incident-card"
-              >
-                <div className="sos-incident-card__top">
-                  <div>
-                    <span
-                      className={`incident-status incident-status--${incident.status.toLowerCase()}`}
-                    >
-                      {incidentStatusLabel(incident.status)}
-                    </span>
-
-                    <h4>SOS emergency</h4>
-                  </div>
-
-                  <time
-                    dateTime={
-                      incident.createdAt
-                    }
-                  >
-                    {formatDateTime(
-                      incident.createdAt,
-                    )}
-                  </time>
-                </div>
-
-                <p>
-                  {touristIncidentStatusMessage(incident.status)}
-                </p>
-
-                <dl className="incident-facts">
-                  <div>
-                    <dt>Reference</dt>
-                    <dd
-                      title={incident.id}
-                      className="incident-reference"
-                    >
-                      {incident.id}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt>Location</dt>
-                    <dd>
-                      {incident.location
-                        ? `${incident.location.latitude.toFixed(5)}, ${incident.location.longitude.toFixed(5)}`
-                        : 'No location snapshot available'}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt>Location source</dt>
-                    <dd>
-                      {incident.location
-                        ? incident.location.source ===
-                          'SOS_SUBMISSION'
-                          ? 'Fresh SOS location'
-                          : 'Latest saved location'
-                        : 'Unavailable'}
-                    </dd>
-                  </div>
-
-                  {incident.location ? (
-                    <div>
-                      <dt>
-                        Location accuracy
-                      </dt>
-                      <dd>
-                        ±
-                        {Math.round(
-                          incident.location
-                            .accuracyM,
-                        )}{' '}
-                        m
-                      </dd>
-                    </div>
-                  ) : null}
-
-                  {incident.acknowledgement ? (
-                    <div>
-                      <dt>Acknowledged at</dt>
-                      <dd>
-                        {formatDateTime(
-                          incident
-                            .acknowledgement
-                            .acknowledgedAt,
-                        )}
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-              </article>
-            ))}
-          </div>
-        ) : null}
-      </div>
 
     </section>
   );

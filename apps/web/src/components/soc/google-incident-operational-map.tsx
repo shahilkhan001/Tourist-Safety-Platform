@@ -2228,15 +2228,6 @@ export function GoogleIncidentOperationalMap({
         ) : null}
       </section>
 
-      <p className="soc-operational-map__integrity-note">
-        The basemap provides geographic
-        context only. Incident locations are
-        persisted snapshots and may be
-        missing, stale, approximate, or
-        unavailable. Missing markers or map
-        coverage must never be interpreted as
-        a safe condition.
-      </p>
     </section>
   );
 }

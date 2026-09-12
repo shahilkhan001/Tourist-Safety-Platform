@@ -49,13 +49,14 @@ export default function EmergencyPage() {
           </div>
 
           <h1>
-            Digital acknowledgement must reflect reality.
+            In immediate danger, contact official emergency services.
           </h1>
 
           <p>
-            Use official emergency services when there is immediate
-            danger. The Tourist Safety Platform must never imply that
-            help has arrived unless that state is actually confirmed.
+            Use the emergency channels appropriate to your location.
+            Platform acknowledgements and incident updates reflect
+            recorded workflow states and do not by themselves confirm
+            that external help has arrived.
           </p>
         </div>
       </section>
@@ -66,9 +67,9 @@ export default function EmergencyPage() {
             <strong>Important</strong>
 
             <p>
-              Tourist Safety Platform is an engineering and
-              demonstration system. It is not a police, medical,
-              fire, rescue, or disaster-response authority.
+              The Tourist Safety Platform supports incident reporting
+              and coordination, but it is not a police, medical, fire,
+              rescue, or disaster-response authority.
             </p>
           </div>
 

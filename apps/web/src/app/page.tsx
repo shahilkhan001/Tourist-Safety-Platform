@@ -6,25 +6,25 @@ const capabilities = [
   {
     title: 'Location-aware safety',
     description:
-      'Designed to evaluate mapped coverage and risk-zone information without treating missing data as proof that an area is safe.',
+      'Evaluate mapped risk information while clearly distinguishing supported coverage from unknown or unavailable data.',
   },
   {
     title: 'Structured incident response',
     description:
-      'Incidents and SOS requests are designed around persistent records, auditable status changes, and truthful acknowledgement states.',
+      'Keep SOS reports, operator actions, and status changes in one persistent and auditable incident record.',
   },
   {
     title: 'Privacy-conscious identity',
     description:
-      'Project-issued digital identity is designed around minimal disclosure, off-chain personal data, and verifiable integrity.',
+      'Support project-issued digital identity with minimal disclosure, off-chain personal data, and verifiable integrity.',
   },
 ];
 
 const principles = [
-  'Safety information must distinguish known risk from unavailable data.',
-  'Emergency workflows must never claim help has arrived before it has.',
-  'AI may assist operators, but does not control critical emergency decisions.',
-  'Sensitive location and identity data should be collected only when needed.',
+  'Safety information distinguishes known risk from unavailable data.',
+  'Emergency workflows never claim help has arrived before it is confirmed.',
+  'AI may assist operators, but never controls critical emergency decisions.',
+  'Sensitive location and identity data is collected only when necessary.',
 ];
 
 export default function Home() {
@@ -58,8 +58,8 @@ export default function Home() {
             </h1>
 
             <p className="hero__lead">
-              A modern platform being built to connect tourists and
-              safety operations through location-aware risk information,
+              A connected safety platform for tourists and safety
+              operations, combining location-aware risk information,
               structured incident reporting, and accountable response
               workflows.
             </p>
@@ -81,9 +81,9 @@ export default function Home() {
             </div>
 
             <p className="hero__note">
-              Pilot planning currently focuses on Gangtok and the
-              Gangtok–Tsomgo tourist corridor in Sikkim, while the
-              architecture remains extensible to other regions.
+              Initial pilot planning focuses on the Gangtok–Tsomgo
+              corridor in Sikkim, with the platform designed to extend
+              to additional regions.
             </p>
           </div>
 
@@ -129,9 +129,9 @@ export default function Home() {
             </div>
 
             <p>
-              The platform is being developed as a shared system
-              for the web, native Android, and safety-operations
-              interfaces rather than as disconnected demos.
+              One shared safety workflow connects the web, native
+              Android, and safety-operations interfaces around the
+              same incident and platform data.
             </p>
           </div>
 
@@ -152,39 +152,39 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section--soft">
+      <section className="section section--soft home-tourist-section">
         <div className="site-container split-panel">
           <div>
             <div className="eyebrow">For tourists</div>
             <h2>
-              Understand what the platform knows — and what it does
-              not.
+              Know what the platform can confirm and what remains
+              unknown.
             </h2>
           </div>
 
           <div className="split-panel__content">
             <p>
-              Future location-aware features will distinguish mapped
-              coverage, nearby risk zones, active warnings, and areas
-              where no supported hazard dataset is available.
+              Location-aware safety checks distinguish mapped
+              risk-zone information from areas where supported
+              hazard data is unavailable.
             </p>
 
             <div className="truth-card">
               <span className="truth-card__label">
-                Example unsupported-area state
+                Unsupported-area example
               </span>
               <strong>
                 “No mapped risk-zone information is currently
                 available for this area.”
               </strong>
               <p>
-                Missing mapped data will never be presented as
-                confirmation that an area is safe.
+                Missing coverage is treated as unknown information,
+                never as confirmation that an area is safe.
               </p>
             </div>
 
             <Link className="text-link" href="/safety">
-              Read the public safety guidance
+              Read the safety guide
               <span aria-hidden="true"> →</span>
             </Link>
           </div>
@@ -198,15 +198,16 @@ export default function Home() {
               Emergency awareness
             </div>
             <h2>
-              In immediate danger, use official emergency channels.
+              In immediate danger, use official emergency services.
             </h2>
           </div>
 
           <div>
             <p>
-              This engineering platform does not replace police,
-              medical, fire, disaster-response, or other official
-              emergency services.
+              Use the emergency services appropriate to your
+              location. The platform can record and coordinate
+              incident information, but it does not replace police,
+              medical, fire, rescue, or disaster-response authorities.
             </p>
 
             <Link
