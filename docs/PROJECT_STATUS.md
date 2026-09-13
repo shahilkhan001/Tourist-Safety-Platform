@@ -492,7 +492,7 @@ Master Plan stages:
 - Stage 7 — Core SOS: COMPLETE
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
 - Stage 9 — Authenticated Realtime: COMPLETE
-- Stage 10 — Incident Communication: IN PROGRESS (Stage 10A complete and remotely verified; Stage 10B implementation and local verification complete; final commit, push, and exact remote CI verification pending)
+- Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
 - Stage 11 — Triage Engine: NOT STARTED
 - Stage 12 — Responder Workflow: NOT STARTED
 - Stage 13 — Native Android Application: NOT STARTED
@@ -2053,13 +2053,21 @@ Stage 10A must be committed, pushed, and exact remote CI-verified before Stage 1
 
 ---
 
-## Stage 10B — Private Incident Voice Communication complete locally — 2026-09-13
+## Stage 10B — Private Incident Voice Communication complete and remotely verified — 2026-09-13
 
-**Stage 10B local implementation and verification gates: PASSED.**
+**Stage 10B implementation, local verification, commit/push, and exact remote CI verification: PASSED.**
 
 Stage 10B extends the persisted Stage 10 incident-communication model with private incident-linked voice recording, storage, authorized playback, two-way Tourist/SOC voice communication, and the final communication/dashboard refinements required for the approved Web experience.
 
-Stage 10 remains **IN PROGRESS** only until this Stage 10B working tree is committed, pushed, and its exact remote CI run is verified successfully.
+Stage 10 is now **COMPLETE**.
+
+Stage 10B implementation was committed as:
+
+`4b1a4ccaff9dd006c1cdcf733a2a79d5631f3812` — `feat: complete Stage 10B incident communication`
+
+The commit was pushed to `origin/main` and verified by GitHub Actions CI run `34754358679`.
+
+That exact run completed successfully. Its `Build, lint, and test` job passed dependency audit, build, lint, unit tests, API E2E tests, and Web E2E tests.
 
 ### Private voice-media persistence
 
@@ -2296,4 +2304,4 @@ It intentionally does **not** yet implement:
 
 Strict one-active-application-session-per-account enforcement is documented separately in the Master Plan for Stage 21 Security Hardening and is not implemented by Stage 10B.
 
-The next implementation stage after Stage 10 is Stage 11 — Triage Engine, but Stage 10B must first be committed, pushed, and verified by the exact remote CI run.
+Stage 10 is complete and remotely verified. The next implementation stage is Stage 11 — Triage Engine.
