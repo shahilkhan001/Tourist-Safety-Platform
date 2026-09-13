@@ -3,6 +3,7 @@
 import {
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -35,6 +36,9 @@ interface SosPanelProps {
 }
 
 const LOCATION_TIMEOUT_MS = 5_000;
+
+const PINNED_INCIDENT_STORAGE_KEY =
+  'tourist-safety:pinned-incident-conversation';
 
 function acquireEmergencyLocation():
   Promise<SosLocationInput | undefined> {
@@ -109,6 +113,9 @@ export function SosPanel({
   const clientRequestIdRef =
     useRef<string | null>(null);
 
+  const reloadScrollFrameRef =
+    useRef<number | null>(null);
+
   const requestAttemptedRef =
     useRef(false);
 
@@ -124,6 +131,21 @@ export function SosPanel({
   const [incidentsLoaded, setIncidentsLoaded] =
     useState(false);
 
+  const [
+    selectedIncidentId,
+    setSelectedIncidentId,
+  ] = useState<string | null>(null);
+
+  const [
+    pinnedIncidentId,
+    setPinnedIncidentId,
+  ] = useState<string | null>(null);
+
+  const [
+    conversationSelectionLoaded,
+    setConversationSelectionLoaded,
+  ] = useState(false);
+
   const [message, setMessage] =
     useState<string | null>(null);
 
@@ -131,6 +153,184 @@ export function SosPanel({
     useState<
       'success' | 'error' | 'info'
     >('info');
+
+  useLayoutEffect(() => {
+    const navigation =
+      window.performance
+        .getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+
+    if (
+      navigation?.type !== 'reload'
+    ) {
+      return;
+    }
+
+    const previousScrollRestoration =
+      window.history.scrollRestoration;
+
+    window.history.scrollRestoration =
+      'manual';
+
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: 'auto',
+    });
+
+    const firstFrame =
+      window.requestAnimationFrame(
+        () => {
+          const secondFrame =
+            window.requestAnimationFrame(
+              () => {
+                window.scrollTo({
+                  top: 0,
+                  left: 0,
+                  behavior: 'auto',
+                });
+
+                window.history.scrollRestoration =
+                  previousScrollRestoration;
+              },
+            );
+
+          reloadScrollFrameRef.current =
+            secondFrame;
+        },
+      );
+
+    reloadScrollFrameRef.current =
+      firstFrame;
+
+    return () => {
+      if (
+        reloadScrollFrameRef.current !==
+        null
+      ) {
+        window.cancelAnimationFrame(
+          reloadScrollFrameRef.current,
+        );
+      }
+
+      window.history.scrollRestoration =
+        previousScrollRestoration;
+    };
+  }, []);
+
+  useEffect(() => {
+    let requestedIncidentId:
+      string | null = null;
+
+    let storedPinnedIncidentId:
+      string | null = null;
+
+    try {
+      const url =
+        new URL(
+          window.location.href,
+        );
+
+      const incidentParameter =
+        url.searchParams
+          .get('incident')
+          ?.trim() ?? '';
+
+      requestedIncidentId =
+        incidentParameter ||
+        null;
+
+    } catch {
+      requestedIncidentId = null;
+    }
+
+    try {
+      const stored =
+        window.localStorage
+          .getItem(
+            PINNED_INCIDENT_STORAGE_KEY,
+          )
+          ?.trim() ?? '';
+
+      storedPinnedIncidentId =
+        stored || null;
+    } catch {
+      storedPinnedIncidentId =
+        null;
+    }
+
+    const frame =
+      window.requestAnimationFrame(
+        () => {
+          /*
+           * Consume the one-time query only when its
+           * selection is actually committed. React
+           * Strict Mode may cancel the first scheduled
+           * callback while replaying this effect.
+           */
+          if (requestedIncidentId) {
+            try {
+              const currentUrl =
+                new URL(
+                  window.location.href,
+                );
+
+              if (
+                currentUrl.searchParams.get(
+                  'incident',
+                ) ===
+                requestedIncidentId
+              ) {
+                currentUrl.searchParams.delete(
+                  'incident',
+                );
+
+                /*
+                 * The incident query and dashboard anchor
+                 * are both one-time navigation state.
+                 * The browser has already used the anchor
+                 * to reveal the conversation, so do not
+                 * preserve it across a later refresh.
+                 */
+                if (
+                  currentUrl.hash ===
+                  '#tourist-incident-update'
+                ) {
+                  currentUrl.hash = '';
+                }
+
+                window.history.replaceState(
+                  window.history.state,
+                  '',
+                  `${currentUrl.pathname}${currentUrl.search}`,
+                );
+              }
+            } catch {
+              // URL cleanup is non-critical.
+            }
+          }
+
+          setSelectedIncidentId(
+            requestedIncidentId,
+          );
+
+          setPinnedIncidentId(
+            storedPinnedIncidentId,
+          );
+
+          setConversationSelectionLoaded(
+            true,
+          );
+        },
+      );
+
+    return () => {
+      window.cancelAnimationFrame(
+        frame,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -282,6 +482,24 @@ export function SosPanel({
         ),
       ]);
 
+      /*
+       * A deliberate SOS is now the incident the tourist
+       * is actively working with. It must immediately
+       * override any older explicit or pinned selection.
+       */
+      try {
+        window.localStorage.removeItem(
+          PINNED_INCIDENT_STORAGE_KEY,
+        );
+      } catch {
+        // Browser storage is optional.
+      }
+
+      setPinnedIncidentId(null);
+      setSelectedIncidentId(
+        result.incident.id,
+      );
+
       setMessageKind('success');
       setMessage(
         result.created
@@ -326,21 +544,91 @@ export function SosPanel({
     }
   }
 
-  const activeIncident =
-    [...incidents]
-      .filter(
-        (incident) =>
-          incident.status !== 'CLOSED',
-      )
-      .sort(
-        (left, right) =>
-          new Date(
-            right.createdAt,
-          ).getTime() -
-          new Date(
-            left.createdAt,
-          ).getTime(),
-      )[0] ?? null;
+  const orderedIncidents =
+    [...incidents].sort(
+      (left, right) =>
+        new Date(
+          right.createdAt,
+        ).getTime() -
+        new Date(
+          left.createdAt,
+        ).getTime(),
+    );
+
+  const newestActiveIncident =
+    orderedIncidents.find(
+      (incident) =>
+        incident.status !== 'CLOSED',
+    ) ?? null;
+
+  const explicitlySelectedIncident =
+    selectedIncidentId
+      ? incidents.find(
+          (incident) =>
+            incident.id ===
+            selectedIncidentId,
+        ) ?? null
+      : null;
+
+  const pinnedIncident =
+    pinnedIncidentId
+      ? incidents.find(
+          (incident) =>
+            incident.id ===
+            pinnedIncidentId,
+        ) ?? null
+      : null;
+
+  const selectedIncident =
+    explicitlySelectedIncident ??
+    pinnedIncident ??
+    newestActiveIncident;
+
+  const selectedIncidentIsPinned =
+    Boolean(
+      selectedIncident &&
+      pinnedIncidentId ===
+        selectedIncident.id,
+    );
+
+  function toggleConversationPin() {
+    if (!selectedIncident) {
+      return;
+    }
+
+    if (selectedIncidentIsPinned) {
+      try {
+        window.localStorage.removeItem(
+          PINNED_INCIDENT_STORAGE_KEY,
+        );
+
+        setPinnedIncidentId(null);
+      } catch {
+        setMessageKind('error');
+        setMessage(
+          'This browser could not remove the conversation pin.',
+        );
+      }
+
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        PINNED_INCIDENT_STORAGE_KEY,
+        selectedIncident.id,
+      );
+
+      setPinnedIncidentId(
+        selectedIncident.id,
+      );
+    } catch {
+      setMessageKind('error');
+      setMessage(
+        'This browser could not save the conversation pin.',
+      );
+    }
+  }
 
   return (
     <section
@@ -437,8 +725,10 @@ export function SosPanel({
         ) : null}
         </div>
 
-        {!incidentsLoaded ? (
+        {!incidentsLoaded ||
+        !conversationSelectionLoaded ? (
           <section
+            id="tourist-incident-update"
             className="tourist-incident-update tourist-incident-update--placeholder"
             aria-label="Incident message status"
           >
@@ -452,8 +742,9 @@ export function SosPanel({
               </strong>
             </div>
           </section>
-        ) : activeIncident ? (
+        ) : selectedIncident ? (
           <section
+            id="tourist-incident-update"
             className="tourist-incident-update"
             aria-labelledby="tourist-incident-update-title"
           >
@@ -462,32 +753,70 @@ export function SosPanel({
                 id="tourist-incident-update-title"
                 className="app-page__eyebrow"
               >
-                Active incident
+                {selectedIncident.status ===
+                'CLOSED'
+                  ? 'Closed incident'
+                  : 'Active incident'}
               </span>
 
-              <span
-                className={`incident-status ${touristIncidentStatusBadgeClass(
-                  activeIncident.status,
-                )}`}
-              >
-                {touristIncidentStatusLabel(
-                  activeIncident.status,
-                )}
-              </span>
+              <div className="tourist-incident-update__heading-actions">
+                <button
+                  type="button"
+                  className={`tourist-incident-update__pin${
+                    selectedIncidentIsPinned
+                      ? ' tourist-incident-update__pin--active'
+                      : ''
+                  }`}
+                  aria-label={
+                    selectedIncidentIsPinned
+                      ? 'Unpin conversation'
+                      : 'Pin conversation'
+                  }
+                  aria-pressed={
+                    selectedIncidentIsPinned
+                  }
+                  title={
+                    selectedIncidentIsPinned
+                      ? 'Stop keeping this conversation selected after refresh'
+                      : 'Keep this conversation selected after refresh'
+                  }
+                  onClick={
+                    toggleConversationPin
+                  }
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M8.8 3h6.4l-.7 5 3.1 3.2v1.3H13v6.8l-1 1.2-1-1.2v-6.8H6.4v-1.3L9.5 8l-.7-5Z" />
+                  </svg>
+                </button>
+
+                <span
+                  className={`incident-status ${touristIncidentStatusBadgeClass(
+                    selectedIncident.status,
+                  )}`}
+                >
+                  {touristIncidentStatusLabel(
+                    selectedIncident.status,
+                  )}
+                </span>
+              </div>
             </header>
 
             <p className="tourist-incident-update__reference">
               Incident ref{' '}
-              <span title={activeIncident.id}>
-                {activeIncident.id.slice(0, 8)}
+              <span title={selectedIncident.id}>
+                {selectedIncident.id.slice(0, 8)}
               </span>
             </p>
 
             <IncidentConversation
-              key={activeIncident.id}
-              incidentId={activeIncident.id}
+              key={selectedIncident.id}
+              incidentId={selectedIncident.id}
               incidentStatus={
-                activeIncident.status
+                selectedIncident.status
               }
               viewer="TOURIST"
               mode="update"
@@ -499,6 +828,7 @@ export function SosPanel({
           </section>
         ) : (
           <section
+            id="tourist-incident-update"
             className="tourist-incident-update tourist-incident-update--placeholder"
             aria-label="Incident message status"
           >

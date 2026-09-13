@@ -28,6 +28,12 @@ const environmentSchema = z
     SUPABASE_URL: z.string().url().optional(),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
+    INCIDENT_MEDIA_STORAGE_BUCKET: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .optional(),
   })
   .superRefine((config, context) => {
     const hasUrl = config.SUPABASE_URL !== undefined;
@@ -35,6 +41,8 @@ const environmentSchema = z
       config.SUPABASE_PUBLISHABLE_KEY !== undefined;
     const hasSecretKey =
       config.SUPABASE_SECRET_KEY !== undefined;
+    const hasIncidentMediaStorageBucket =
+      config.INCIDENT_MEDIA_STORAGE_BUCKET !== undefined;
 
     if (hasUrl !== hasPublishableKey) {
       context.addIssue({
@@ -55,6 +63,18 @@ const environmentSchema = z
         path: ['SUPABASE_SECRET_KEY'],
         message:
           'SUPABASE_SECRET_KEY requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.',
+      });
+    }
+
+    if (
+      hasIncidentMediaStorageBucket &&
+      (!hasUrl || !hasPublishableKey || !hasSecretKey)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['INCIDENT_MEDIA_STORAGE_BUCKET'],
+        message:
+          'INCIDENT_MEDIA_STORAGE_BUCKET requires complete server-side Supabase configuration.',
       });
     }
   });

@@ -59,40 +59,41 @@ type GoogleMapMode =
   | 'HYBRID'
   | 'TERRAIN';
 
+type ActiveIncidentStatus =
+  Exclude<
+    IncidentStatus,
+    'RESOLVED' | 'CLOSED'
+  >;
+
 type MapLifecycleFilter =
-  | 'ALL'
   | 'ACTIVE_LIFECYCLE'
-  | 'COMPLETED'
-  | IncidentStatus;
+  | ActiveIncidentStatus;
 
 type MapLocationFilter =
   | 'ALL'
   | 'MAPPED'
   | 'UNMAPPED';
 
+function isActiveIncident(
+  incident: SocIncidentView,
+): boolean {
+  return (
+    incident.status !== 'RESOLVED' &&
+    incident.status !== 'CLOSED'
+  );
+}
+
 function matchesMapLifecycleFilter(
   incident: SocIncidentView,
   filter: MapLifecycleFilter,
 ): boolean {
-  switch (filter) {
-    case 'ALL':
-      return true;
-
-    case 'ACTIVE_LIFECYCLE':
-      return (
-        incident.status !== 'RESOLVED' &&
-        incident.status !== 'CLOSED'
-      );
-
-    case 'COMPLETED':
-      return (
-        incident.status === 'RESOLVED' ||
-        incident.status === 'CLOSED'
-      );
-
-    default:
-      return incident.status === filter;
+  if (
+    filter === 'ACTIVE_LIFECYCLE'
+  ) {
+    return true;
   }
+
+  return incident.status === filter;
 }
 
 interface GoogleMapModeOption {
@@ -129,25 +130,13 @@ const GOOGLE_MAP_MODE_OPTIONS:
     },
   ];
 
-const statusOrder = {
-  REPORTED: 0,
-  ACKNOWLEDGED: 1,
-  TRIAGED: 2,
-  ASSIGNED: 3,
-  RESPONDING: 4,
-  RESOLVED: 5,
-  CLOSED: 6,
-} as const;
-
 const legendStatuses:
-  IncidentStatus[] = [
+  ActiveIncidentStatus[] = [
     'REPORTED',
     'ACKNOWLEDGED',
     'TRIAGED',
     'ASSIGNED',
     'RESPONDING',
-    'RESOLVED',
-    'CLOSED',
   ];
 
 let googleLoaderConfigured =
@@ -185,21 +174,20 @@ function orderIncidents(
 ): SocIncidentView[] {
   return [...incidents].sort(
     (left, right) => {
-      const stateDifference =
-        statusOrder[left.status] -
-        statusOrder[right.status];
-
-      if (stateDifference !== 0) {
-        return stateDifference;
-      }
-
-      return (
-        new Date(
-          left.createdAt,
-        ).getTime() -
+      const createdAtDifference =
         new Date(
           right.createdAt,
-        ).getTime()
+        ).getTime() -
+        new Date(
+          left.createdAt,
+        ).getTime();
+
+      if (createdAtDifference !== 0) {
+        return createdAtDifference;
+      }
+
+      return left.id.localeCompare(
+        right.id,
       );
     },
   );
@@ -621,10 +609,19 @@ export function GoogleIncidentOperationalMap({
       [incidents],
     );
 
-  const lifecycleFilteredIncidents =
+  const activeIncidents =
     useMemo(
       () =>
         orderedIncidents.filter(
+          isActiveIncident,
+        ),
+      [orderedIncidents],
+    );
+
+  const lifecycleFilteredIncidents =
+    useMemo(
+      () =>
+        activeIncidents.filter(
           (incident) =>
             matchesMapLifecycleFilter(
               incident,
@@ -632,8 +629,8 @@ export function GoogleIncidentOperationalMap({
             ),
         ),
       [
+        activeIncidents,
         lifecycleFilter,
-        orderedIncidents,
       ],
     );
 
@@ -1602,15 +1599,7 @@ export function GoogleIncidentOperationalMap({
               >
                 <optgroup label="Map views">
                   <option value="ACTIVE_LIFECYCLE">
-                    Active lifecycle
-                  </option>
-
-                  <option value="ALL">
-                    All incidents
-                  </option>
-
-                  <option value="COMPLETED">
-                    Completed
+                    All active incidents
                   </option>
                 </optgroup>
 
@@ -1635,20 +1624,13 @@ export function GoogleIncidentOperationalMap({
                     Responding
                   </option>
 
-                  <option value="RESOLVED">
-                    Resolved
-                  </option>
-
-                  <option value="CLOSED">
-                    Closed
-                  </option>
                 </optgroup>
               </select>
             </label>
 
             <span className="soc-map-filter-summary">
               Showing {visibleIncidents.length} of{' '}
-              {orderedIncidents.length} incidents
+              {activeIncidents.length} incidents
             </span>
           </div>
 
@@ -1677,7 +1659,7 @@ export function GoogleIncidentOperationalMap({
                 locationFilter === 'ALL'
               }
             >
-              <span>All incidents</span>
+              <span>All active</span>
               <strong>
                 {
                   lifecycleFilteredIncidents
@@ -1685,7 +1667,7 @@ export function GoogleIncidentOperationalMap({
                 }
               </strong>
               <small>
-                Current lifecycle view
+                Current active status view
               </small>
             </button>
 
@@ -2046,32 +2028,91 @@ export function GoogleIncidentOperationalMap({
         className="soc-map-records"
         aria-labelledby="soc-google-map-records-title"
       >
-        <div>
-          <span className="app-page__eyebrow">
-            Accessible operational records
-          </span>
+        <div className="soc-map-records__heading">
+          <div>
+            <span className="app-page__eyebrow">
+              Accessible operational records
+            </span>
 
-          <h2 id="soc-google-map-records-title">
-            Incident snapshots
-          </h2>
+            <h2 id="soc-google-map-records-title">
+              Incident snapshots
+            </h2>
 
-          <p>
-            Incidents in the current map view remain
-            accessible here, including records without
-            a plottable location.
-          </p>
+            <p>
+              Active incidents in the current map view remain
+              accessible here, including records without
+              a plottable location.
+            </p>
+          </div>
+
+          {hasSuccessfulLoad ? (
+            <div className="soc-map-records__controls">
+              <label className="soc-map-filter-control">
+                <span>Incident filter</span>
+
+                <select
+                  value={lifecycleFilter}
+                  onChange={(event) => {
+                    setLifecycleFilter(
+                      event.target
+                        .value as MapLifecycleFilter,
+                    );
+                    setSelectedIncidentId(
+                      null,
+                    );
+                    infoWindowRef.current
+                      ?.close();
+                  }}
+                >
+                  <optgroup label="Incident views">
+                    <option value="ACTIVE_LIFECYCLE">
+                      All active incidents
+                    </option>
+                  </optgroup>
+
+                  <optgroup label="Exact status">
+                    <option value="REPORTED">
+                      Received
+                    </option>
+
+                    <option value="ACKNOWLEDGED">
+                      Acknowledged
+                    </option>
+
+                    <option value="TRIAGED">
+                      Triaged
+                    </option>
+
+                    <option value="ASSIGNED">
+                      Assigned
+                    </option>
+
+                    <option value="RESPONDING">
+                      Responding
+                    </option>
+
+                  </optgroup>
+                </select>
+              </label>
+
+              <span className="soc-map-filter-summary">
+                Showing {visibleIncidents.length} of{' '}
+                {activeIncidents.length} incidents
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {hasSuccessfulLoad &&
-        orderedIncidents.length ===
+        activeIncidents.length ===
           0 &&
         !loading ? (
           <div className="soc-queue-empty">
             <strong>
-              No persisted SOS incidents
+              No active SOS incidents
             </strong>
             <p>
-              An empty platform view is not a
+              An empty operational map is not a
               claim that no real-world
               emergency or hazard exists.
             </p>
@@ -2079,7 +2120,7 @@ export function GoogleIncidentOperationalMap({
         ) : null}
 
         {hasSuccessfulLoad &&
-        orderedIncidents.length > 0 &&
+        activeIncidents.length > 0 &&
         visibleIncidents.length === 0 &&
         !loading ? (
           <div className="soc-queue-empty soc-map-records__filtered-empty">
@@ -2088,8 +2129,8 @@ export function GoogleIncidentOperationalMap({
             </strong>
 
             <p>
-              Change the lifecycle or location filter
-              to review other persisted records.
+              Change the status or location filter
+              to review other active records.
             </p>
           </div>
         ) : null}

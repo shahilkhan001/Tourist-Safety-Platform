@@ -220,6 +220,14 @@ export function LocationSafetyPanel({
   const mountedRef =
     useRef(true);
 
+  const statusPanelRef =
+    useRef<HTMLElement | null>(
+      null,
+    );
+
+  const scrollToStatusOnResultRef =
+    useRef(false);
+
   const [monitorState, setMonitorState] =
     useState<MonitorState>('idle');
 
@@ -255,6 +263,35 @@ export function LocationSafetyPanel({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (
+      !result ||
+      !scrollToStatusOnResultRef.current
+    ) {
+      return;
+    }
+
+    scrollToStatusOnResultRef.current =
+      false;
+
+    const frame =
+      window.requestAnimationFrame(
+        () => {
+          statusPanelRef.current
+            ?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            });
+        },
+      );
+
+    return () => {
+      window.cancelAnimationFrame(
+        frame,
+      );
+    };
+  }, [result]);
 
   async function sendPosition(
     position: GeolocationPosition,
@@ -368,6 +405,8 @@ export function LocationSafetyPanel({
 
     watchIdRef.current = null;
     pendingPositionRef.current = null;
+    scrollToStatusOnResultRef.current =
+      false;
     setMonitorState('idle');
   }
 
@@ -404,6 +443,9 @@ export function LocationSafetyPanel({
     if (watchIdRef.current !== null) {
       return;
     }
+
+    scrollToStatusOnResultRef.current =
+      true;
 
     const watchId =
       navigator.geolocation.watchPosition(
@@ -477,6 +519,7 @@ export function LocationSafetyPanel({
       </section>
 
       <section
+        ref={statusPanelRef}
         className="location-safety__status-panel"
         aria-label="Location safety status"
       >

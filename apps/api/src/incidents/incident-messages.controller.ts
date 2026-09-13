@@ -3,14 +3,18 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   InternalServerErrorException,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { z } from 'zod';
 import {
   UserRole,
@@ -32,15 +36,26 @@ import {
 } from '../auth/provider-auth.guard';
 import {
   createIncidentTextMessageBodySchema,
+  createIncidentVoiceMessageBodySchema,
   listIncidentMessagesQuerySchema,
 } from './incident-input.schemas';
 import {
   IncidentMessagesService,
 } from './incident-messages.service';
+import {
+  MAX_VOICE_INCIDENT_MEDIA_BYTES,
+} from './voice-incident-media.validator';
 import type {
   CreateIncidentMessageResultView,
   IncidentMessageHistoryView,
+  IncidentVoicePlaybackView,
 } from './incident.types';
+
+interface UploadedIncidentVoiceFile {
+  buffer: Buffer;
+  mimetype: string;
+  size: number;
+}
 
 @Controller(
   'api/v1/incidents/:incidentId/messages',
@@ -126,6 +141,101 @@ export class IncidentMessagesController {
         user.id,
         user.role,
         input,
+      );
+  }
+
+  @Post('voice')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize:
+          MAX_VOICE_INCIDENT_MEDIA_BYTES,
+        files: 1,
+        fields: 1,
+        parts: 3,
+        fieldSize: 128,
+      },
+    }),
+  )
+  async createVoiceMessage(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+    @UploadedFile()
+    file:
+      | UploadedIncidentVoiceFile
+      | undefined,
+  ): Promise<CreateIncidentMessageResultView> {
+    const user =
+      this.requireApplicationUser(
+        request,
+      );
+
+    const input =
+      this.parseInput(
+        createIncidentVoiceMessageBodySchema,
+        body,
+      );
+
+    if (!file) {
+      throw new BadRequestException(
+        'A voice recording file is required.',
+      );
+    }
+
+    return this.incidentMessagesService
+      .createVoiceMessage(
+        incidentId,
+        user.id,
+        user.role,
+        input,
+        {
+          bytes: file.buffer,
+          declaredMimeType:
+            file.mimetype,
+        },
+      );
+  }
+
+  @Post(':messageId/voice-playback')
+  @Header('Cache-Control', 'no-store')
+  async createVoicePlayback(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Param(
+      'messageId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    messageId: string,
+  ): Promise<IncidentVoicePlaybackView> {
+    const user =
+      this.requireApplicationUser(
+        request,
+      );
+
+    return this.incidentMessagesService
+      .createVoicePlayback(
+        incidentId,
+        messageId,
+        user.id,
+        user.role,
       );
   }
 

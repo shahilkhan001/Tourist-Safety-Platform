@@ -667,7 +667,7 @@ test('responder-option failure preserves authoritative TRIAGED detail and disabl
   },
 );
 
-test('SOC queue orders lifecycle states and navigates through the development detail harness',
+test('SOC queue orders newest incidents first and navigates through the development detail harness',
   async ({ page }) => {
     const reported =
       makeIncidentAtStatus(
@@ -686,6 +686,13 @@ test('SOC queue orders lifecycle states and navigates through the development de
         'CLOSED',
         incidentIdC,
       );
+
+    reported.createdAt =
+      '2026-09-07T06:30:00.000Z';
+    responding.createdAt =
+      '2026-09-07T06:31:00.000Z';
+    closed.createdAt =
+      '2026-09-07T06:32:00.000Z';
 
     await page.route(
       '**/api/v1/soc/incidents',
@@ -737,23 +744,25 @@ test('SOC queue orders lifecycle states and navigates through the development de
         '.soc-incident-card .incident-status',
       ),
     ).toHaveText([
-      'Received',
-      'Response in progress',
       'Closed',
+      'Response in progress',
+      'Received',
     ]);
 
-    const firstCard =
+    const reportedCard =
       page.locator(
         '.soc-incident-card',
-      ).first();
+      ).filter({
+        hasText: incidentIdA,
+      });
 
     await expect(
-      firstCard.getByText(
+      reportedCard.getByText(
         '27.32500, 88.62500',
       ),
     ).toBeVisible();
 
-    await firstCard
+    await reportedCard
       .getByRole('link', {
         name: 'Open incident',
       })

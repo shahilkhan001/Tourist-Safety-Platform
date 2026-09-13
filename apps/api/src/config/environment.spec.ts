@@ -116,6 +116,40 @@ describe('validateEnvironment', () => {
     });
   });
 
+  it('accepts private incident-media storage configuration', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        ...validSupabaseConfig,
+        SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
+        INCIDENT_MEDIA_STORAGE_BUCKET: 'incident-voice',
+      }).INCIDENT_MEDIA_STORAGE_BUCKET,
+    ).toBe('incident-voice');
+  });
+
+  it('rejects an incident-media storage bucket without server-side Supabase access', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        ...validSupabaseConfig,
+        INCIDENT_MEDIA_STORAGE_BUCKET: 'incident-voice',
+      }),
+    ).toThrow(
+      'INCIDENT_MEDIA_STORAGE_BUCKET requires complete server-side Supabase configuration.',
+    );
+  });
+
+  it('rejects a blank incident-media storage bucket name', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        ...validSupabaseConfig,
+        SUPABASE_SECRET_KEY: 'test-server-only-secret-key',
+        INCIDENT_MEDIA_STORAGE_BUCKET: '   ',
+      }),
+    ).toThrow('Invalid environment configuration');
+  });
+
   it('accepts an explicit geofence-event retention period', () => {
     expect(
       validateEnvironment({

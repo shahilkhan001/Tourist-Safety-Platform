@@ -20,6 +20,9 @@ const socToken =
 const incidentId =
   '91000000-0000-4000-8000-000000000001';
 
+const closedConversationIncidentId =
+  '91100000-0000-4000-8000-000000000002';
+
 const touristUserId =
   '92000000-0000-4000-8000-000000000001';
 
@@ -102,9 +105,18 @@ interface TestMessage {
     | 'SOC_OPERATOR'
     | 'SOC_SUPERVISOR';
   clientMessageId: string | null;
-  type: 'TEXT';
-  textContent: string;
-  attachment: null;
+  type: 'TEXT' | 'VOICE';
+  textContent: string | null;
+  attachment:
+    | {
+        id: string;
+        mediaType: 'VOICE';
+        mimeType: string;
+        sizeBytes: string;
+        durationMs: number;
+        createdAt: string;
+      }
+    | null;
   createdAt: string;
 }
 
@@ -281,6 +293,214 @@ function makeMessage({
   };
 }
 
+
+function makeVoiceMessage({
+  id,
+  senderUserId,
+  senderRole,
+  clientMessageId = null,
+  durationMs = 1_000,
+  createdAt = messageAt,
+}: {
+  id: string;
+  senderUserId: string;
+  senderRole:
+    TestMessage['senderRole'];
+  clientMessageId?: string | null;
+  durationMs?: number;
+  createdAt?: string;
+}): TestMessage {
+  return {
+    id,
+    incidentId,
+    senderUserId,
+    senderRole,
+    clientMessageId,
+    type: 'VOICE',
+    textContent: null,
+    attachment: {
+      id:
+        `${id.slice(0, -1)}a`,
+      mediaType: 'VOICE',
+      mimeType: 'audio/webm',
+      sizeBytes: '512',
+      durationMs,
+      createdAt,
+    },
+    createdAt,
+  };
+}
+
+async function installVoiceBrowserMocks(
+  page: Page,
+) {
+  await page.addInitScript(() => {
+    Object.defineProperty(
+      navigator,
+      'mediaDevices',
+      {
+        configurable: true,
+        value: {
+          getUserMedia: async () => ({
+            getTracks: () => [
+              {
+                stop: () => undefined,
+              },
+            ],
+          }),
+        },
+      },
+    );
+
+    class MockMediaRecorder {
+      static isTypeSupported(
+        mimeType: string,
+      ) {
+        return mimeType.startsWith(
+          'audio/webm',
+        );
+      }
+
+      state: RecordingState =
+        'inactive';
+
+      mimeType: string;
+
+      ondataavailable:
+        | ((event: BlobEvent) => void)
+        | null = null;
+
+      onstop:
+        | ((event: Event) => void)
+        | null = null;
+
+      onerror:
+        | ((event: Event) => void)
+        | null = null;
+
+      constructor(
+        _stream: MediaStream,
+        options?: MediaRecorderOptions,
+      ) {
+        this.mimeType =
+          options?.mimeType ??
+          'audio/webm';
+      }
+
+      start() {
+        this.state = 'recording';
+      }
+
+      stop() {
+        if (
+          this.state === 'inactive'
+        ) {
+          return;
+        }
+
+        this.state = 'inactive';
+
+        const data =
+          new Blob(
+            [
+              new Uint8Array([
+                0x1a,
+                0x45,
+                0xdf,
+                0xa3,
+                0x42,
+                0x86,
+                0x81,
+                0x01,
+              ]),
+            ],
+            {
+              type: this.mimeType,
+            },
+          );
+
+        this.ondataavailable?.(
+          {
+            data,
+          } as BlobEvent,
+        );
+
+        this.onstop?.(
+          new Event('stop'),
+        );
+      }
+    }
+
+    Object.defineProperty(
+      window,
+      'MediaRecorder',
+      {
+        configurable: true,
+        value: MockMediaRecorder,
+      },
+    );
+
+    Object.defineProperty(
+      HTMLMediaElement.prototype,
+      'play',
+      {
+        configurable: true,
+        value: function () {
+          this.dispatchEvent(
+            new Event('play'),
+          );
+
+          return Promise.resolve();
+        },
+      },
+    );
+
+    Object.defineProperty(
+      HTMLMediaElement.prototype,
+      'pause',
+      {
+        configurable: true,
+        value: function () {
+          this.dispatchEvent(
+            new Event('pause'),
+          );
+        },
+      },
+    );
+
+    Object.defineProperty(
+      HTMLMediaElement.prototype,
+      'load',
+      {
+        configurable: true,
+        value: function () {
+          return undefined;
+        },
+      },
+    );
+  });
+
+  await page.route(
+    'https://voice.example.test/**',
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'audio/ogg',
+        body: Buffer.from([
+          0x4f,
+          0x67,
+          0x67,
+          0x53,
+          0x00,
+          0x02,
+          0x00,
+          0x00,
+        ]),
+      });
+    },
+  );
+}
+
 async function mockTouristIncident(
   page: Page,
   status:
@@ -344,6 +564,211 @@ async function mockSocIncident(
     },
   );
 }
+
+
+test(
+  'Tourist can open and pin a specific incident conversation, including closed history',
+  async ({ page }) => {
+    const newestActive =
+      makeTouristIncident(
+        'ACKNOWLEDGED',
+      );
+
+    newestActive.createdAt =
+      '2026-09-10T00:20:00.000Z';
+    newestActive.updatedAt =
+      newestActive.createdAt;
+
+    const closedHistory = {
+      ...makeTouristIncident(
+        'CLOSED',
+      ),
+      id:
+        closedConversationIncidentId,
+      clientRequestId:
+        '93000000-0000-4000-8000-000000000002',
+      createdAt:
+        '2026-09-10T00:05:00.000Z',
+      updatedAt:
+        '2026-09-10T00:25:00.000Z',
+    };
+
+    await page.route(
+      '**/api/v1/incidents/me',
+      async (route) => {
+        if (
+          await fulfillOptions(route)
+        ) {
+          return;
+        }
+
+        expect(
+          route.request()
+            .headers()
+            .authorization,
+        ).toBe(
+          `Bearer ${touristToken}`,
+        );
+
+        /*
+         * Intentionally return history first. The dashboard
+         * must derive its own newest-active fallback.
+         */
+        await fulfillJson(
+          route,
+          [
+            closedHistory,
+            newestActive,
+          ],
+        );
+      },
+    );
+
+    await page.route(
+      '**/api/v1/incidents/*/messages*',
+      async (route) => {
+        if (
+          await fulfillOptions(route)
+        ) {
+          return;
+        }
+
+        expect(
+          route.request()
+            .headers()
+            .authorization,
+        ).toBe(
+          `Bearer ${touristToken}`,
+        );
+
+        expect(
+          route.request().method(),
+        ).toBe('GET');
+
+        await fulfillJson(
+          route,
+          {
+            messages: [],
+            nextCursor: null,
+          },
+        );
+      },
+    );
+
+    await page.goto(
+      `${touristHarnessPath}?incident=${closedConversationIncidentId}#tourist-incident-update`,
+    );
+
+    const reference =
+      page.locator(
+        '.tourist-incident-update__reference',
+      );
+
+    await expect(
+      reference,
+    ).toContainText(
+      closedConversationIncidentId.slice(
+        0,
+        8,
+      ),
+    );
+
+    await expect(
+      page.getByText(
+        'Conversation is read-only',
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible();
+
+    const pinButton =
+      page.getByRole(
+        'button',
+        {
+          name:
+            'Pin conversation',
+        },
+      );
+
+    await expect(
+      pinButton,
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await pinButton.click();
+
+    await expect(
+      page.getByRole(
+        'button',
+        {
+          name:
+            'Unpin conversation',
+        },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    /*
+     * The one-time query selection has been consumed.
+     * The closed conversation now survives refresh only
+     * because the tourist explicitly pinned it.
+     */
+    await page.reload();
+
+    await expect(
+      reference,
+    ).toContainText(
+      closedConversationIncidentId.slice(
+        0,
+        8,
+      ),
+    );
+
+    await expect(
+      page.getByText(
+        'Conversation is read-only',
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible();
+
+    await page
+      .getByRole(
+        'button',
+        {
+          name:
+            'Unpin conversation',
+        },
+      )
+      .click();
+
+    await page.reload();
+
+    await expect(
+      reference,
+    ).toContainText(
+      incidentId.slice(
+        0,
+        8,
+      ),
+    );
+
+    await expect(
+      page.getByText(
+        'Conversation is read-only',
+        {
+          exact: true,
+        },
+      ),
+    ).toHaveCount(0);
+  },
+);
 
 test(
   'Tourist loads incident conversation history and stores a text message',
@@ -617,8 +1042,12 @@ test(
 );
 
 test(
-  'SOC reads tourist messages and can add incident communication while resolved',
+  'SOC reads tourist messages and can send text and private voice communication while resolved',
   async ({ page }) => {
+    await installVoiceBrowserMocks(
+      page,
+    );
+
     await mockSocIncident(
       page,
       'RESOLVED',
@@ -636,8 +1065,10 @@ test(
       }),
     ];
 
+    let playbackPostCount = 0;
+
     await page.route(
-      `**/api/v1/incidents/${incidentId}/messages*`,
+      `**/api/v1/incidents/${incidentId}/messages**`,
       async (route) => {
         if (
           await fulfillOptions(route)
@@ -645,17 +1076,26 @@ test(
           return;
         }
 
+        const request =
+          route.request();
+
+        const pathname =
+          new URL(
+            request.url(),
+          ).pathname;
+
         expect(
-          route.request()
-            .headers()
+          request.headers()
             .authorization,
         ).toBe(
           `Bearer ${socToken}`,
         );
 
         if (
-          route.request().method() ===
-          'GET'
+          request.method() ===
+            'GET' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages`
         ) {
           await fulfillJson(
             route,
@@ -667,40 +1107,141 @@ test(
           return;
         }
 
-        const body =
-          route.request()
-            .postDataJSON() as
-            SubmittedMessage;
+        if (
+          request.method() ===
+            'POST' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages/voice`
+        ) {
+          const contentType =
+            request.headers()[
+              'content-type'
+            ];
 
-        expect(body.text)
-          .toBe(
-            'Your update is recorded. Continue following the on-site safety guidance.',
+          expect(
+            contentType,
+          ).toContain(
+            'multipart/form-data; boundary=',
           );
 
-        const stored =
-          makeMessage({
-            id:
-              '95000000-0000-4000-8000-000000000005',
-            senderUserId:
-              operatorUserId,
-            senderRole:
-              'SOC_OPERATOR',
-            text: body.text,
-            clientMessageId:
-              body.clientMessageId,
-            createdAt:
-              '2026-09-10T00:21:00.000Z',
-          });
+          const body =
+            request.postData() ?? '';
 
-        messages.push(stored);
+          const idMatch =
+            body.match(
+              /name="clientMessageId"\r?\n\r?\n([0-9a-f-]{36})/i,
+            );
 
-        await fulfillJson(
-          route,
-          {
-            created: true,
-            message: stored,
-          },
-          201,
+          expect(idMatch)
+            .not.toBeNull();
+
+          expect(body)
+            .toContain(
+              'filename="voice-note.webm"',
+            );
+
+          expect(body)
+            .toContain(
+              'Content-Type: audio/webm',
+            );
+
+          const storedVoice =
+            makeVoiceMessage({
+              id:
+                '95000000-0000-4000-8000-000000000025',
+              senderUserId:
+                operatorUserId,
+              senderRole:
+                'SOC_OPERATOR',
+              clientMessageId:
+                idMatch?.[1] ?? '',
+              durationMs: 2_400,
+              createdAt:
+                '2026-09-10T00:22:00.000Z',
+            });
+
+          messages.push(
+            storedVoice,
+          );
+
+          await fulfillJson(
+            route,
+            {
+              created: true,
+              message:
+                storedVoice,
+            },
+            201,
+          );
+          return;
+        }
+
+        if (
+          request.method() ===
+            'POST' &&
+          pathname.endsWith(
+            '/voice-playback',
+          )
+        ) {
+          playbackPostCount += 1;
+
+          await fulfillJson(
+            route,
+            {
+              url:
+                'https://voice.example.test/soc-created.webm?token=short-lived',
+              expiresAt:
+                '2026-09-10T00:28:00.000Z',
+            },
+          );
+          return;
+        }
+
+        if (
+          request.method() ===
+            'POST' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages`
+        ) {
+          const body =
+            request.postDataJSON() as
+              SubmittedMessage;
+
+          expect(body.text)
+            .toBe(
+              'Your update is recorded. Continue following the on-site safety guidance.',
+            );
+
+          const stored =
+            makeMessage({
+              id:
+                '95000000-0000-4000-8000-000000000005',
+              senderUserId:
+                operatorUserId,
+              senderRole:
+                'SOC_OPERATOR',
+              text: body.text,
+              clientMessageId:
+                body.clientMessageId,
+              createdAt:
+                '2026-09-10T00:21:00.000Z',
+            });
+
+          messages.push(stored);
+
+          await fulfillJson(
+            route,
+            {
+              created: true,
+              message: stored,
+            },
+            201,
+          );
+          return;
+        }
+
+        throw new Error(
+          `Unexpected SOC incident message request: ${request.method()} ${pathname}`,
         );
       },
     );
@@ -721,6 +1262,16 @@ test(
         {
           name:
             'Close incident',
+        },
+      ),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole(
+        'button',
+        {
+          name:
+            'Record voice note',
         },
       ),
     ).toBeVisible();
@@ -754,6 +1305,510 @@ test(
           'Your update is recorded. Continue following the on-site safety guidance.',
       }),
     ).toBeVisible();
+
+    await page
+      .getByRole('button', {
+        name: 'Record voice note',
+      })
+      .click();
+
+    await expect(
+      page.getByText(
+        /^Recording 0:0[0-9]$/,
+      ),
+    ).toBeVisible();
+
+    await page
+      .getByRole('button', {
+        name: 'Stop',
+      })
+      .click();
+
+    await expect(
+      page.getByLabel(
+        'Voice note preview',
+      ),
+    ).toHaveCount(1);
+
+    await page
+      .getByRole('button', {
+        name: 'Send voice note',
+      })
+      .click();
+
+    const sentVoice =
+      page.locator(
+        '.incident-conversation__message--sent',
+      ).filter({
+        has:
+          page.getByRole(
+            'button',
+            {
+              name:
+                'Play voice note',
+            },
+          ),
+      });
+
+    await expect(
+      sentVoice,
+    ).toBeVisible();
+
+    expect(
+      playbackPostCount,
+    ).toBe(0);
+
+    await sentVoice
+      .getByRole('button', {
+        name: 'Play voice note',
+      })
+      .click();
+
+    expect(
+      playbackPostCount,
+    ).toBe(0);
+  },
+);
+
+test(
+  'Tourist records, previews, retries, stores, and plays a private voice note',
+  async ({ page }) => {
+    await installVoiceBrowserMocks(
+      page,
+    );
+
+    await mockTouristIncident(
+      page,
+    );
+
+    const messages: TestMessage[] =
+      [];
+
+    const submittedVoiceIds:
+      string[] = [];
+
+    let voicePostCount = 0;
+    let playbackPostCount = 0;
+
+    await page.route(
+      `**/api/v1/incidents/${incidentId}/messages**`,
+      async (route) => {
+        if (
+          await fulfillOptions(route)
+        ) {
+          return;
+        }
+
+        const request =
+          route.request();
+
+        const pathname =
+          new URL(
+            request.url(),
+          ).pathname;
+
+        expect(
+          request.headers()
+            .authorization,
+        ).toBe(
+          `Bearer ${touristToken}`,
+        );
+
+        if (
+          request.method() ===
+            'GET' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages`
+        ) {
+          await fulfillJson(
+            route,
+            {
+              messages,
+              nextCursor: null,
+            },
+          );
+          return;
+        }
+
+        if (
+          request.method() ===
+            'POST' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages/voice`
+        ) {
+          const contentType =
+            request.headers()[
+              'content-type'
+            ];
+
+          expect(
+            contentType,
+          ).toContain(
+            'multipart/form-data; boundary=',
+          );
+
+          const body =
+            request.postData() ?? '';
+
+          const idMatch =
+            body.match(
+              /name="clientMessageId"\r?\n\r?\n([0-9a-f-]{36})/i,
+            );
+
+          expect(idMatch)
+            .not.toBeNull();
+
+          submittedVoiceIds.push(
+            idMatch?.[1] ?? '',
+          );
+
+          expect(body)
+            .toContain(
+              'filename="voice-note.webm"',
+            );
+
+          expect(body)
+            .toContain(
+              'Content-Type: audio/webm',
+            );
+
+          expect(body)
+            .not.toContain(
+              'Content-Type: audio/webm;codecs=opus',
+            );
+
+          voicePostCount += 1;
+
+          if (
+            voicePostCount === 1
+          ) {
+            await route.abort(
+              'failed',
+            );
+            return;
+          }
+
+          const stored =
+            makeVoiceMessage({
+              id:
+                '95000000-0000-4000-8000-000000000020',
+              senderUserId:
+                touristUserId,
+              senderRole:
+                'TOURIST',
+              clientMessageId:
+                submittedVoiceIds[
+                  submittedVoiceIds.length -
+                    1
+                ],
+            });
+
+          messages.push(
+            stored,
+          );
+
+          await fulfillJson(
+            route,
+            {
+              created: false,
+              message: stored,
+            },
+            201,
+          );
+          return;
+        }
+
+        if (
+          request.method() ===
+            'POST' &&
+          pathname.endsWith(
+            '/voice-playback',
+          )
+        ) {
+          playbackPostCount += 1;
+
+          await fulfillJson(
+            route,
+            {
+              url:
+                'https://voice.example.test/tourist.webm?token=short-lived',
+              expiresAt:
+                '2026-09-10T00:18:00.000Z',
+            },
+          );
+          return;
+        }
+
+        throw new Error(
+          `Unexpected incident message request: ${request.method()} ${pathname}`,
+        );
+      },
+    );
+
+    await page.goto(
+      touristHarnessPath,
+    );
+
+    await page
+      .getByRole('button', {
+        name: 'Record voice note',
+      })
+      .click();
+
+    await expect(
+      page.getByText(
+        /^Recording 0:0[0-9]$/,
+      ),
+    ).toBeVisible();
+
+    await page
+      .getByRole('button', {
+        name: 'Stop',
+      })
+      .click();
+
+    await expect(
+      page.getByLabel(
+        'Voice note preview',
+      ),
+    ).toHaveCount(1);
+
+    await page
+      .getByRole('button', {
+        name: 'Send voice note',
+      })
+      .click();
+
+    await expect(
+      page.getByText(
+        'did not confirm whether this voice note was stored',
+        {
+          exact: false,
+        },
+      ),
+    ).toBeVisible();
+
+    await page
+      .getByRole('button', {
+        name: 'Send voice note',
+      })
+      .click();
+
+    expect(
+      submittedVoiceIds,
+    ).toHaveLength(2);
+
+    expect(
+      submittedVoiceIds[0],
+    ).toBe(
+      submittedVoiceIds[1],
+    );
+
+    await expect(
+      page.locator(
+        '.incident-conversation__message--sent',
+      ).filter({
+        has:
+          page.getByRole(
+            'button',
+            {
+              name: 'Play voice note',
+            },
+          ),
+      }),
+    ).toBeVisible();
+
+    expect(
+      playbackPostCount,
+    ).toBe(0);
+
+    await page
+      .getByRole('button', {
+        name: 'Play voice note',
+      })
+      .click();
+
+    expect(
+      playbackPostCount,
+    ).toBe(0);
+
+    const storedVoiceMessage =
+      page.locator(
+        '.incident-conversation__message--sent',
+      ).filter({
+        has:
+          page.getByRole(
+            'button',
+            {
+              name:
+                /^(Play|Pause) voice note$/,
+            },
+          ),
+      });
+
+    const playbackAudio =
+      storedVoiceMessage.locator(
+        'audio',
+      );
+
+    await expect(
+      playbackAudio,
+    ).toHaveAttribute(
+      'src',
+      /^blob:/,
+    );
+
+    await storedVoiceMessage
+      .getByRole('button', {
+        name: 'Pause voice note',
+      })
+      .click();
+
+    await expect(
+      playbackAudio,
+    ).not.toHaveAttribute('src');
+
+    await expect(
+      storedVoiceMessage
+        .getByRole('button', {
+          name: 'Play voice note',
+        }),
+    ).toBeVisible();
+  },
+);
+
+test(
+  'SOC can play a stored voice note from closed history but cannot record one',
+  async ({ page }) => {
+    await installVoiceBrowserMocks(
+      page,
+    );
+
+    await mockSocIncident(
+      page,
+      'CLOSED',
+    );
+
+    const voiceMessage =
+      makeVoiceMessage({
+        id:
+          '95000000-0000-4000-8000-000000000021',
+        senderUserId:
+          touristUserId,
+        senderRole:
+          'TOURIST',
+        durationMs: 2_400,
+      });
+
+    let playbackPostCount = 0;
+
+    await page.route(
+      `**/api/v1/incidents/${incidentId}/messages**`,
+      async (route) => {
+        if (
+          await fulfillOptions(route)
+        ) {
+          return;
+        }
+
+        const request =
+          route.request();
+
+        const pathname =
+          new URL(
+            request.url(),
+          ).pathname;
+
+        expect(
+          request.headers()
+            .authorization,
+        ).toBe(
+          `Bearer ${socToken}`,
+        );
+
+        if (
+          request.method() ===
+            'GET' &&
+          pathname ===
+            `/api/v1/incidents/${incidentId}/messages`
+        ) {
+          await fulfillJson(
+            route,
+            {
+              messages: [
+                voiceMessage,
+              ],
+              nextCursor: null,
+            },
+          );
+          return;
+        }
+
+        if (
+          request.method() ===
+            'POST' &&
+          pathname.endsWith(
+            '/voice-playback',
+          )
+        ) {
+          playbackPostCount += 1;
+
+          await fulfillJson(
+            route,
+            {
+              url:
+                'https://voice.example.test/soc.webm?token=short-lived',
+              expiresAt:
+                '2026-09-10T00:28:00.000Z',
+            },
+          );
+          return;
+        }
+
+        throw new Error(
+          `Unexpected SOC incident message request: ${request.method()} ${pathname}`,
+        );
+      },
+    );
+
+    await page.goto(
+      socHarnessPath,
+    );
+
+    await expect(
+      page.getByText(
+        'Conversation is read-only',
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole('button', {
+        name: 'Record voice note',
+      }),
+    ).toHaveCount(0);
+
+    await expect
+      .poll(
+        () => playbackPostCount,
+      )
+      .toBe(1);
+
+    await page
+      .getByRole('button', {
+        name: 'Play voice note',
+      })
+      .click();
+
+    expect(
+      playbackPostCount,
+    ).toBe(1);
+
+    await expect(
+      page.getByLabel('Message'),
+    ).toHaveCount(0);
   },
 );
 

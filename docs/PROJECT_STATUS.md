@@ -492,7 +492,7 @@ Master Plan stages:
 - Stage 7 — Core SOS: COMPLETE
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
 - Stage 9 — Authenticated Realtime: COMPLETE
-- Stage 10 — Incident Communication: IN PROGRESS (Stage 10A text communication complete locally; Stage 10B voice communication not started)
+- Stage 10 — Incident Communication: IN PROGRESS (Stage 10A complete and remotely verified; Stage 10B implementation and local verification complete; final commit, push, and exact remote CI verification pending)
 - Stage 11 — Triage Engine: NOT STARTED
 - Stage 12 — Responder Workflow: NOT STARTED
 - Stage 13 — Native Android Application: NOT STARTED
@@ -2050,3 +2050,250 @@ Server-side authorization must protect upload and playback access.
 The next Stage 10 implementation work is **Stage 10B — private voice communication**.
 
 Stage 10A must be committed, pushed, and exact remote CI-verified before Stage 10B begins.
+
+---
+
+## Stage 10B — Private Incident Voice Communication complete locally — 2026-09-13
+
+**Stage 10B local implementation and verification gates: PASSED.**
+
+Stage 10B extends the persisted Stage 10 incident-communication model with private incident-linked voice recording, storage, authorized playback, two-way Tourist/SOC voice communication, and the final communication/dashboard refinements required for the approved Web experience.
+
+Stage 10 remains **IN PROGRESS** only until this Stage 10B working tree is committed, pushed, and its exact remote CI run is verified successfully.
+
+### Private voice-media persistence
+
+Database migration `1789056000000-Stage10VoiceIncidentCommunication` extends Stage 10 attachment persistence with voice-content integrity metadata.
+
+The tenth project migration is applied to the normal local development database.
+
+Persisted voice behavior includes:
+
+- incident-linked voice attachment metadata;
+- SHA-256 content hashes for voice idempotency/integrity handling;
+- required positive voice duration metadata;
+- existing Stage 10 incident/message relationships remain authoritative;
+- private object-storage keys remain server-internal and are not exposed in message-history responses.
+
+### Private object storage
+
+Voice recordings use a manually provisioned private Supabase Storage bucket.
+
+Current development configuration uses:
+
+`incident-voice`
+
+Security boundaries include:
+
+- the bucket is private;
+- browser/mobile clients never receive the server-only Supabase secret;
+- `SUPABASE_SECRET_KEY` remains server-only;
+- no public incident-media URL is generated;
+- voice playback uses a short-lived signed URL after backend authorization;
+- playback responses are marked for non-cacheable handling;
+- the application does not auto-create the bucket;
+- voice functionality fails in a controlled manner when private-media storage is not configured.
+
+The application enforces stricter limits than the provider bucket configuration.
+
+### Voice upload validation
+
+New incident voice recordings are constrained to:
+
+- maximum duration: **60 seconds**;
+- maximum size: **5 MiB**;
+- supported media families: WebM/Opus, Ogg/Opus, and MP4-compatible browser audio.
+
+Validation is based on actual parsed media metadata/content rather than trusting only the uploaded filename or extension.
+
+The backend derives the trusted stored extension and canonical MIME handling after validation.
+
+### Voice idempotency and persistence ordering
+
+Voice creation preserves the persistence-first Stage 10 design.
+
+The upload flow:
+
+1. authenticates and authorizes the incident/user;
+2. validates and hashes the uploaded audio;
+3. checks idempotent existing content;
+4. rejects new communication for `CLOSED` incidents;
+5. uploads to a randomized private object key outside the database transaction;
+6. starts the database transaction only after remote upload succeeds;
+7. locks/rechecks persistence state;
+8. stores attachment metadata and the `VOICE` message atomically;
+9. emits realtime invalidation only after successful persistence.
+
+The implementation does not hold a database transaction open while performing remote object-storage upload.
+
+If database persistence fails after upload, the service performs best-effort object cleanup.
+
+Concurrent duplicate/idempotent losers also perform best-effort cleanup of the redundant uploaded object.
+
+A process crash between remote upload and persistence may leave an orphaned private object; this is an accepted bounded failure mode for the current stage and can be addressed by later operational cleanup tooling.
+
+### Voice authorization and playback
+
+Voice communication uses the same incident-level authorization boundary as text communication.
+
+Current behavior:
+
+- Tourists may create/play voice communication only for their own incidents;
+- `SOC_OPERATOR` and `SOC_SUPERVISOR` may create/play voice communication for authorized incidents;
+- responders remain excluded from Stage 10 incident communication;
+- `RESOLVED` incidents remain communicable;
+- `CLOSED` incidents preserve voice history but are read-only;
+- playback authorization is checked before issuing the short-lived signed URL;
+- attachment incident ownership is verified defensively before playback;
+- storage keys and content hashes are not exposed through ordinary message-history payloads.
+
+Realtime remains invalidation/refetch only; voice media is not sent through Socket.IO.
+
+### Browser recording and playback
+
+The Web communication component now supports a compact voice workflow for Tourist and SOC users.
+
+Implemented behavior includes:
+
+- circular microphone control;
+- browser recording;
+- recording timer;
+- pause/finalize workflow;
+- discard and record-again controls;
+- preview playback before sending;
+- compact stored voice-message playback;
+- playback progress/duration presentation;
+- exclusive playback so starting another voice note stops the previous one;
+- conversation-scoped bounded Blob caching;
+- newly recorded local voice playback can reuse the local Blob instead of immediately re-downloading the stored object;
+- stored private voice playback fetches the short-lived signed object and plays a local object URL rather than depending on direct signed-URL media-element behavior.
+
+Firefox compatibility was verified using Ogg/Opus recording where supported rather than weakening backend media validation.
+
+### Tourist conversation selection and pinning
+
+The Tourist dashboard communication card now supports incident-specific historical conversation selection without merging incident histories.
+
+Emergency Activity provides `View conversation` for each persisted incident.
+
+Selection priority is:
+
+1. explicit one-time incident navigation;
+2. locally pinned incident;
+3. newest non-closed incident.
+
+Behavior includes:
+
+- historical and active incidents can be opened in the same dashboard communication card;
+- closed conversations remain visible and read-only;
+- multiple active incidents can be selected independently;
+- the pin stores only the selected incident identifier in browser local storage;
+- invalid/unavailable saved identifiers fall safely back to an authorized current incident;
+- pinning does not bypass server-side incident authorization;
+- a newly submitted SOS immediately becomes the displayed conversation and clears the previous pin;
+- the one-time incident query/anchor is consumed after navigation rather than forcing the same incident on every later refresh;
+- ordinary Tourist-dashboard refresh intentionally returns page scroll to the top while preserving the pinned incident selection state.
+
+### Tourist and SOC interface refinements
+
+The final approved Stage 10B Web state also includes related presentation/interaction refinements without changing backend safety semantics.
+
+Tourist refinements include:
+
+- initial incident-message history opens at the latest message inside the internal conversation scroll region;
+- location-monitoring result scrolls to the safety-status panel only after an explicit monitoring start/result transition;
+- message history remains incident-specific;
+- the Tourist message card preserves the approved compact outer container;
+- voice bubbles have a stable compact width while ordinary text bubbles remain content-responsive;
+- conversation pin interaction has a clear active dark-green state;
+- public-header brand, Sign in, Create account, and navigation controls now provide visible hover/press/focus feedback.
+
+SOC refinements include:
+
+- two-way private voice communication;
+- compact communication-card sizing;
+- incident-facts visual hierarchy refinement;
+- Operations Overview orders newest incidents first;
+- Operational Map incident snapshots order newest incidents first;
+- Operational Map filter controls are synchronized;
+- Operational Map now shows only active lifecycle incidents and excludes `RESOLVED` and `CLOSED` incidents from markers, snapshots, counts, selections, legend entries, and filter choices.
+
+The Operations Overview continues to retain lifecycle history rather than adopting the active-only map boundary.
+
+### Safety language and communication boundary
+
+Stage 10B does not claim that a text or voice message proves:
+
+- official emergency-service receipt;
+- external-agency dispatch;
+- responder arrival;
+- physical rescue;
+- real-world hazard resolution;
+- continuous tracking;
+- emergency-contact notification;
+- personal safety.
+
+Incident communication remains information exchanged within the platform's authenticated workflow.
+
+### Automated verification
+
+Final local verification for the Stage 10B working tree includes:
+
+- API production build: **passed**;
+- API lint: **0 warnings / 0 errors**;
+- root API unit-test gate: **72/72 tests passed across 10/10 suites**;
+- API E2E gate after the final API Stage 10B implementation: **130/130 tests passed across 13/13 suites**;
+- Web production build after the final Web refinements: **passed**;
+- consolidated affected Web regression set: **28/28 Playwright tests passed**;
+- complete Web Playwright suite: **52/52 tests passed**;
+- dependency audit: **0 vulnerabilities**;
+- database migration check: **10/10 project migrations applied**, including `Stage10VoiceIncidentCommunication1789056000000`;
+- environment/secret boundary check: real local environment files remain ignored and untracked;
+- `git diff --check`: no whitespace errors; the reported `apps/api/package.json` CRLF-to-LF message is a working-tree normalization notice only.
+
+The API E2E disposable-database verification completed successfully during Stage 10B API validation.
+
+### Manual verification
+
+Stage 10B was manually exercised in the real local browser/provider development environment.
+
+Verified behavior includes:
+
+- Tourist text communication;
+- Tourist voice recording, preview, send, and playback;
+- SOC text communication;
+- SOC voice recording, send, and playback;
+- Firefox Ogg/Opus recording compatibility;
+- private stored voice playback;
+- resolved-incident communication;
+- closed-incident read-only history;
+- Tourist Emergency Activity historical conversation selection;
+- conversation pin/unpin persistence;
+- new SOS overriding an older pinned conversation;
+- Tourist dashboard refresh/scroll behavior;
+- Tourist foreground location result scrolling;
+- SOC Operations Overview newest-first ordering;
+- SOC Operational Map synchronized filtering;
+- active-only Operational Map behavior;
+- Tourist and SOC communication-card sizing/presentation;
+- shared public-header interaction feedback.
+
+Manual verification confirms application behavior only. It does not establish external emergency-authority integration or real-world responder action.
+
+### Stage 10B boundary
+
+Stage 10B implements private persisted voice communication and completes the planned Stage 10 incident-communication capability for the current Web platform.
+
+It intentionally does **not** yet implement:
+
+- automated voice transcription;
+- AI interpretation of emergency voice;
+- responder messaging;
+- production media-retention/deletion automation;
+- production orphan-object cleanup jobs;
+- single-active-session enforcement across Web/Android;
+- native Android incident voice communication.
+
+Strict one-active-application-session-per-account enforcement is documented separately in the Master Plan for Stage 21 Security Hardening and is not implemented by Stage 10B.
+
+The next implementation stage after Stage 10 is Stage 11 — Triage Engine, but Stage 10B must first be committed, pushed, and verified by the exact remote CI run.

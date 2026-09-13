@@ -160,6 +160,11 @@ export interface CreateIncidentTextMessageInput {
   text: string;
 }
 
+export interface IncidentVoicePlaybackView {
+  url: string;
+  expiresAt: string;
+}
+
 export interface CreateIncidentMessageResultView {
   created: boolean;
   message: IncidentMessageView;
@@ -255,6 +260,66 @@ export async function createIncidentTextMessage(
           'application/json',
       },
       body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function createIncidentVoiceMessage(
+  incidentId: string,
+  clientMessageId: string,
+  recording: Blob,
+  filename: string,
+  accessToken: string,
+): Promise<CreateIncidentMessageResultView> {
+  const formData = new FormData();
+
+  const canonicalMimeType =
+    recording.type
+      .split(';', 1)[0]
+      ?.trim()
+      .toLowerCase();
+
+  const uploadRecording =
+    canonicalMimeType &&
+    canonicalMimeType !== recording.type
+      ? recording.slice(
+          0,
+          recording.size,
+          canonicalMimeType,
+        )
+      : recording;
+
+  formData.append(
+    'clientMessageId',
+    clientMessageId,
+  );
+
+  formData.append(
+    'file',
+    uploadRecording,
+    filename,
+  );
+
+  return apiRequest<CreateIncidentMessageResultView>(
+    `/api/v1/incidents/${incidentId}/messages/voice`,
+    {
+      method: 'POST',
+      accessToken,
+      body: formData,
+    },
+  );
+}
+
+export async function createIncidentVoicePlayback(
+  incidentId: string,
+  messageId: string,
+  accessToken: string,
+): Promise<IncidentVoicePlaybackView> {
+  return apiRequest<IncidentVoicePlaybackView>(
+    `/api/v1/incidents/${incidentId}/messages/${messageId}/voice-playback`,
+    {
+      method: 'POST',
+      accessToken,
     },
   );
 }

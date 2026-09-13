@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   useEffect,
   useState,
@@ -324,6 +325,15 @@ export function EmergencyActivityPanel({
                       </div>
                     ) : null}
                   </dl>
+
+                  <Link
+                    className="button button--secondary tourist-activity__conversation-link"
+                    href={`/tourist?incident=${encodeURIComponent(
+                      incident.id,
+                    )}#tourist-incident-update`}
+                  >
+                    View conversation
+                  </Link>
                 </div>
               </details>
             ))}

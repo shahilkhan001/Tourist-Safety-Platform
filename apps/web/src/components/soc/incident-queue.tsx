@@ -63,17 +63,6 @@ function matchesQueueFilter(
   }
 }
 
-const statusOrder:
-  Record<IncidentStatus, number> = {
-    REPORTED: 0,
-    ACKNOWLEDGED: 1,
-    TRIAGED: 2,
-    ASSIGNED: 3,
-    RESPONDING: 4,
-    RESOLVED: 5,
-    CLOSED: 6,
-  };
-
 function formatDateTime(
   value: string,
 ): string {
@@ -99,21 +88,20 @@ function orderIncidents(
 ): SocIncidentView[] {
   return [...incidents].sort(
     (left, right) => {
-      const statusDifference =
-        statusOrder[left.status] -
-        statusOrder[right.status];
-
-      if (statusDifference !== 0) {
-        return statusDifference;
-      }
-
-      return (
-        new Date(
-          left.createdAt,
-        ).getTime() -
+      const createdAtDifference =
         new Date(
           right.createdAt,
-        ).getTime()
+        ).getTime() -
+        new Date(
+          left.createdAt,
+        ).getTime();
+
+      if (createdAtDifference !== 0) {
+        return createdAtDifference;
+      }
+
+      return left.id.localeCompare(
+        right.id,
       );
     },
   );
@@ -345,7 +333,7 @@ export function IncidentQueue({
           </h2>
 
           <p>
-            Prioritized operational records with direct access
+            Newest operational records with direct access
             to each incident timeline and permitted next action.
           </p>
         </div>

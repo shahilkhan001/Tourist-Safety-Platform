@@ -44,6 +44,14 @@ import { Incident } from './incident.entity';
   'chk_incident_attachments_duration_nonnegative',
   `"duration_ms" IS NULL OR "duration_ms" >= 0`,
 )
+@Check(
+  'chk_incident_attachments_content_sha256',
+  `"content_sha256" IS NULL OR "content_sha256" ~ '^[0-9a-f]{64}$'`,
+)
+@Check(
+  'chk_incident_attachments_voice_metadata',
+  `"media_type" <> 'VOICE' OR ("content_sha256" IS NOT NULL AND "duration_ms" IS NOT NULL AND "duration_ms" > 0)`,
+)
 export class IncidentAttachment {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -96,6 +104,14 @@ export class IncidentAttachment {
     length: 512,
   })
   storageKey!: string;
+
+  @Column({
+    name: 'content_sha256',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  contentSha256!: string | null;
 
   @Column({
     name: 'media_type',

@@ -123,3 +123,8 @@ export interface CreateIncidentMessageResultView {
   created: boolean;
   message: IncidentMessageView;
 }
+
+export interface IncidentVoicePlaybackView {
+  url: string;
+  expiresAt: string;
+}

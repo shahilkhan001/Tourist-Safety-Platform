@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type {
   INestApplication,
 } from '@nestjs/common';
@@ -27,6 +28,17 @@ import {
   IncidentDeliveryPublisher,
   type IncidentMessageCreatedDelivery,
 } from '../src/incidents/incident-delivery.publisher';
+import {
+  MAX_VOICE_INCIDENT_MEDIA_BYTES,
+  VOICE_AUDIO_METADATA_PARSER,
+  type ParseVoiceAudioMetadata,
+} from '../src/incidents/voice-incident-media.validator';
+import {
+  PrivateObjectStorage,
+  PrivateObjectStorageError,
+  PrivateObjectStorageErrorCode,
+  type UploadPrivateObjectInput,
+} from '../src/storage/private-object-storage';
 
 const touristAUserId =
   '86000000-0000-4000-8000-000000000001';
@@ -96,6 +108,134 @@ interface MessageRow {
 describe('Incident messaging API (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
+
+  const uploadedVoiceObjects =
+    new Map<
+      string,
+      {
+        contentType: string;
+        bytes: Buffer;
+      }
+    >();
+
+  const uploadPrivateObject =
+    jest.fn(
+      async (
+        input: UploadPrivateObjectInput,
+      ): Promise<void> => {
+        uploadedVoiceObjects.set(
+          input.storageKey,
+          {
+            contentType:
+              input.contentType,
+            bytes:
+              Buffer.from(
+                input.bytes,
+              ),
+          },
+        );
+      },
+    );
+
+  const removePrivateObject =
+    jest.fn(
+      async (
+        storageKey: string,
+      ): Promise<void> => {
+        uploadedVoiceObjects.delete(
+          storageKey,
+        );
+      },
+    );
+
+  const createSignedReadUrl =
+    jest.fn(
+      async (
+        storageKey: string,
+        expiresInSeconds: number,
+      ): Promise<string> => {
+        if (
+          !uploadedVoiceObjects.has(
+            storageKey,
+          )
+        ) {
+          throw new PrivateObjectStorageError(
+            PrivateObjectStorageErrorCode.SIGNED_URL_FAILED,
+          );
+        }
+
+        return (
+          'https://voice-storage.test.invalid/' +
+          encodeURIComponent(
+            storageKey,
+          ) +
+          `?ttl=${expiresInSeconds}`
+        );
+      },
+    );
+
+  const privateObjectStorage:
+    PrivateObjectStorage = {
+      upload: uploadPrivateObject,
+      remove: removePrivateObject,
+      createSignedReadUrl,
+    };
+
+  const parseVoiceAudioMetadata =
+    jest.fn(
+      async (
+        bytes: Uint8Array,
+      ) => {
+        const marker =
+          Buffer.from(bytes)
+            .toString('utf8');
+
+        if (
+          marker ===
+          'malformed-audio'
+        ) {
+          throw new Error(
+            'Simulated malformed audio.',
+          );
+        }
+
+        let container =
+          'EBML/webm';
+
+        if (
+          marker ===
+          'valid-ogg'
+        ) {
+          container = 'Ogg';
+        }
+
+        if (
+          marker ===
+          'valid-mp4'
+        ) {
+          container =
+            'M4A/isom/iso2/mp41';
+        }
+
+        const duration =
+          marker ===
+          'too-long-audio'
+            ? 60.001
+            : 1.25;
+
+        return {
+          format: {
+            container,
+            duration,
+            codec: 'Opus',
+            numberOfChannels: 1,
+            sampleRate: 48000,
+          },
+        };
+      },
+    ) as jest.MockedFunction<
+      ParseVoiceAudioMetadata
+    >;
 
   const identities = new Map<
     string,
@@ -221,6 +361,18 @@ describe('Incident messaging API (e2e)', () => {
           IncidentDeliveryPublisher,
         )
         .useValue(deliveryPublisher)
+        .overrideProvider(
+          PrivateObjectStorage,
+        )
+        .useValue(
+          privateObjectStorage,
+        )
+        .overrideProvider(
+          VOICE_AUDIO_METADATA_PARSER,
+        )
+        .useValue(
+          parseVoiceAudioMetadata,
+        )
         .compile();
 
     app =
@@ -254,6 +406,7 @@ describe('Incident messaging API (e2e)', () => {
     `);
 
     jest.clearAllMocks();
+    uploadedVoiceObjects.clear();
 
     publishIncidentCreated
       .mockReset();
@@ -424,6 +577,59 @@ describe('Incident messaging API (e2e)', () => {
     );
   }
 
+  function postVoice(
+    token: string,
+    incidentId: string,
+    clientMessageId: string,
+    bytes: Buffer =
+      Buffer.from(
+        'valid-webm',
+      ),
+    contentType =
+      'audio/webm',
+  ) {
+    return request(
+      app.getHttpServer(),
+    )
+      .post(
+        `${messagePath(incidentId)}/voice`,
+      )
+      .set(
+        'Authorization',
+        `Bearer ${token}`,
+      )
+      .field(
+        'clientMessageId',
+        clientMessageId,
+      )
+      .attach(
+        'file',
+        bytes,
+        {
+          filename:
+            'incident-recording.webm',
+          contentType,
+        },
+      );
+  }
+
+  function requestVoicePlayback(
+    token: string,
+    incidentId: string,
+    messageId: string,
+  ) {
+    return request(
+      app.getHttpServer(),
+    )
+      .post(
+        `${messagePath(incidentId)}/${messageId}/voice-playback`,
+      )
+      .set(
+        'Authorization',
+        `Bearer ${token}`,
+      );
+  }
+
   async function prepareAssignedIncident(
     incidentId: string,
   ): Promise<void> {
@@ -561,6 +767,45 @@ describe('Incident messaging API (e2e)', () => {
           type,
           text_content AS "textContent"
         FROM incident_messages
+        WHERE incident_id = $1
+        ORDER BY created_at ASC, id ASC
+      `,
+      [incidentId],
+    );
+  }
+
+  interface VoiceAttachmentRow {
+    id: string;
+    incidentId: string;
+    uploaderUserId: string;
+    storageKey: string;
+    mediaType: string;
+    mimeType: string;
+    sizeBytes: string;
+    durationMs: number | null;
+    contentSha256: string | null;
+    deletedAt: Date | null;
+  }
+
+  async function getVoiceAttachmentRows(
+    incidentId: string,
+  ): Promise<VoiceAttachmentRow[]> {
+    return dataSource.query<
+      VoiceAttachmentRow[]
+    >(
+      `
+        SELECT
+          id,
+          incident_id AS "incidentId",
+          uploader_user_id AS "uploaderUserId",
+          storage_key AS "storageKey",
+          media_type AS "mediaType",
+          mime_type AS "mimeType",
+          size_bytes::text AS "sizeBytes",
+          duration_ms AS "durationMs",
+          content_sha256 AS "contentSha256",
+          deleted_at AS "deletedAt"
+        FROM incident_attachments
         WHERE incident_id = $1
         ORDER BY created_at ASC, id ASC
       `,
@@ -1101,4 +1346,789 @@ describe('Incident messaging API (e2e)', () => {
       messageIdE,
     ]);
   });
+
+  it('Stage 10B voice upload persists private metadata without exposing storage internals', async () => {
+    const incidentId =
+      await createSos();
+
+    const bytes =
+      Buffer.from(
+        'valid-webm',
+      );
+
+    const created =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+        bytes,
+      ).expect(201);
+
+    expect(created.body)
+      .toMatchObject({
+        created: true,
+        message: {
+          incidentId,
+          senderUserId:
+            touristAUserId,
+          senderRole:
+            UserRole.TOURIST,
+          clientMessageId:
+            messageIdA,
+          type: 'VOICE',
+          textContent: null,
+          attachment: {
+            mediaType: 'VOICE',
+            mimeType:
+              'audio/webm',
+            sizeBytes:
+              String(
+                bytes.length,
+              ),
+            durationMs: 1250,
+          },
+        },
+      });
+
+    expect(
+      created.body.message
+        .attachment,
+    ).not.toHaveProperty(
+      'storageKey',
+    );
+
+    expect(
+      created.body.message
+        .attachment,
+    ).not.toHaveProperty(
+      'contentSha256',
+    );
+
+    expect(
+      created.body.message,
+    ).not.toHaveProperty(
+      'playbackUrl',
+    );
+
+    const attachments =
+      await getVoiceAttachmentRows(
+        incidentId,
+      );
+
+    expect(attachments)
+      .toHaveLength(1);
+
+    const attachment =
+      attachments[0];
+
+    expect(attachment)
+      .toMatchObject({
+        incidentId,
+        uploaderUserId:
+          touristAUserId,
+        mediaType: 'VOICE',
+        mimeType:
+          'audio/webm',
+        sizeBytes:
+          String(
+            bytes.length,
+          ),
+        durationMs: 1250,
+        deletedAt: null,
+      });
+
+    expect(
+      attachment.storageKey,
+    ).toMatch(
+      /^voice\/[0-9a-f-]{36}\.webm$/i,
+    );
+
+    expect(
+      attachment.contentSha256,
+    ).toBe(
+      createHash('sha256')
+        .update(bytes)
+        .digest('hex'),
+    );
+
+    expect(
+      uploadedVoiceObjects.get(
+        attachment.storageKey,
+      ),
+    ).toEqual({
+      contentType:
+        'audio/webm',
+      bytes,
+    });
+
+    const history =
+      await listMessages(
+        touristAToken,
+        incidentId,
+      ).expect(200);
+
+    expect(
+      history.body.messages,
+    ).toHaveLength(1);
+
+    expect(
+      history.body.messages[0]
+        .attachment,
+    ).not.toHaveProperty(
+      'storageKey',
+    );
+
+    expect(
+      history.body.messages[0]
+        .attachment,
+    ).not.toHaveProperty(
+      'contentSha256',
+    );
+
+    expect(
+      createSignedReadUrl,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      publishIncidentMessageCreated,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects malformed, mismatched, unsupported, missing, oversized, and over-duration voice uploads', async () => {
+    const incidentId =
+      await createSos();
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdA,
+      Buffer.from(
+        'valid-webm',
+      ),
+      'audio/mpeg',
+    ).expect(400);
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdB,
+      Buffer.from(
+        'malformed-audio',
+      ),
+    ).expect(400);
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdC,
+      Buffer.from(
+        'valid-webm',
+      ),
+      'audio/ogg',
+    ).expect(400);
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdD,
+      Buffer.from(
+        'too-long-audio',
+      ),
+    ).expect(400);
+
+    await request(
+      app.getHttpServer(),
+    )
+      .post(
+        `${messagePath(incidentId)}/voice`,
+      )
+      .set(
+        'Authorization',
+        `Bearer ${touristAToken}`,
+      )
+      .field(
+        'clientMessageId',
+        messageIdE,
+      )
+      .expect(400);
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdF,
+      Buffer.alloc(
+        MAX_VOICE_INCIDENT_MEDIA_BYTES +
+          1,
+        0x61,
+      ),
+    ).expect(413);
+
+    expect(
+      await getMessageRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      uploadPrivateObject,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      publishIncidentMessageCreated,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('allows the owning Tourist and authorized SOC roles to create voice messages while excluding other tourists and responders', async () => {
+    const incidentId =
+      await createSos();
+
+    await postVoice(
+      touristBToken,
+      incidentId,
+      messageIdA,
+    ).expect(404);
+
+    const touristVoice =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+      ).expect(201);
+
+    expect(
+      touristVoice.body.message,
+    ).toMatchObject({
+      senderUserId:
+        touristAUserId,
+      senderRole:
+        UserRole.TOURIST,
+      type: 'VOICE',
+    });
+
+    const operatorVoice =
+      await postVoice(
+        operatorToken,
+        incidentId,
+        messageIdB,
+      ).expect(201);
+
+    expect(
+      operatorVoice.body.message,
+    ).toMatchObject({
+      senderUserId:
+        operatorUserId,
+      senderRole:
+        UserRole.SOC_OPERATOR,
+      type: 'VOICE',
+    });
+
+    const supervisorVoice =
+      await postVoice(
+        supervisorToken,
+        incidentId,
+        messageIdC,
+      ).expect(201);
+
+    expect(
+      supervisorVoice.body.message,
+    ).toMatchObject({
+      senderUserId:
+        supervisorUserId,
+      senderRole:
+        UserRole.SOC_SUPERVISOR,
+      type: 'VOICE',
+    });
+
+    await postVoice(
+      responderAToken,
+      incidentId,
+      messageIdD,
+    ).expect(403);
+
+    expect(
+      await getMessageRows(
+        incidentId,
+      ),
+    ).toHaveLength(3);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(3);
+
+    expect(
+      uploadPrivateObject,
+    ).toHaveBeenCalledTimes(3);
+
+    expect(
+      publishIncidentMessageCreated,
+    ).toHaveBeenCalledTimes(3);
+  });
+
+  it('makes voice retries idempotent by byte hash and rejects conflicting clientMessageId reuse', async () => {
+    const incidentId =
+      await createSos();
+
+    const bytes =
+      Buffer.from(
+        'valid-webm',
+      );
+
+    const first =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+        bytes,
+      ).expect(201);
+
+    expect(
+      first.body.created,
+    ).toBe(true);
+
+    const retry =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+        bytes,
+      ).expect(201);
+
+    expect(
+      retry.body.created,
+    ).toBe(false);
+
+    expect(
+      retry.body.message.id,
+    ).toBe(
+      first.body.message.id,
+    );
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdA,
+      Buffer.from(
+        'different-webm',
+      ),
+    ).expect(409);
+
+    expect(
+      await getMessageRows(
+        incidentId,
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      uploadPrivateObject,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      publishIncidentMessageCreated,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows resolved voice communication, keeps a persisted retry idempotent after closure, and rejects a new closed-incident voice note', async () => {
+    const incidentId =
+      await createSos();
+
+    await resolveIncident(
+      incidentId,
+    );
+
+    const bytes =
+      Buffer.from(
+        'valid-webm',
+      );
+
+    const first =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+        bytes,
+      ).expect(201);
+
+    expect(
+      first.body.created,
+    ).toBe(true);
+
+    await closeResolvedIncident(
+      incidentId,
+    );
+
+    const retry =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+        bytes,
+      ).expect(201);
+
+    expect(
+      retry.body.created,
+    ).toBe(false);
+
+    expect(
+      retry.body.message.id,
+    ).toBe(
+      first.body.message.id,
+    );
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdB,
+      Buffer.from(
+        'new-closed-webm',
+      ),
+    ).expect(409);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      uploadPrivateObject,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      publishIncidentMessageCreated,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not persist or publish voice metadata when private storage upload fails', async () => {
+    const incidentId =
+      await createSos();
+
+    uploadPrivateObject
+      .mockRejectedValueOnce(
+        new PrivateObjectStorageError(
+          PrivateObjectStorageErrorCode.UPLOAD_FAILED,
+        ),
+      );
+
+    await postVoice(
+      touristAToken,
+      incidentId,
+      messageIdA,
+    ).expect(503);
+
+    expect(
+      await getMessageRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      publishIncidentMessageCreated,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      uploadedVoiceObjects,
+    ).toHaveProperty(
+      'size',
+      0,
+    );
+  });
+
+  it('best-effort removes an uploaded voice object when database persistence fails', async () => {
+    const incidentId =
+      await createSos();
+
+    const transactionSpy =
+      jest.spyOn(
+        dataSource,
+        'transaction',
+      );
+
+    transactionSpy
+      .mockRejectedValueOnce(
+        new Error(
+          'Simulated voice metadata persistence failure.',
+        ),
+      );
+
+    try {
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+      ).expect(500);
+    } finally {
+      transactionSpy.mockRestore();
+    }
+
+    expect(
+      uploadPrivateObject,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      removePrivateObject,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      uploadedVoiceObjects.size,
+    ).toBe(0);
+
+    expect(
+      await getMessageRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      await getVoiceAttachmentRows(
+        incidentId,
+      ),
+    ).toHaveLength(0);
+
+    expect(
+      publishIncidentMessageCreated,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('authorizes short-lived voice playback without exposing a public object path', async () => {
+    const incidentId =
+      await createSos();
+
+    const created =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+      ).expect(201);
+
+    const attachments =
+      await getVoiceAttachmentRows(
+        incidentId,
+      );
+
+    expect(attachments)
+      .toHaveLength(1);
+
+    const playback =
+      await requestVoicePlayback(
+        operatorToken,
+        incidentId,
+        created.body.message.id,
+      ).expect(201);
+
+    expect(
+      playback.headers[
+        'cache-control'
+      ],
+    ).toBe('no-store');
+
+    expect(
+      playback.body.url,
+    ).toMatch(
+      /^https:\/\/voice-storage\.test\.invalid\//,
+    );
+
+    expect(
+      Date.parse(
+        playback.body.expiresAt,
+      ),
+    ).toBeGreaterThan(
+      Date.now(),
+    );
+
+    expect(
+      createSignedReadUrl,
+    ).toHaveBeenCalledWith(
+      attachments[0].storageKey,
+      120,
+    );
+
+    await requestVoicePlayback(
+      touristBToken,
+      incidentId,
+      created.body.message.id,
+    ).expect(404);
+
+    await requestVoicePlayback(
+      responderAToken,
+      incidentId,
+      created.body.message.id,
+    ).expect(403);
+
+    const text =
+      await createText(
+        operatorToken,
+        incidentId,
+        messageIdB,
+        'A text message has no voice playback.',
+      ).expect(201);
+
+    await requestVoicePlayback(
+      operatorToken,
+      incidentId,
+      text.body.message.id,
+    ).expect(404);
+
+    expect(
+      createSignedReadUrl,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses playback when the linked voice attachment belongs to a different incident', async () => {
+    const incidentA =
+      await createSos();
+
+    const incidentBResponse =
+      await request(
+        app.getHttpServer(),
+      )
+        .post('/api/v1/sos')
+        .set(
+          'Authorization',
+          `Bearer ${touristBToken}`,
+        )
+        .send({
+          clientRequestId:
+            '87000000-0000-4000-8000-000000000002',
+        })
+        .expect(200);
+
+    const incidentB =
+      incidentBResponse.body
+        .incident.id as string;
+
+    const bytes =
+      Buffer.from(
+        'cross-incident-voice',
+      );
+
+    const contentSha256 =
+      createHash('sha256')
+        .update(bytes)
+        .digest('hex');
+
+    const attachmentRows =
+      await dataSource.query<
+        { id: string }[]
+      >(
+        `
+          INSERT INTO incident_attachments (
+            incident_id,
+            uploader_user_id,
+            storage_key,
+            content_sha256,
+            media_type,
+            mime_type,
+            size_bytes,
+            duration_ms
+          )
+          VALUES (
+            $1,
+            $2,
+            $3,
+            $4,
+            'VOICE',
+            'audio/webm',
+            $5,
+            1250
+          )
+          RETURNING id
+        `,
+        [
+          incidentA,
+          touristAUserId,
+          'voice/cross-incident-defense.webm',
+          contentSha256,
+          String(
+            bytes.byteLength,
+          ),
+        ],
+      );
+
+    const messageRows =
+      await dataSource.query<
+        { id: string }[]
+      >(
+        `
+          INSERT INTO incident_messages (
+            incident_id,
+            sender_user_id,
+            client_message_id,
+            type,
+            text_content,
+            attachment_id
+          )
+          VALUES (
+            $1,
+            $2,
+            $3,
+            'VOICE',
+            NULL,
+            $4
+          )
+          RETURNING id
+        `,
+        [
+          incidentB,
+          touristBUserId,
+          messageIdA,
+          attachmentRows[0].id,
+        ],
+      );
+
+    await requestVoicePlayback(
+      operatorToken,
+      incidentB,
+      messageRows[0].id,
+    ).expect(404);
+
+    expect(
+      createSignedReadUrl,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('returns a controlled failure when authorized voice playback storage is unavailable', async () => {
+    const incidentId =
+      await createSos();
+
+    const created =
+      await postVoice(
+        touristAToken,
+        incidentId,
+        messageIdA,
+      ).expect(201);
+
+    createSignedReadUrl
+      .mockRejectedValueOnce(
+        new PrivateObjectStorageError(
+          PrivateObjectStorageErrorCode.SIGNED_URL_FAILED,
+        ),
+      );
+
+    await requestVoicePlayback(
+      touristAToken,
+      incidentId,
+      created.body.message.id,
+    ).expect(503);
+  });
+
 });

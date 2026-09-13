@@ -279,7 +279,7 @@ test(
 );
 
 test(
-  'operational map preserves located and unlocated incidents in the accessible data view',
+  'operational map preserves active located and unlocated incidents while excluding completed records',
   async ({ page }) => {
     const reported =
       makeIncident({
@@ -303,6 +303,13 @@ test(
         longitude: 91.736,
       });
 
+    responding.createdAt =
+      '2026-09-07T06:32:00.000Z';
+    reported.createdAt =
+      '2026-09-07T06:31:00.000Z';
+    closed.createdAt =
+      '2026-09-07T06:30:00.000Z';
+
     await mockIncidentList(
       page,
       () => [
@@ -321,19 +328,104 @@ test(
       }),
     ).toBeVisible();
 
+    const incidentFilter =
+      page.getByLabel(
+        'Incident filter',
+      );
+
+    await expect(
+      incidentFilter,
+    ).toHaveValue(
+      'ACTIVE_LIFECYCLE',
+    );
+
+    const mapFilter =
+      page.getByLabel(
+        'Map filter',
+      );
+
+    await expect(
+      incidentFilter.locator(
+        'option[value="COMPLETED"]',
+      ),
+    ).toHaveCount(0);
+
+    await expect(
+      incidentFilter.locator(
+        'option[value="RESOLVED"]',
+      ),
+    ).toHaveCount(0);
+
+    await expect(
+      incidentFilter.locator(
+        'option[value="CLOSED"]',
+      ),
+    ).toHaveCount(0);
+
+    await expect(
+      mapFilter.locator(
+        'option[value="COMPLETED"]',
+      ),
+    ).toHaveCount(0);
+
+    await expect(
+      mapFilter.locator(
+        'option[value="RESOLVED"]',
+      ),
+    ).toHaveCount(0);
+
+    await expect(
+      mapFilter.locator(
+        'option[value="CLOSED"]',
+      ),
+    ).toHaveCount(0);
+
+    await incidentFilter.selectOption(
+      'REPORTED',
+    );
+
+    await expect(
+      mapFilter,
+    ).toHaveValue(
+      'REPORTED',
+    );
+
+    await expect(
+      page.locator(
+        '.soc-map-record .incident-status',
+      ),
+    ).toHaveText([
+      'Received',
+    ]);
+
+    await mapFilter.selectOption(
+      'RESPONDING',
+    );
+
+    await expect(
+      incidentFilter,
+    ).toHaveValue(
+      'RESPONDING',
+    );
+
+    await mapFilter.selectOption(
+      'ACTIVE_LIFECYCLE',
+    );
+
     await expect(
       page.getByTestId(
         'soc-map-test-placeholder',
       ),
     ).toBeVisible();
 
-    await page
-      .getByLabel(
-        'Map filter',
-      )
-      .selectOption(
-        'ALL',
-      );
+    await expect(
+      page.locator(
+        '.soc-map-record .incident-status',
+      ),
+    ).toHaveText([
+      'Response in progress',
+      'Received',
+    ]);
 
     const summary =
       page.locator(
@@ -343,10 +435,10 @@ test(
     await expect(
       summary
         .getByRole('button', {
-          name: /^All incidents\b/,
+          name: /^All active\b/,
         })
         .locator('strong'),
-    ).toHaveText('3');
+    ).toHaveText('2');
 
     await expect(
       summary
@@ -354,7 +446,7 @@ test(
           name: /^Mapped\b/,
         })
         .locator('strong'),
-    ).toHaveText('2');
+    ).toHaveText('1');
 
     await expect(
       summary
@@ -421,7 +513,7 @@ test(
           exact: true,
         },
       ),
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await expect(
       legend.getByText(
@@ -430,13 +522,21 @@ test(
           exact: true,
         },
       ),
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await expect(
       page.locator(
         '.soc-map-record',
       ),
-    ).toHaveCount(3);
+    ).toHaveCount(2);
+
+    await expect(
+      page.locator(
+        '.soc-map-record',
+      ).filter({
+        hasText: incidentIdC,
+      }),
+    ).toHaveCount(0);
 
     const selected =
       page.locator(
@@ -611,7 +711,7 @@ test(
 
     await expect(
       page.getByText(
-        'No persisted SOS incidents',
+        'No active SOS incidents',
         {
           exact: true,
         },
@@ -620,7 +720,7 @@ test(
 
     await expect(
       page.getByText(
-        'An empty platform view is not a claim that no real-world emergency or hazard exists.',
+        'An empty operational map is not a claim that no real-world emergency or hazard exists.',
         {
           exact: false,
         },
@@ -690,7 +790,7 @@ test(
     await expect(
       summary
         .getByRole('button', {
-          name: /^All incidents\b/,
+          name: /^All active\b/,
         })
         .locator('strong'),
     ).toHaveText('2');

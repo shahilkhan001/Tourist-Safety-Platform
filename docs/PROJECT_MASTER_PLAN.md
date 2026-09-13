@@ -3116,6 +3116,7 @@ Do not advertise these as platform features until implemented and tested.
 Perform full security review covering:
 
 - authentication;
+- strict single-active-session enforcement;
 - authorization;
 - IDOR/BOLA;
 - SQL injection;
@@ -3131,6 +3132,25 @@ Perform full security review covering:
 - dependency vulnerabilities;
 - AI boundary;
 - blockchain signer handling.
+
+Single-active-session security requirement:
+
+- one application account may have only one active application session at a time, regardless of browser, device, network, or physical location;
+- when an account already has a valid active application session, a second login attempt must be rejected rather than silently replacing the first session;
+- the original valid session remains authoritative until it is explicitly signed out, invalidated for a security reason, or expires according to the defined session policy;
+- normal sign-out must release the active-session lock immediately;
+- abandoned, crashed, or lost clients must not permanently lock an account, so inactivity/absolute expiry and a safe recovery path must be defined;
+- enforcement must use a server-verifiable session identity, such as the authenticated provider `session_id`, rather than IP address, browser fingerprint, or geolocation;
+- application session state must be persisted and checked server-side so protected HTTP APIs do not trust a client merely because its provider token is otherwise valid;
+- realtime authorization must also reject or disconnect sessions that are no longer the account's authoritative active application session;
+- Web and Android must follow the same rule so an account already active on one client cannot simultaneously become active on another;
+- session-token refresh must preserve the same logical active session rather than being mistaken for a second login;
+- password reset, account deletion, administrative security actions, and other appropriate credential-recovery events must invalidate or reconcile the active application session safely;
+- concurrent login races must be resolved atomically so two near-simultaneous login attempts cannot both become active;
+- audit/security metadata may record session start, end, client type, and other justified security context, but physical location must not be the enforcement key;
+- tests must cover first login, rejected second login, concurrent login race, sign-out and subsequent login, inactivity/expiry recovery, token refresh, revoked/invalidation behavior, HTTP authorization, realtime authorization, and Web/Android cross-client enforcement.
+
+This requirement is intentionally deferred to Stage 21 rather than being retrofitted into the earlier authentication or incident-communication stages.
 
 ---
 

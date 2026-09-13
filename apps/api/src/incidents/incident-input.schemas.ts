@@ -110,6 +110,15 @@ export const createIncidentTextMessageBodySchema =
     })
     .strict();
 
+export const createIncidentVoiceMessageBodySchema =
+  z
+    .object({
+      clientMessageId: z
+        .string()
+        .uuid(),
+    })
+    .strict();
+
 export const listIncidentMessagesQuerySchema =
   z
     .object({
@@ -129,6 +138,11 @@ export const listIncidentMessagesQuerySchema =
 export type CreateIncidentTextMessageInput =
   z.infer<
     typeof createIncidentTextMessageBodySchema
+  >;
+
+export type CreateIncidentVoiceMessageInput =
+  z.infer<
+    typeof createIncidentVoiceMessageBodySchema
   >;
 
 export type ListIncidentMessagesQuery =

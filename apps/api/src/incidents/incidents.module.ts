@@ -7,6 +7,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { RealtimeIncidentDeliveryPublisher } from '../realtime/realtime-incident-delivery.publisher';
+import { StorageModule } from '../storage/storage.module';
 import { IncidentAttachment } from './entities/incident-attachment.entity';
 import { IncidentMessage } from './entities/incident-message.entity';
 import { Incident } from './entities/incident.entity';
@@ -17,6 +18,11 @@ import {
 import { IncidentMessagesController } from './incident-messages.controller';
 import { IncidentMessagesService } from './incident-messages.service';
 import { IncidentsService } from './incidents.service';
+import {
+  parseVoiceAudioMetadataWithMusicMetadata,
+  VOICE_AUDIO_METADATA_PARSER,
+  VoiceIncidentMediaValidator,
+} from './voice-incident-media.validator';
 import { SocIncidentsController } from './soc-incidents.controller';
 import { SocRespondersController } from './soc-responders.controller';
 import { TouristIncidentsController } from './tourist-incidents.controller';
@@ -27,6 +33,7 @@ import { SosController } from './sos.controller';
     AuthModule,
     AccountsModule,
     RealtimeModule,
+    StorageModule,
     TypeOrmModule.forFeature([
       Incident,
       IncidentStatusEvent,
@@ -47,6 +54,13 @@ import { SosController } from './sos.controller';
   providers: [
     IncidentsService,
     IncidentMessagesService,
+    {
+      provide:
+        VOICE_AUDIO_METADATA_PARSER,
+      useValue:
+        parseVoiceAudioMetadataWithMusicMetadata,
+    },
+    VoiceIncidentMediaValidator,
     {
       provide:
         IncidentDeliveryPublisher,
