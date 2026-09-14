@@ -493,7 +493,7 @@ Master Plan stages:
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
 - Stage 9 — Authenticated Realtime: COMPLETE
 - Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
-- Stage 11 — Triage Engine: COMPLETE LOCALLY (remote CI verification pending)
+- Stage 11 — Triage Engine: COMPLETE (committed, pushed, and remotely verified)
 - Stage 12 — Responder Workflow: NOT STARTED
 - Stage 13 — Native Android Application: NOT STARTED
 - Stage 14 — Android Offline Reliability: NOT STARTED
@@ -2306,7 +2306,7 @@ Strict one-active-application-session-per-account enforcement is documented sepa
 
 Stage 10 is complete and remotely verified. The next implementation stage is Stage 11 — Triage Engine.
 
-## Stage 11 — Triage Engine complete locally — 2026-09-15
+## Stage 11 — Triage Engine complete and remotely verified — 2026-09-15
 
 Stage 11 implements deterministic, explainable, and auditable incident priority decisions across the API and SOC Web workflow.
 
@@ -2391,6 +2391,6 @@ Stage 11 completes the Master Plan scope for deterministic rules, all five prior
 
 Responder availability, reassignment, completion workflow, and expanded assignment history remain Stage 12 work.
 
-Stage 11 is complete locally and has passed the full local verification gate. Remote CI verification is pending.
+Stage 11 is complete and has passed the full local verification gate and remote CI on `main`.
 
 The next implementation stage is Stage 12 — Responder Workflow.
