@@ -127,6 +127,28 @@ interface TestSocIncident {
   createdAt: string;
   updatedAt: string;
   touristUserId: string;
+  priority: {
+    computedPriority: 'HIGH';
+    effectivePriority: 'HIGH';
+    reasons: Array<{
+      code: string;
+      message: string;
+      riskZoneId: string | null;
+      riskZoneName: string | null;
+      riskZoneSeverity:
+        | 'LOW'
+        | 'MODERATE'
+        | 'HIGH'
+        | 'EXTREME'
+        | null;
+    }>;
+    signals: Array<
+      Record<string, unknown>
+    >;
+    rulesetVersion: string | null;
+    evaluatedAt: string | null;
+    override: null;
+  };
   assignment:
     | {
         responderUserId: string;
@@ -138,6 +160,7 @@ interface TestSocIncident {
   allowedNextActions:
     TestLifecycleAction[];
   timeline: TestTimelineEvent[];
+  priorityHistory: [];
 }
 
 interface SubmittedLifecycleAction {
@@ -251,12 +274,37 @@ function makeReportedIncident(
     createdAt: reportedAt,
     updatedAt: reportedAt,
     touristUserId,
+    priority: {
+      computedPriority: 'HIGH',
+      effectivePriority: 'HIGH',
+      reasons: [
+        {
+          code:
+            'INSIDE_HIGH_RISK_ZONE',
+          message:
+            'The incident location is inside an active high-severity risk zone.',
+          riskZoneId:
+            '94000000-0000-4000-8000-000000000001',
+          riskZoneName:
+            'Stage 11 test risk zone',
+          riskZoneSeverity:
+            'HIGH',
+        },
+      ],
+      signals: [],
+      rulesetVersion:
+        'STAGE11_V1',
+      evaluatedAt:
+        '2026-09-07T06:30:05.000Z',
+      override: null,
+    },
     assignment: null,
     resolvedAt: null,
     closedAt: null,
     allowedNextActions: [
       'ACKNOWLEDGE',
     ],
+    priorityHistory: [],
     timeline: [
       {
         id: `${id}-reported`,

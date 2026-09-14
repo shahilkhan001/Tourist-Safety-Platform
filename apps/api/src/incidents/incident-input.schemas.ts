@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import {
+  IncidentPriority,
+} from './incident.enums';
 
 const capturedAtSchema = z.iso
   .datetime({
@@ -47,6 +50,15 @@ export const triageIncidentBodySchema = z
   })
   .strict();
 
+export const priorityOverrideBodySchema = z
+  .object({
+    priority: z
+      .enum(IncidentPriority)
+      .nullable(),
+    reason: lifecycleNoteSchema,
+  })
+  .strict();
+
 export const assignIncidentBodySchema = z
   .object({
     responderUserId: z
@@ -82,6 +94,9 @@ export type SosLocationInput =
 
 export type TriageIncidentInput =
   z.infer<typeof triageIncidentBodySchema>;
+
+export type PriorityOverrideInput =
+  z.infer<typeof priorityOverrideBodySchema>;
 
 export type AssignIncidentInput =
   z.infer<typeof assignIncidentBodySchema>;

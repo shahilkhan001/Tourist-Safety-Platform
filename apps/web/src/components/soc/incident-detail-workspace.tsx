@@ -20,13 +20,22 @@ import {
   resolveSocIncident,
   startSocIncidentResponse,
   triageSocIncident,
+  updateSocIncidentPriorityOverride,
   type IncidentLifecycleAction,
+  type IncidentPriority,
   type SocIncidentDetailView,
   type SocResponderOptionView,
 } from '@/lib/api/incidents';
 import {
   getBrowserAccessToken,
 } from '@/lib/auth/browser-access-token';
+import {
+  INCIDENT_PRIORITY_OPTIONS,
+  incidentPriorityEventLabel,
+  incidentPriorityLabel,
+  incidentPrioritySignalText,
+  incidentPriorityTriggerLabel,
+} from '@/lib/incidents/incident-priority';
 import {
   incidentStatusLabel,
 } from '@/lib/incidents/incident-status';
@@ -174,6 +183,23 @@ export function IncidentDetailWorkspace({
     useState('');
 
   const [
+    selectedPriority,
+    setSelectedPriority,
+  ] = useState<IncidentPriority>(
+    'UNKNOWN',
+  );
+
+  const [
+    priorityReason,
+    setPriorityReason,
+  ] = useState('');
+
+  const [
+    priorityPending,
+    setPriorityPending,
+  ] = useState(false);
+
+  const [
     selectedResponderUserId,
     setSelectedResponderUserId,
   ] = useState('');
@@ -192,6 +218,27 @@ export function IncidentDetailWorkspace({
       'success',
     );
 
+  useEffect(() => {
+    if (
+      !message ||
+      messageKind !== 'success'
+    ) {
+      return;
+    }
+
+    const timeoutId =
+      window.setTimeout(() => {
+        setMessage(null);
+      }, 4000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    message,
+    messageKind,
+  ]);
+
   async function loadCurrentIncident(
     accessToken: string,
   ): Promise<SocIncidentDetailView> {
@@ -208,6 +255,12 @@ export function IncidentDetailWorkspace({
       );
 
     setIncident(loaded);
+    setSelectedPriority(
+      loaded.priority.override
+        ?.priority ??
+        loaded.priority
+          .effectivePriority,
+    );
     setResponders(
       responderOptions.responders,
     );
@@ -260,6 +313,12 @@ export function IncidentDetailWorkspace({
         }
 
         setIncident(loaded);
+        setSelectedPriority(
+          loaded.priority.override
+            ?.priority ??
+            loaded.priority
+              .effectivePriority,
+        );
         setResponders(
           responderOptions.responders,
         );
@@ -332,8 +391,92 @@ export function IncidentDetailWorkspace({
     }
   }
 
+  async function updatePriorityOverride(
+    clearOverride: boolean,
+  ) {
+    if (
+      !incident ||
+      pending ||
+      priorityPending
+    ) {
+      return;
+    }
+
+    const trimmedReason =
+      priorityReason.trim();
+
+    if (!trimmedReason) {
+      setMessageKind('error');
+      setMessage(
+        clearOverride
+          ? 'Enter a reason before clearing the priority override.'
+          : 'Enter a reason before applying a priority override.',
+      );
+      return;
+    }
+
+    setPriorityPending(true);
+    setMessage(null);
+
+    try {
+      const accessToken =
+        await getBrowserAccessToken(
+          accessTokenForTesting,
+        );
+
+      const result =
+        await updateSocIncidentPriorityOverride(
+          incidentId,
+          {
+            priority:
+              clearOverride
+                ? null
+                : selectedPriority,
+            reason: trimmedReason,
+          },
+          accessToken,
+        );
+
+      try {
+        await loadCurrentIncident(
+          accessToken,
+        );
+      } catch {
+        setPriorityReason('');
+        setMessageKind('error');
+        setMessage(
+          'The backend confirmed the priority action, but the updated incident detail could not be loaded. Refresh the incident before changing priority again.',
+        );
+        return;
+      }
+
+      setPriorityReason('');
+      setMessageKind('success');
+      setMessage(
+        result.changed
+          ? clearOverride
+            ? 'Priority override cleared. The deterministic computed priority is effective again.'
+            : 'Priority override recorded with an auditable reason.'
+          : clearOverride
+            ? 'No active priority override needed to be cleared.'
+            : 'This exact priority override was already recorded.',
+      );
+    } catch {
+      setMessageKind('error');
+      setMessage(
+        'The platform did not confirm whether the priority action was recorded. Refresh the incident before retrying.',
+      );
+    } finally {
+      setPriorityPending(false);
+    }
+  }
+
   async function performNextAction() {
-    if (!incident || pending) {
+    if (
+      !incident ||
+      pending ||
+      priorityPending
+    ) {
       return;
     }
 
@@ -531,6 +674,15 @@ export function IncidentDetailWorkspace({
         <Link
           href={returnHref}
           className="button button--secondary"
+          onClick={(event) => {
+            if (
+              returnContext === 'queue' &&
+              window.history.length > 1
+            ) {
+              event.preventDefault();
+              window.history.back();
+            }
+          }}
         >
           {unavailableReturnLabel}
         </Link>
@@ -551,6 +703,15 @@ export function IncidentDetailWorkspace({
         <Link
           href={returnHref}
           className="button button--secondary"
+          onClick={(event) => {
+            if (
+              returnContext === 'queue' &&
+              window.history.length > 1
+            ) {
+              event.preventDefault();
+              window.history.back();
+            }
+          }}
         >
           {returnLabel}
         </Link>
@@ -561,7 +722,11 @@ export function IncidentDetailWorkspace({
           onClick={() => {
             void refreshIncident();
           }}
-          disabled={loading || pending}
+          disabled={
+            loading ||
+            pending ||
+            priorityPending
+          }
         >
           {loading
             ? 'Refreshing…'
@@ -752,6 +917,365 @@ export function IncidentDetailWorkspace({
           </section>
 
           <section
+            className="soc-incident-priority-panel"
+            aria-labelledby="incident-priority-title"
+          >
+            <div className="soc-incident-priority-panel__heading">
+              <div>
+                <span className="app-page__eyebrow">
+                  Deterministic triage engine
+                </span>
+
+                <h2 id="incident-priority-title">
+                  Incident priority
+                </h2>
+              </div>
+
+              <div className="soc-incident-priority-panel__badges">
+                <span
+                  className={`incident-priority incident-priority--${incident.priority.effectivePriority.toLowerCase()}`}
+                >
+                  Priority:{' '}
+                  {incidentPriorityLabel(
+                    incident.priority
+                      .effectivePriority,
+                  )}
+                </span>
+
+                {incident.priority.override ? (
+                  <span className="incident-priority-override">
+                    Operator override
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <dl className="soc-priority-summary">
+              <div>
+                <dt>Computed priority</dt>
+                <dd>
+                  {incidentPriorityLabel(
+                    incident.priority
+                      .computedPriority,
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Ruleset</dt>
+                <dd>
+                  {incident.priority
+                    .rulesetVersion ??
+                    'No automatic evaluation'}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Last evaluated</dt>
+                <dd>
+                  {incident.priority
+                    .evaluatedAt
+                    ? formatDateTime(
+                        incident.priority
+                          .evaluatedAt,
+                      )
+                    : 'Not available'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="soc-priority-evidence">
+              <section>
+                <h3>Priority reasons</h3>
+
+                {incident.priority.reasons
+                  .length > 0 ? (
+                  <ul>
+                    {incident.priority.reasons.map(
+                      (reason, index) => (
+                        <li
+                          key={`${reason.code}-${reason.riskZoneId ?? 'none'}-${index}`}
+                        >
+                          <strong>
+                            {reason.message}
+                          </strong>
+
+                          {reason.riskZoneName ? (
+                            <span>
+                              Risk zone:{' '}
+                              {reason.riskZoneName}
+                              {reason.riskZoneSeverity
+                                ? ` · ${reason.riskZoneSeverity}`
+                                : ''}
+                            </span>
+                          ) : null}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                ) : (
+                  <p>
+                    No automatic reason recorded.
+                  </p>
+                )}
+              </section>
+
+              <section>
+                <h3>Review signals</h3>
+
+                {incident.priority.signals
+                  .length > 0 ? (
+                  <ul>
+                    {incident.priority.signals.map(
+                      (signal, index) => (
+                        <li
+                          key={
+                            typeof signal.code ===
+                            'string'
+                              ? `${signal.code}-${index}`
+                              : `signal-${index}`
+                          }
+                        >
+                          {incidentPrioritySignalText(
+                            signal,
+                          )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                ) : (
+                  <p>
+                    No review signals recorded.
+                  </p>
+                )}
+
+                <small>
+                  Advisory only — signals never suppress
+                  or downgrade an SOS incident.
+                </small>
+              </section>
+            </div>
+
+            <section
+              className="soc-priority-override"
+              aria-labelledby="priority-override-title"
+            >
+              <div className="soc-priority-override__heading">
+                <div>
+                  <h3 id="priority-override-title">
+                    Operator override
+                  </h3>
+
+                </div>
+
+                {incident.priority.override ? (
+                  <div className="soc-priority-override__current">
+                    <strong>
+                      Active:{' '}
+                      {incidentPriorityLabel(
+                        incident.priority
+                          .override.priority,
+                      )}
+                    </strong>
+                    <span>
+                      {incident.priority
+                        .override.reason}
+                    </span>
+                    <small>
+                      By{' '}
+                      {incident.priority
+                        .override
+                        .overriddenByUserId}
+                      {' · '}
+                      {formatDateTime(
+                        incident.priority
+                          .override
+                          .overriddenAt,
+                      )}
+                    </small>
+                  </div>
+                ) : (
+                  <span className="soc-priority-override__none">
+                    No operator override is active.
+                  </span>
+                )}
+              </div>
+
+              <div className="soc-priority-override__controls">
+                <label className="form-field">
+                  <span>Priority override</span>
+
+                  <select
+                    aria-label="Priority override"
+                    value={selectedPriority}
+                    onChange={(event) => {
+                      setSelectedPriority(
+                        event.target
+                          .value as IncidentPriority,
+                      );
+                    }}
+                    disabled={
+                      pending ||
+                      priorityPending
+                    }
+                  >
+                    {INCIDENT_PRIORITY_OPTIONS.map(
+                      (priority) => (
+                        <option
+                          key={priority}
+                          value={priority}
+                        >
+                          {incidentPriorityLabel(
+                            priority,
+                          )}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+
+                <label className="form-field soc-priority-override__reason">
+                  <span>
+                    Override action reason
+                  </span>
+
+                  <textarea
+                    aria-label="Override action reason"
+                    value={priorityReason}
+                    onChange={(event) => {
+                      setPriorityReason(
+                        event.target.value,
+                      );
+                    }}
+                    maxLength={2000}
+                    rows={2}
+                    disabled={
+                      pending ||
+                      priorityPending
+                    }
+                    placeholder="Required for applying or clearing this override."
+                  />
+                </label>
+              </div>
+
+              <div className="soc-priority-override__actions">
+                <button
+                  type="button"
+                  aria-label="Apply priority override"
+                  className="button soc-priority-override__apply"
+                  onClick={() => {
+                    void updatePriorityOverride(
+                      false,
+                    );
+                  }}
+                  disabled={
+                    !priorityReason.trim() ||
+                    pending ||
+                    priorityPending
+                  }
+                >
+                  {priorityPending
+                    ? 'Recording…'
+                    : 'Apply override'}
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Clear priority override"
+                  className="button soc-priority-override__clear"
+                  onClick={() => {
+                    void updatePriorityOverride(
+                      true,
+                    );
+                  }}
+                  disabled={
+                    !incident.priority.override ||
+                    pending ||
+                    priorityPending
+                  }
+                >
+                  {priorityPending
+                    ? 'Recording…'
+                    : 'Clear override'}
+                </button>
+              </div>
+            </section>
+
+            <section className="soc-priority-history">
+              <h3>Priority decision history</h3>
+
+              {incident.priorityHistory.length >
+              0 ? (
+                <ol className="soc-priority-history__list">
+                  {[...incident.priorityHistory]
+                    .reverse()
+                    .map(
+                    (event) => (
+                      <li key={event.id}>
+                        <div className="soc-priority-history__heading">
+                          <strong>
+                            {incidentPriorityEventLabel(
+                              event.eventType,
+                            )}
+                          </strong>
+
+                          <time
+                            dateTime={
+                              event.createdAt
+                            }
+                          >
+                            {formatDateTime(
+                              event.createdAt,
+                            )}
+                          </time>
+                        </div>
+
+                        <span>
+                          {incidentPriorityTriggerLabel(
+                            event.trigger,
+                          )}
+                          {' · '}
+                          computed{' '}
+                          {incidentPriorityLabel(
+                            event.computedPriority,
+                          )}
+                          {' · '}
+                          effective{' '}
+                          {incidentPriorityLabel(
+                            event.effectivePriority,
+                          )}
+                        </span>
+
+                        {event.actionReason ? (
+                          <p>
+                            {event.actionReason}
+                          </p>
+                        ) : null}
+
+                        {event.actorUserId ? (
+                          <small>
+                            Actor user ID:{' '}
+                            {event.actorUserId}
+                          </small>
+                        ) : (
+                          <small>
+                            Automatic platform decision
+                          </small>
+                        )}
+                      </li>
+                    ),
+                  )}
+                </ol>
+              ) : (
+                <p>
+                  No priority decision events have been
+                  recorded yet.
+                </p>
+              )}
+            </section>
+          </section>
+
+          <section
             className="soc-incident-timeline"
             aria-labelledby="incident-timeline-title"
           >
@@ -818,6 +1342,7 @@ export function IncidentDetailWorkspace({
               )}
             </ol>
           </section>
+
         </div>
 
         <div className="soc-incident-detail__rail">

@@ -4,12 +4,17 @@ import { AccountsModule } from '../accounts/accounts.module';
 import { User } from '../accounts/entities/user.entity';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { AuthModule } from '../auth/auth.module';
+import { GeographyModule } from '../geography/geography.module';
+import {
+  RiskZoneManagementController,
+} from '../geography/risk-zone-management.controller';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { RealtimeIncidentDeliveryPublisher } from '../realtime/realtime-incident-delivery.publisher';
 import { StorageModule } from '../storage/storage.module';
 import { IncidentAttachment } from './entities/incident-attachment.entity';
 import { IncidentMessage } from './entities/incident-message.entity';
+import { IncidentPriorityEvent } from './entities/incident-priority-event.entity';
 import { Incident } from './entities/incident.entity';
 import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import {
@@ -17,6 +22,7 @@ import {
 } from './incident-delivery.publisher';
 import { IncidentMessagesController } from './incident-messages.controller';
 import { IncidentMessagesService } from './incident-messages.service';
+import { IncidentPriorityService } from './incident-priority.service';
 import { IncidentsService } from './incidents.service';
 import {
   parseVoiceAudioMetadataWithMusicMetadata,
@@ -32,11 +38,13 @@ import { SosController } from './sos.controller';
   imports: [
     AuthModule,
     AccountsModule,
+    GeographyModule,
     RealtimeModule,
     StorageModule,
     TypeOrmModule.forFeature([
       Incident,
       IncidentStatusEvent,
+      IncidentPriorityEvent,
       IncidentMessage,
       IncidentAttachment,
       User,
@@ -49,10 +57,12 @@ import { SosController } from './sos.controller';
     TouristIncidentsController,
     SocIncidentsController,
     SocRespondersController,
+    RiskZoneManagementController,
     IncidentMessagesController,
   ],
   providers: [
     IncidentsService,
+    IncidentPriorityService,
     IncidentMessagesService,
     {
       provide:
@@ -70,6 +80,7 @@ import { SosController } from './sos.controller';
   ],
   exports: [
     IncidentsService,
+    IncidentPriorityService,
     IncidentDeliveryPublisher,
   ],
 })

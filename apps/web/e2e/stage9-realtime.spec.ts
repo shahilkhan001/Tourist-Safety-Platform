@@ -61,6 +61,21 @@ interface TestSocIncident {
   createdAt: string;
   updatedAt: string;
   touristUserId: string;
+  priority: {
+    computedPriority: 'UNKNOWN';
+    effectivePriority: 'UNKNOWN';
+    reasons: Array<{
+      code: string;
+      message: string;
+      riskZoneId: null;
+      riskZoneName: null;
+      riskZoneSeverity: null;
+    }>;
+    signals: Array<Record<string, unknown>>;
+    rulesetVersion: 'STAGE11_V1';
+    evaluatedAt: string;
+    override: null;
+  };
   assignment: null;
   resolvedAt: null;
   closedAt: null;
@@ -103,6 +118,21 @@ function makeIncident(
           ? '2026-09-08T12:01:00.000Z'
           : '2026-09-08T12:02:00.000Z',
     touristUserId,
+    priority: {
+      computedPriority: 'UNKNOWN',
+      effectivePriority: 'UNKNOWN',
+      reasons: [{
+        code: 'NO_USABLE_LOCATION',
+        message: 'The incident does not have a usable location for deterministic geographic priority evaluation.',
+        riskZoneId: null,
+        riskZoneName: null,
+        riskZoneSeverity: null,
+      }],
+      signals: [],
+      rulesetVersion: 'STAGE11_V1',
+      evaluatedAt: createdAt,
+      override: null,
+    },
     assignment: null,
     resolvedAt: null,
     closedAt: null,

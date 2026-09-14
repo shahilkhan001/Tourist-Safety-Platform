@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -30,6 +31,7 @@ import {
 import {
   assignIncidentBodySchema,
   closeIncidentBodySchema,
+  priorityOverrideBodySchema,
   resolveIncidentBodySchema,
   startIncidentResponseBodySchema,
   triageIncidentBodySchema,
@@ -37,6 +39,7 @@ import {
 import { IncidentsService } from './incidents.service';
 import type {
   IncidentAcknowledgementResultView,
+  IncidentPriorityOverrideResultView,
   IncidentTransitionResultView,
   SocIncidentDetailView,
   SocIncidentView,
@@ -100,6 +103,38 @@ export class SocIncidentsController {
       .acknowledgeIncident(
         incidentId,
         user.id,
+      );
+  }
+
+  @Patch(':incidentId/priority-override')
+  async updatePriorityOverride(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentPriorityOverrideResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        priorityOverrideBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .updatePriorityOverride(
+        incidentId,
+        user.id,
+        input.priority,
+        input.reason,
       );
   }
 

@@ -13,7 +13,8 @@ export interface IncidentSubscriptionRequest {
 export type RealtimeIncidentChangeReason =
   | 'CREATED'
   | 'LIFECYCLE_CHANGED'
-  | 'MESSAGE_CREATED';
+  | 'MESSAGE_CREATED'
+  | 'PRIORITY_CHANGED';
 
 export interface RealtimeIncidentInvalidation {
   incidentId: string;

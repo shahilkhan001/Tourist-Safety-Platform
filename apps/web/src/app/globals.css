@@ -9584,8 +9584,12 @@ button:focus-visible {
 }
 
 .soc-incident-action-button:disabled {
-  cursor: wait;
-  opacity: 0.62;
+  cursor: not-allowed;
+  opacity: 1;
+  border-color: #c5d4cf;
+  background: #dfe9e5;
+  color: #687872;
+  box-shadow: none;
 }
 
 .soc-incident-detail__integrity-note {
@@ -11244,7 +11248,7 @@ button:focus-visible {
 
   .soc-incident-detail__primary
     .soc-incident-timeline {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
     align-self: stretch;
     display: flex;
@@ -11662,3 +11666,1337 @@ button:focus-visible {
 }
 
 /* End Stage 10B — private incident voice communication */
+
+/* Stage 11 — deterministic incident triage priority */
+
+.soc-queue-filter-toolbar {
+  flex-wrap: wrap;
+}
+
+.soc-incident-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.incident-priority,
+.incident-priority-override {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 0.28rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.incident-priority--critical {
+  background: #fde8e6;
+  color: #9f302c;
+}
+
+.incident-priority--high {
+  background: #fff0df;
+  color: #985214;
+}
+
+.incident-priority--medium {
+  background: #fff8d9;
+  color: #725b08;
+}
+
+.incident-priority--standard {
+  background: #e8f3ee;
+  color: #17634f;
+}
+
+.incident-priority--unknown {
+  background: #edf1f3;
+  color: #53616a;
+}
+
+.incident-priority-override {
+  border: 1px solid #b8cadf;
+  background: #f3f7fb;
+  color: #365a7b;
+}
+
+@media (max-width: 820px) {
+  .soc-queue-filter-toolbar {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .soc-queue-filter-control {
+    flex: 1 1 10rem;
+  }
+}
+
+/* End Stage 11 — deterministic incident triage priority */
+
+/* Stage 11 — SOC explainable priority workspace */
+
+.soc-incident-priority-panel {
+  display: grid;
+  gap: 0.9rem;
+  border: 1px solid #d9e4e0;
+  border-radius: 0.9rem;
+  padding: 1rem;
+  background: #ffffff;
+}
+
+.soc-incident-priority-panel__heading,
+.soc-priority-override__heading,
+.soc-priority-history__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.soc-incident-priority-panel__heading h2,
+.soc-incident-priority-panel h3 {
+  margin: 0.2rem 0 0;
+}
+
+.soc-incident-priority-panel__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.soc-incident-priority-panel__intro,
+.soc-priority-override p,
+.soc-priority-evidence p,
+.soc-priority-history p {
+  margin: 0;
+  color: #5c6d66;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.soc-priority-summary {
+  display: grid;
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.soc-priority-summary > div {
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+  border: 1px solid #e2e9e6;
+  border-radius: 0.65rem;
+  padding: 0.62rem;
+  background: #f9fbfa;
+}
+
+.soc-priority-summary dt {
+  color: #687972;
+  font-size: 0.58rem;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.soc-priority-summary dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #17332c;
+  font-size: 0.76rem;
+  font-weight: 760;
+}
+
+.soc-priority-evidence {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.soc-priority-evidence > section,
+.soc-priority-override,
+.soc-priority-history {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid #e1e8e5;
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+  background: #fbfcfc;
+}
+
+.soc-priority-evidence ul,
+.soc-priority-history ol {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.05rem;
+}
+
+.soc-priority-evidence li,
+.soc-priority-history li {
+  color: #29443b;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.soc-priority-evidence li {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.soc-priority-evidence li span,
+.soc-priority-evidence small,
+.soc-priority-history small {
+  color: #6a7b74;
+  font-size: 0.62rem;
+}
+
+.soc-priority-override__current {
+  max-width: 19rem;
+  display: grid;
+  gap: 0.12rem;
+  border-left: 3px solid #6f8fb0;
+  padding-left: 0.55rem;
+  color: #365a7b;
+  font-size: 0.68rem;
+}
+
+.soc-priority-override__current span,
+.soc-priority-override__current small {
+  overflow-wrap: anywhere;
+}
+
+.soc-priority-override__none {
+  color: #61716b;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.soc-priority-override__controls {
+  display: grid;
+  grid-template-columns:
+    minmax(9rem, 0.6fr)
+    minmax(0, 1.4fr);
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.soc-priority-override
+  .form-field {
+  display: grid;
+  gap: 0.28rem;
+}
+
+.soc-priority-override
+  .form-field > span {
+  color: #50665e;
+  font-size: 0.61rem;
+  font-weight: 750;
+}
+
+.soc-priority-override select,
+.soc-priority-override textarea {
+  width: 100%;
+  border: 1px solid #cbd9d4;
+  border-radius: 0.58rem;
+  padding: 0.55rem 0.62rem;
+  background: #ffffff;
+  color: #17332c;
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+.soc-priority-override textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.soc-priority-override select:focus-visible,
+.soc-priority-override textarea:focus-visible {
+  outline: 3px solid
+    rgba(31, 107, 88, 0.18);
+  outline-offset: 2px;
+}
+
+.soc-priority-override__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.soc-priority-history ol {
+  list-style: none;
+  padding-left: 0;
+}
+
+.soc-priority-history li {
+  display: grid;
+  gap: 0.2rem;
+  border-left: 3px solid #c9d8d2;
+  padding: 0.5rem 0.6rem;
+  background: #ffffff;
+}
+
+.soc-priority-history__heading time {
+  color: #6b7b75;
+  font-size: 0.6rem;
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .soc-priority-summary,
+  .soc-priority-evidence,
+  .soc-priority-override__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-incident-priority-panel__heading,
+  .soc-priority-override__heading,
+  .soc-priority-history__heading {
+    flex-direction: column;
+  }
+
+  .soc-incident-priority-panel__badges {
+    justify-content: flex-start;
+  }
+}
+
+/* End Stage 11 — SOC explainable priority workspace */
+
+/* Stage 11 — SOC queue row layout stabilization */
+
+/*
+ * Keep the incident identity and action tracks stable on
+ * desktop. Lifecycle changes may add/remove actions or
+ * priority badges, but the operational fact columns must
+ * not move horizontally.
+ */
+@media (min-width: 1281px) {
+  .soc-dashboard
+    .soc-incident-card {
+    grid-template-columns:
+      18rem
+      minmax(0, 1fr)
+      15.5rem;
+    min-height: 5.7rem;
+    align-items: center;
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions {
+    width: 15.5rem;
+    min-width: 15.5rem;
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    align-items: center;
+    justify-content: stretch;
+  }
+
+  .soc-dashboard
+    .soc-incident-card__actions
+    .button {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  /*
+   * When acknowledgement is complete, keep Open incident
+   * in the same second action slot it occupied beforehand.
+   */
+  .soc-dashboard
+    .soc-incident-card__actions
+    > :only-child {
+    grid-column: 2;
+  }
+}
+
+.soc-dashboard
+  .soc-incident-card__top {
+  min-width: 0;
+  display: block;
+  align-self: center;
+}
+
+.soc-dashboard
+  .soc-incident-card__identity {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.16rem;
+}
+
+.soc-dashboard
+  .soc-incident-card__badges {
+  min-width: 0;
+}
+
+.soc-dashboard
+  .soc-incident-card__timestamp {
+  display: block;
+  width: fit-content;
+  margin-top: 0.02rem;
+  color: #66766f;
+  font-size: 0.61rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.soc-dashboard
+  .soc-incident-card
+  .incident-priority,
+.soc-dashboard
+  .soc-incident-card
+  .incident-priority-override {
+  padding: 0.14rem 0.36rem;
+  font-size: 0.53rem;
+  letter-spacing: 0.045em;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .soc-acknowledge-button:active:not(:disabled) {
+  transform: translateY(0);
+  border-color: #0c4b3a;
+  background: #0c4b3a;
+  box-shadow:
+    inset 0 1px 2px
+    rgba(0, 0, 0, 0.16);
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .soc-open-incident-button {
+  border-color: #bfd2cb;
+  background: #f4f8f6;
+  color: #173c33;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .soc-open-incident-button:hover {
+  border-color: #8eada3;
+  background: #eaf3ef;
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .soc-open-incident-button:active {
+  transform: translateY(0);
+  border-color: #668b7f;
+  background: #dcebe5;
+  box-shadow:
+    inset 0 1px 2px
+    rgba(20, 55, 46, 0.13);
+}
+
+.soc-dashboard
+  .soc-incident-card__actions
+  .soc-open-incident-button:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.18);
+  outline-offset: 2px;
+  border-color: #7a9e93;
+}
+
+/* End Stage 11 — SOC queue row layout stabilization */
+
+
+/* Stage 11 — compact SOC triage detail refinement */
+
+.soc-incident-priority-panel {
+  gap: 0.58rem;
+  padding: 0.78rem 0.85rem;
+}
+
+.soc-incident-priority-panel__heading {
+  align-items: center;
+}
+
+.soc-incident-priority-panel__heading h2 {
+  margin-top: 0.08rem;
+}
+
+.soc-priority-summary {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.soc-priority-summary > div {
+  gap: 0.1rem;
+  padding: 0.48rem 0.55rem;
+}
+
+.soc-priority-evidence {
+  gap: 0.5rem;
+}
+
+.soc-priority-evidence > section,
+.soc-priority-override,
+.soc-priority-history {
+  gap: 0.4rem;
+  padding: 0.58rem 0.62rem;
+}
+
+.soc-priority-evidence > section h3,
+.soc-priority-override h3,
+.soc-priority-history h3 {
+  margin-top: 0;
+}
+
+.soc-priority-evidence p,
+.soc-priority-override p,
+.soc-priority-history p {
+  line-height: 1.4;
+}
+
+.soc-priority-override__controls {
+  grid-template-columns:
+    minmax(8.5rem, 0.52fr)
+    minmax(0, 1.48fr);
+  gap: 0.5rem;
+}
+
+.soc-priority-override textarea {
+  min-height: 3.2rem;
+}
+
+.soc-priority-override__actions {
+  align-items: center;
+}
+
+.soc-priority-override__apply {
+  min-height: 2.35rem;
+  padding: 0.5rem 0.78rem;
+  border: 1px solid #176a55;
+  border-radius: 0.58rem;
+  background: #176a55;
+  color: #ffffff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.soc-priority-override__apply:hover:not(:disabled) {
+  border-color: #105944;
+  background: #105944;
+}
+
+.soc-priority-override__apply:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.2);
+  outline-offset: 2px;
+}
+
+.soc-priority-override__apply:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.soc-priority-history__list {
+  max-height: 9.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 0.25rem;
+}
+
+.soc-priority-history__list li {
+  padding: 0.42rem 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .soc-priority-summary,
+  .soc-priority-override__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-priority-history__list {
+    max-height: 12rem;
+  }
+}
+
+/* End Stage 11 — compact SOC triage detail refinement */
+
+
+/* Stage 11 — compact operator override alignment */
+
+@media (min-width: 761px) {
+  .soc-priority-override {
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto;
+    column-gap: 0.55rem;
+    align-items: end;
+  }
+
+  .soc-priority-override__heading {
+    grid-column: 1 / -1;
+  }
+
+  .soc-priority-override__controls {
+    grid-column: 1;
+    grid-template-columns:
+      minmax(9rem, 0.55fr)
+      minmax(16rem, 1.45fr);
+    align-items: start;
+  }
+
+  .soc-priority-override__actions {
+    grid-column: 2;
+    display: grid;
+    align-self: end;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  .soc-priority-override__actions .button {
+    width: auto;
+    min-width: 0;
+    min-height: 2.55rem;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .soc-priority-override {
+    grid-template-columns: 1fr;
+  }
+
+  .soc-priority-override__actions {
+    justify-content: flex-start;
+  }
+
+  .soc-priority-override__actions .button {
+    width: auto;
+    min-height: 2.45rem;
+    padding: 0.5rem 0.72rem;
+    font-size: 0.72rem;
+  }
+}
+
+/* End Stage 11 — compact operator override alignment */
+
+
+/* Stage 11 — incident detail final visual refinement */
+
+/*
+ * Successful mutations are transient confirmation, not
+ * permanent page content. Errors remain in normal document
+ * flow so operational failures cannot disappear unnoticed.
+ */
+.soc-incident-detail
+  > .sos-message--success {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 70;
+  width: min(
+    28rem,
+    calc(100vw - 2rem)
+  );
+  margin: 0;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.68rem;
+  box-shadow:
+    0 14px 34px
+    rgba(21, 38, 47, 0.16);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/*
+ * Match the deterministic triage workspace to the visual
+ * language of Facts, Next action, Communication and Timeline.
+ */
+.soc-incident-priority-panel {
+  border-color: #ccdcd6;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.02);
+}
+
+/*
+ * Keep an active override prominent enough to audit without
+ * allowing its metadata to dominate the operator controls.
+ */
+.soc-priority-override__current {
+  max-width: 21rem;
+  gap: 0.08rem;
+  padding:
+    0.36rem 0.48rem
+    0.36rem 0.58rem;
+  border-radius: 0.42rem;
+  background: #f5f8fa;
+  line-height: 1.32;
+}
+
+.soc-priority-override__current strong,
+.soc-priority-override__current span,
+.soc-priority-override__current small {
+  line-height: 1.32;
+}
+
+.soc-priority-history__list {
+  scrollbar-width: thin;
+}
+
+@media (max-width: 760px) {
+  .soc-incident-detail
+    > .sos-message--success {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width:
+      calc(100vw - 1.5rem);
+  }
+}
+
+/* End Stage 11 — incident detail final visual refinement */
+
+
+/* Stage 11 — final operator override grid refinement */
+
+@media (min-width: 761px) {
+  .soc-priority-override {
+    grid-template-columns:
+      minmax(8.5rem, 0.55fr)
+      minmax(18rem, 1.45fr)
+      auto;
+    column-gap: 0.55rem;
+    row-gap: 0.48rem;
+    align-items: end;
+  }
+
+  .soc-priority-override__heading {
+    grid-column: 1 / -1;
+    align-items: center;
+  }
+
+  .soc-priority-override__heading
+    > div:first-child {
+    display: grid;
+    align-content: center;
+  }
+
+  .soc-priority-override__controls {
+    display: contents;
+  }
+
+  .soc-priority-override__controls
+    > .form-field:first-child {
+    grid-column: 1;
+  }
+
+  .soc-priority-override__reason {
+    grid-column: 2;
+  }
+
+  .soc-priority-override__actions {
+    grid-column: 3;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+    align-self: end;
+  }
+
+  .soc-priority-override__actions
+    .button {
+    min-width: 8.5rem;
+    min-height: 2.45rem;
+    padding: 0.48rem 0.68rem;
+    font-size: 0.69rem;
+  }
+}
+
+.soc-priority-override__clear {
+  border: 1px solid #b9d2ca;
+  border-radius: 0.58rem;
+  background: #edf6f2;
+  color: #245d4f;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.soc-priority-override__clear:hover:not(:disabled) {
+  border-color: #8fb9ab;
+  background: #e1f0ea;
+  color: #174c3f;
+}
+
+.soc-priority-override__clear:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.16);
+  outline-offset: 2px;
+}
+
+.soc-priority-override__clear:disabled {
+  cursor: not-allowed;
+  border-color: #d6e0dc;
+  background: #f3f6f5;
+  color: #8a9893;
+  opacity: 1;
+}
+
+/*
+ * Show approximately one audit event at a time.
+ * Remaining events stay available through internal scroll.
+ */
+.soc-priority-history__list {
+  max-height: 5.7rem;
+  overflow-y: auto;
+  scroll-snap-type: y proximity;
+}
+
+.soc-priority-history__list > li {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 760px) {
+  .soc-priority-override__controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .soc-priority-override__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .soc-priority-override__actions
+    .button {
+    width: auto;
+  }
+
+  .soc-priority-history__list {
+    max-height: 6.5rem;
+  }
+}
+
+/* End Stage 11 — final operator override grid refinement */
+
+
+/* Stage 11 — diagram-aligned operator override layout */
+
+@media (min-width: 761px) {
+  /*
+   * Layout:
+   *
+   * Title             Priority selector
+   * Active override   Reason
+   * Clear             Apply
+   */
+  .soc-priority-override {
+    display: grid;
+    grid-template-columns:
+      minmax(14rem, 0.9fr)
+      minmax(20rem, 1.35fr);
+    grid-template-rows:
+      auto auto auto;
+    column-gap: 0.85rem;
+    row-gap: 0.55rem;
+    align-items: start;
+  }
+
+  .soc-priority-override__heading {
+    display: contents;
+  }
+
+  .soc-priority-override__heading
+    > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .soc-priority-override__heading h3 {
+    margin: 0;
+  }
+
+  .soc-priority-override__current,
+  .soc-priority-override__none {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+  }
+
+  .soc-priority-override__current {
+    width: 100%;
+    max-width: none;
+    min-height: 100%;
+  }
+
+  .soc-priority-override__none {
+    display: flex;
+    align-items: center;
+    min-height: 3.4rem;
+    padding: 0.55rem 0.65rem;
+    border-left: 3px solid #c7d6d1;
+    border-radius: 0.42rem;
+    background: #f7faf9;
+  }
+
+  .soc-priority-override__controls {
+    display: contents;
+  }
+
+  .soc-priority-override__controls
+    > .form-field:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(100%, 12rem);
+    align-self: start;
+  }
+
+  .soc-priority-override__reason {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .soc-priority-override__reason textarea {
+    min-height: 3.4rem;
+  }
+
+  .soc-priority-override__actions {
+    display: contents;
+  }
+
+  .soc-priority-override__apply {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+    min-width: 8.5rem;
+  }
+
+  .soc-priority-override__clear {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+    min-width: 8.5rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .soc-priority-override {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .soc-priority-override__heading {
+    display: flex;
+  }
+
+  .soc-priority-override__controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .soc-priority-override__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .soc-priority-override__current {
+    max-width: none;
+  }
+}
+
+/* End Stage 11 — diagram-aligned operator override layout */
+
+
+/* Stage 11 — override audit and action alignment */
+
+/*
+ * Active override is audit context rather than another
+ * nested card. Keep only a restrained accent treatment.
+ */
+.soc-priority-override__current {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding:
+    0.2rem 0
+    0.2rem 0.62rem;
+  border-left: 3px solid #6f8fb0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1.32;
+}
+
+.soc-priority-override__current strong {
+  color: #315d83;
+}
+
+.soc-priority-override__current span {
+  color: #365a7b;
+}
+
+.soc-priority-override__current small {
+  color: #627a8e;
+}
+
+/*
+ * Desktop layout:
+ *
+ * Operator override      Priority selector
+ * Active override        Reason
+ *                        Clear | Apply
+ *
+ * This keeps the entire left lower area available for the
+ * current override summary and groups both actions together.
+ */
+@media (min-width: 761px) {
+  .soc-priority-override {
+    grid-template-columns:
+      minmax(14rem, 0.9fr)
+      minmax(22rem, 1.4fr);
+    grid-template-rows:
+      auto auto auto;
+    column-gap: 0.9rem;
+    row-gap: 0.55rem;
+    align-items: start;
+  }
+
+  .soc-priority-override__heading {
+    display: contents;
+  }
+
+  .soc-priority-override__heading
+    > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .soc-priority-override__current,
+  .soc-priority-override__none {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    align-self: start;
+  }
+
+  .soc-priority-override__controls {
+    display: contents;
+  }
+
+  .soc-priority-override__controls
+    > .form-field:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(100%, 12rem);
+  }
+
+  .soc-priority-override__reason {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .soc-priority-override__actions {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+  }
+
+  .soc-priority-override__actions
+    .button {
+    width: auto;
+    min-width: 8.2rem;
+    min-height: 2.45rem;
+    padding: 0.48rem 0.72rem;
+    font-size: 0.69rem;
+  }
+
+  .soc-priority-override__clear {
+    order: 1;
+  }
+
+  .soc-priority-override__apply {
+    order: 2;
+  }
+}
+
+/*
+ * Both actions wait for the required audit reason.
+ * Their disabled states should look intentional, not broken.
+ */
+.soc-priority-override__apply:disabled {
+  cursor: not-allowed;
+  border-color: #b8cec7;
+  background: #dce8e4;
+  color: #70817b;
+  opacity: 1;
+}
+
+.soc-priority-override__clear:disabled {
+  cursor: not-allowed;
+  border-color: #d6e0dc;
+  background: #f3f6f5;
+  color: #8a9893;
+  opacity: 1;
+}
+
+/*
+ * History remains one-event high, but newest is rendered
+ * first so operators do not need to scroll for the latest
+ * decision.
+ */
+.soc-priority-history__list {
+  max-height: 5.7rem;
+  overflow-y: auto;
+  scroll-snap-type: y proximity;
+}
+
+.soc-priority-history__list > li {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 760px) {
+  .soc-priority-override__heading {
+    display: flex;
+  }
+
+  .soc-priority-override__controls {
+    display: grid;
+  }
+
+  .soc-priority-override__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.4rem;
+  }
+
+  .soc-priority-override__current {
+    max-width: none;
+  }
+}
+
+/* End Stage 11 — override audit and action alignment */
+
+/* Stage 11 — SOC incident error feedback toast */
+
+.soc-incident-detail
+  > .sos-message--error {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 70;
+  width: min(
+    28rem,
+    calc(100vw - 2rem)
+  );
+  margin: 0;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.68rem;
+  box-shadow:
+    0 14px 34px
+    rgba(21, 38, 47, 0.16);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+  .soc-incident-detail
+    > .sos-message--error {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width:
+      calc(100vw - 1.5rem);
+  }
+}
+
+/* End Stage 11 — SOC incident error feedback toast */
+
+/* Stage 11 — sticky SOC incident communication rail */
+
+/*
+ * Keep communication available while operators review the
+ * longer priority and lifecycle audit trail. The Next action
+ * card remains part of the normal page flow.
+ */
+@media (min-width: 881px) {
+  .soc-incident-detail__rail {
+    align-self: stretch;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations {
+    position: sticky;
+    top: 5.75rem;
+    z-index: 5;
+  }
+}
+
+/* End Stage 11 — sticky SOC incident communication rail */
+
+/* Stage 11 — viewport-filling sticky communication */
+
+@media (min-width: 881px) {
+  /*
+   * The communication rail is the persistent operational
+   * workspace while reviewing the longer left-side audit
+   * content. Use the remaining viewport height rather than
+   * leaving unused space below the sticky card.
+   */
+  .soc-incident-detail__rail
+    .incident-conversation--operations {
+    height: calc(100vh - 7.75rem);
+    max-height: calc(100vh - 7.75rem);
+    display: flex;
+    flex-direction: column;
+    min-height: 23rem;
+    overflow: hidden;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations
+    .incident-conversation__history {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations
+    .incident-conversation__messages {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations
+    .incident-conversation__composer,
+  .soc-incident-detail__rail
+    .incident-conversation--operations
+    .incident-conversation__readonly {
+    flex: 0 0 auto;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations
+    .incident-conversation__empty {
+    flex: 1 1 auto;
+  }
+}
+
+/* End Stage 11 — viewport-filling sticky communication */
+
+
+
+/* Stage 11 — final SOC rail height balance */
+
+@media (min-width: 881px) {
+  /*
+   * Transfer a small amount of vertical space from the
+   * sticky communication panel to the initial action card.
+   * Sticky behavior and internal message scrolling remain
+   * unchanged.
+   */
+  .soc-incident-detail__rail
+    .soc-incident-detail__panel--action
+    textarea {
+    min-height: 7.5rem;
+  }
+}
+
+/* End Stage 11 — final SOC rail height balance */
+
+/* Stage 11 — final right rail proportion adjustment */
+
+@media (min-width: 881px) {
+  .soc-incident-detail__rail
+    .soc-incident-detail__panel--action {
+    min-height: 22.75rem;
+  }
+
+  .soc-incident-detail__rail
+    .incident-conversation--operations {
+    height: calc(100vh - 8.5rem);
+    max-height: calc(100vh - 8.5rem);
+    min-height: 22.25rem;
+  }
+}
+
+/* End Stage 11 — final right rail proportion adjustment */
+
+/* Stage 11 — stable incident-detail heights across browser zoom */
+
+@media (min-width: 881px) {
+  /*
+   * Lifecycle history gets a stable operational workspace.
+   * Additional lifecycle events remain inside its existing
+   * internal scroll instead of growing the whole page.
+   */
+  .soc-incident-detail__primary
+    .soc-incident-timeline {
+    height: 22rem;
+    max-height: 22rem;
+    min-height: 22rem;
+    flex: 0 0 22rem;
+  }
+
+  .soc-incident-detail__primary
+    .soc-timeline-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /*
+   * Communication may shrink on a shorter viewport but must
+   * never grow beyond the approved 42rem desktop height.
+   * The explicit block sizing prevents grid/viewport growth
+   * at extreme browser zoom levels.
+   */
+  .soc-incident-detail__rail
+    .incident-conversation--operations {
+    height: clamp(
+      22.25rem,
+      calc(100dvh - 8.5rem),
+      42rem
+    ) !important;
+    min-height: 0 !important;
+    max-height: 42rem !important;
+    align-self: start;
+  }
+}
+
+/* End Stage 11 — stable incident-detail heights across browser zoom */

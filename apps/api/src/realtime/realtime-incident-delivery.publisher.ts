@@ -4,6 +4,7 @@ import {
   type IncidentCreatedDelivery,
   type IncidentLifecycleChangedDelivery,
   type IncidentMessageCreatedDelivery,
+  type IncidentPriorityChangedDelivery,
 } from '../incidents/incident-delivery.publisher';
 import { RealtimeGateway } from './realtime.gateway';
 
@@ -85,6 +86,30 @@ export class RealtimeIncidentDeliveryPublisher
         },
         {
           includeIncidentRoom: false,
+        },
+      );
+  }
+
+  async publishIncidentPriorityChanged(
+    delivery:
+      IncidentPriorityChangedDelivery,
+  ): Promise<void> {
+    this.realtimeGateway
+      .publishIncidentInvalidation(
+        {
+          incidentId:
+            delivery.incidentId,
+          reason:
+            'PRIORITY_CHANGED',
+          occurredAt:
+            delivery.updatedAt,
+        },
+        {
+          touristUserId:
+            delivery.touristUserId,
+          assignedResponderUserId:
+            delivery
+              .assignedResponderUserId,
         },
       );
   }

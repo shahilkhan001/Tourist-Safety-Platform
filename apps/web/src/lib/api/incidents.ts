@@ -54,9 +54,80 @@ export interface IncidentAssignmentView {
   assignedAt: string;
 }
 
+export type IncidentPriority =
+  | 'CRITICAL'
+  | 'HIGH'
+  | 'MEDIUM'
+  | 'STANDARD'
+  | 'UNKNOWN';
+
+export type IncidentPriorityEventType =
+  | 'EVALUATED'
+  | 'OVERRIDE_SET'
+  | 'OVERRIDE_CLEARED';
+
+export type IncidentPriorityTrigger =
+  | 'SOS_CREATED'
+  | 'RISK_ZONE_CHANGED'
+  | 'OPERATOR_OVERRIDE'
+  | 'OVERRIDE_CLEARED'
+  | 'MANUAL_RECALCULATION';
+
+export type RiskZoneSeverity =
+  | 'LOW'
+  | 'MODERATE'
+  | 'HIGH'
+  | 'EXTREME';
+
+export interface IncidentPriorityReasonView {
+  code: string;
+  message: string;
+  riskZoneId: string | null;
+  riskZoneName: string | null;
+  riskZoneSeverity:
+    RiskZoneSeverity | null;
+}
+
+export type IncidentPrioritySignalView =
+  Record<string, unknown>;
+
+export interface IncidentPriorityOverrideView {
+  priority: IncidentPriority;
+  reason: string;
+  overriddenByUserId: string;
+  overriddenAt: string;
+}
+
+export interface IncidentPriorityView {
+  computedPriority: IncidentPriority;
+  effectivePriority: IncidentPriority;
+  reasons: IncidentPriorityReasonView[];
+  signals: IncidentPrioritySignalView[];
+  rulesetVersion: string | null;
+  evaluatedAt: string | null;
+  override:
+    IncidentPriorityOverrideView | null;
+}
+
+export interface IncidentPriorityEventView {
+  id: string;
+  eventType: IncidentPriorityEventType;
+  trigger: IncidentPriorityTrigger;
+  actorUserId: string | null;
+  computedPriority: IncidentPriority;
+  effectivePriority: IncidentPriority;
+  reasons: IncidentPriorityReasonView[];
+  signals: IncidentPrioritySignalView[];
+  rulesetVersion: string | null;
+  overridePriority: IncidentPriority | null;
+  actionReason: string | null;
+  createdAt: string;
+}
+
 export interface SocIncidentView
   extends IncidentView {
   touristUserId: string;
+  priority: IncidentPriorityView;
   assignment:
     | IncidentAssignmentView
     | null;
@@ -80,6 +151,8 @@ export interface IncidentStatusEventView {
 export interface SocIncidentDetailView
   extends SocIncidentView {
   timeline: IncidentStatusEventView[];
+  priorityHistory:
+    IncidentPriorityEventView[];
 }
 
 export interface SocResponderOptionView {
@@ -106,6 +179,16 @@ export interface SosSubmissionView {
 export interface IncidentTransitionResultView {
   changed: boolean;
   incident: SocIncidentView;
+}
+
+export interface IncidentPriorityOverrideResultView {
+  changed: boolean;
+  incident: SocIncidentView;
+}
+
+export interface UpdateIncidentPriorityOverrideInput {
+  priority: IncidentPriority | null;
+  reason: string;
 }
 
 export type IncidentAcknowledgementResultView =
@@ -343,6 +426,25 @@ export async function getSocIncident(
     `/api/v1/soc/incidents/${incidentId}`,
     {
       accessToken,
+    },
+  );
+}
+
+export async function updateSocIncidentPriorityOverride(
+  incidentId: string,
+  input: UpdateIncidentPriorityOverrideInput,
+  accessToken: string,
+): Promise<IncidentPriorityOverrideResultView> {
+  return apiRequest<IncidentPriorityOverrideResultView>(
+    `/api/v1/soc/incidents/${incidentId}/priority-override`,
+    {
+      method: 'PATCH',
+      accessToken,
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+      body: JSON.stringify(input),
     },
   );
 }

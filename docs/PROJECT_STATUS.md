@@ -493,7 +493,7 @@ Master Plan stages:
 - Stage 8 — Incident Lifecycle and SOC: COMPLETE
 - Stage 9 — Authenticated Realtime: COMPLETE
 - Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
-- Stage 11 — Triage Engine: NOT STARTED
+- Stage 11 — Triage Engine: COMPLETE LOCALLY (remote CI verification pending)
 - Stage 12 — Responder Workflow: NOT STARTED
 - Stage 13 — Native Android Application: NOT STARTED
 - Stage 14 — Android Offline Reliability: NOT STARTED
@@ -2305,3 +2305,92 @@ It intentionally does **not** yet implement:
 Strict one-active-application-session-per-account enforcement is documented separately in the Master Plan for Stage 21 Security Hardening and is not implemented by Stage 10B.
 
 Stage 10 is complete and remotely verified. The next implementation stage is Stage 11 — Triage Engine.
+
+## Stage 11 — Triage Engine complete locally — 2026-09-15
+
+Stage 11 implements deterministic, explainable, and auditable incident priority decisions across the API and SOC Web workflow.
+
+### Priority model and rules
+
+The platform now uses `CRITICAL`, `HIGH`, `MEDIUM`, `STANDARD`, and `UNKNOWN`.
+
+`effectivePriority` is the active operator override when one exists; otherwise it is the deterministic `computedPriority`. The ruleset is versioned as `STAGE11_V1`.
+
+Current rules are:
+
+- no usable location -> `UNKNOWN`;
+- outside confirmed platform coverage -> `UNKNOWN`;
+- supported coverage with no active containing zone -> `STANDARD`;
+- `LOW` -> `STANDARD`;
+- `MODERATE` -> `MEDIUM`;
+- `HIGH` -> `HIGH`;
+- `EXTREME` -> `CRITICAL`;
+- overlapping active zones use the highest applicable severity;
+- nearby non-containing, inactive, expired, or invalid zones do not affect priority.
+
+`STANDARD` means normal supported-coverage handling, not that the tourist is safe. `UNKNOWN` means deterministic context is insufficient, not that the tourist is safe.
+
+### Explainability, reprioritization, and audit history
+
+Priority state persists the computed/effective decision, ruleset version, evaluation time, structured reasons, advisory signals, and active override metadata.
+
+Stage 11 adds immutable priority-decision history so automatic evaluation, override set, and override clear actions remain auditable separately from lifecycle history.
+
+Priority is evaluated after SOS persistence and is dynamically recalculated when relevant operational risk-zone changes affect incident context. Priority realtime delivery remains invalidation/refetch so persisted HTTP state remains authoritative.
+
+### Operator override and abuse signal
+
+Authorized `SOC_OPERATOR` and `SOC_SUPERVISOR` users can apply or clear a priority override. Both actions require an operational reason. The computed decision remains preserved; clearing the override restores the current computed priority.
+
+`REPEATED_SOS_BURST` is now emitted as an advisory review signal when the same account submits at least three distinct SOS incidents within ten minutes. It never blocks or suppresses SOS submission and never lowers incident priority.
+
+### SOC Web workflow
+
+Operations Overview preserves newest-first as its default queue order and now provides explicit priority filtering/sorting and semantic priority badges.
+
+Incident detail presents effective/computed priority, ruleset, evaluation time, reasons, review signals, override controls, newest-first priority history, and lifecycle history as a separate audit stream.
+
+The approved Stage 11 Web refinements also include queue scroll restoration when returning from incident detail, compact override controls, bounded internal history scrolling, transient success feedback, persistent error feedback, stable detail-card sizing, and sticky incident communication on desktop.
+
+### Manual verification
+
+Manual local verification confirmed:
+
+- automatic `UNKNOWN` evaluation outside confirmed coverage;
+- visible ruleset/reason/history;
+- priority override set and clear;
+- queue/detail state reflecting the override;
+- restoration of computed priority after clear;
+- independent automatic/set/clear priority history;
+- lifecycle history remaining separate;
+- priority filter/sort;
+- queue-to-detail and browser-Back scroll restoration;
+- approved SOC queue/detail presentation and sticky communication behavior.
+
+Manual verification confirms application behavior only and does not establish external emergency-authority response or tourist safety.
+
+### Automated verification
+
+Final local Stage 11 verification:
+
+- Web Playwright: **54/54 passed**;
+- unit tests: **82/82 passed across 11/11 suites**;
+- API E2E: **143/143 passed across 14/14 suites**;
+- Web and API production builds: **passed**;
+- Web ESLint: **passed**;
+- API oxlint: **0 warnings / 0 errors**;
+- dependency audit: **0 vulnerabilities**;
+- database migrations: **11/11 applied**, including `Stage11IncidentPriorityFoundation1789142400000`;
+- `git diff --check`: **passed**.
+
+The final Web regression run exposed stale Stage 9/10 mocked SOC incident fixtures that predated the Stage 11 priority response contract plus an outdated Stage 11 reason-field selector. Those test-only fixtures/selectors were corrected, the five affected tests passed **5/5**, and the complete Web suite then passed **54/54**.
+
+### Stage 11 boundary
+
+Stage 11 completes the Master Plan scope for deterministic rules, all five priority levels, explainable reasons, dynamic reprioritization, operator override, advisory abuse signals, and auditable decisions.
+
+Responder availability, reassignment, completion workflow, and expanded assignment history remain Stage 12 work.
+
+Stage 11 is complete locally and has passed the full local verification gate. Remote CI verification is pending.
+
+The next implementation stage is Stage 12 — Responder Workflow.

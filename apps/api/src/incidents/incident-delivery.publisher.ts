@@ -19,6 +19,13 @@ export interface IncidentMessageCreatedDelivery {
   createdAt: string;
 }
 
+export interface IncidentPriorityChangedDelivery {
+  incidentId: string;
+  touristUserId: string;
+  assignedResponderUserId: string | null;
+  updatedAt: string;
+}
+
 export abstract class IncidentDeliveryPublisher {
   abstract publishIncidentCreated(
     delivery: IncidentCreatedDelivery,
@@ -30,6 +37,10 @@ export abstract class IncidentDeliveryPublisher {
 
   abstract publishIncidentMessageCreated(
     delivery: IncidentMessageCreatedDelivery,
+  ): Promise<void>;
+
+  abstract publishIncidentPriorityChanged(
+    delivery: IncidentPriorityChangedDelivery,
   ): Promise<void>;
 }
 
@@ -57,6 +68,15 @@ export class NoopIncidentDeliveryPublisher
 
   async publishIncidentMessageCreated(
     _delivery: IncidentMessageCreatedDelivery,
+  ): Promise<void> {
+    /*
+     * Persistence remains authoritative even when
+     * optional delivery is unavailable.
+     */
+  }
+
+  async publishIncidentPriorityChanged(
+    _delivery: IncidentPriorityChangedDelivery,
   ): Promise<void> {
     /*
      * Persistence remains authoritative even when

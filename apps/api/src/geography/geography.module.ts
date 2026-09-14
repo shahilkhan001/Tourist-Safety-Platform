@@ -6,7 +6,6 @@ import { CoverageRegion } from './entities/coverage-region.entity';
 import { RiskZone } from './entities/risk-zone.entity';
 import { GeographyController } from './geography.controller';
 import { GeographyService } from './geography.service';
-import { RiskZoneManagementController } from './risk-zone-management.controller';
 import { RiskZoneManagementService } from './risk-zone-management.service';
 
 @Module({
@@ -20,7 +19,6 @@ import { RiskZoneManagementService } from './risk-zone-management.service';
   ],
   controllers: [
     GeographyController,
-    RiskZoneManagementController,
   ],
   providers: [
     GeographyService,

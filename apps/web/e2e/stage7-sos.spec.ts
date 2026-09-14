@@ -77,6 +77,23 @@ interface TestIncident {
 interface TestSocIncident
   extends TestIncident {
   touristUserId: string;
+  priority: {
+    computedPriority: 'UNKNOWN';
+    effectivePriority: 'UNKNOWN';
+    reasons: Array<{
+      code: string;
+      message: string;
+      riskZoneId: null;
+      riskZoneName: null;
+      riskZoneSeverity: null;
+    }>;
+    signals: Array<
+      Record<string, unknown>
+    >;
+    rulesetVersion: 'STAGE11_V1';
+    evaluatedAt: string;
+    override: null;
+  };
 }
 
 interface SubmittedSosBody {
@@ -166,9 +183,37 @@ function makeSocIncident(
     typeof makeIncident
   >[0] = {},
 ): TestSocIncident {
+  const incident =
+    makeIncident(options);
+
   return {
-    ...makeIncident(options),
+    ...incident,
     touristUserId,
+    priority: {
+      computedPriority: 'UNKNOWN',
+      effectivePriority: 'UNKNOWN',
+      reasons: [
+        {
+          code:
+            incident.location
+              ? 'OUTSIDE_PLATFORM_COVERAGE'
+              : 'NO_USABLE_LOCATION',
+          message:
+            incident.location
+              ? 'The incident location is outside confirmed platform coverage.'
+              : 'The incident does not have a usable location for deterministic geographic priority evaluation.',
+          riskZoneId: null,
+          riskZoneName: null,
+          riskZoneSeverity: null,
+        },
+      ],
+      signals: [],
+      rulesetVersion:
+        'STAGE11_V1',
+      evaluatedAt:
+        incident.createdAt,
+      override: null,
+    },
   };
 }
 
@@ -896,10 +941,10 @@ test('SOC renders persisted queue and acknowledges a reported SOS',
       .click();
 
     await expect(
-      page.getByText(
-        'Incident acknowledged in the platform.',
+      page.locator(
+        '.soc-incident-queue > .sos-message--success',
       ),
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await expect(
       page.locator(

@@ -25,6 +25,9 @@ import {
 import { RequireRoles } from '../accounts/require-roles.decorator';
 import { ProviderAuthGuard } from '../auth/provider-auth.guard';
 import {
+  IncidentPriorityService,
+} from '../incidents/incident-priority.service';
+import {
   createRiskZoneSchema,
   setRiskZoneActivationSchema,
   updateRiskZoneSchema,
@@ -44,6 +47,8 @@ export class RiskZoneManagementController {
   constructor(
     private readonly riskZoneManagementService:
       RiskZoneManagementService,
+    private readonly incidentPriorityService:
+      IncidentPriorityService,
   ) {}
 
   @Get()
@@ -93,11 +98,17 @@ export class RiskZoneManagementController {
         body,
       );
 
-    return this.riskZoneManagementService
-      .createRiskZone(
-        user.id,
-        input,
-      );
+    const zone =
+      await this.riskZoneManagementService
+        .createRiskZone(
+          user.id,
+          input,
+        );
+
+    await this.incidentPriorityService
+      .recalculateOpenIncidentsAfterRiskZoneChange();
+
+    return zone;
   }
 
   @Patch(':riskZoneId')
@@ -125,12 +136,18 @@ export class RiskZoneManagementController {
         body,
       );
 
-    return this.riskZoneManagementService
-      .updateRiskZone(
-        user.id,
-        riskZoneId,
-        input,
-      );
+    const zone =
+      await this.riskZoneManagementService
+        .updateRiskZone(
+          user.id,
+          riskZoneId,
+          input,
+        );
+
+    await this.incidentPriorityService
+      .recalculateOpenIncidentsAfterRiskZoneChange();
+
+    return zone;
   }
 
   @Patch(':riskZoneId/activation')
@@ -158,12 +175,18 @@ export class RiskZoneManagementController {
         body,
       );
 
-    return this.riskZoneManagementService
-      .setRiskZoneActive(
-        user.id,
-        riskZoneId,
-        input.isActive,
-      );
+    const zone =
+      await this.riskZoneManagementService
+        .setRiskZoneActive(
+          user.id,
+          riskZoneId,
+          input.isActive,
+        );
+
+    await this.incidentPriorityService
+      .recalculateOpenIncidentsAfterRiskZoneChange();
+
+    return zone;
   }
 
   private requireApplicationUser(

@@ -20,6 +20,9 @@ import { AuditLog } from '../audit/entities/audit-log.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import {
   IncidentLocationSource,
+  IncidentPriority,
+  IncidentPriorityEventType,
+  IncidentPriorityTrigger,
   IncidentStatus,
   IncidentType,
 } from './incident.enums';
@@ -30,12 +33,20 @@ import type {
 import {
   IncidentDeliveryPublisher,
 } from './incident-delivery.publisher';
+import {
+  IncidentPriorityService,
+} from './incident-priority.service';
 import { Incident } from './entities/incident.entity';
+import {
+  IncidentPriorityEvent,
+} from './entities/incident-priority-event.entity';
 import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import type {
   IncidentAcknowledgementResultView,
   IncidentLifecycleAction,
   IncidentLocationView,
+  IncidentPriorityEventView,
+  IncidentPriorityOverrideResultView,
   IncidentStatusEventView,
   IncidentTransitionResultView,
   IncidentView,
@@ -91,6 +102,8 @@ export class IncidentsService {
     private readonly dataSource: DataSource,
     private readonly deliveryPublisher:
       IncidentDeliveryPublisher,
+    private readonly priorityService:
+      IncidentPriorityService,
   ) {}
 
   async createSos(
@@ -228,6 +241,23 @@ export class IncidentsService {
           `Incident delivery publication failed after persistence for incident ${result.incident.id}.`,
         );
       }
+
+      try {
+        await this.priorityService
+          .evaluateIncident(
+            result.incident.id,
+            IncidentPriorityTrigger
+              .SOS_CREATED,
+          );
+      } catch {
+        /*
+         * The emergency is already authoritative in PostgreSQL.
+         * Triage evaluation failure must never erase or reject it.
+         */
+        this.logger.warn(
+          `Incident priority evaluation failed after SOS persistence for incident ${result.incident.id}.`,
+        );
+      }
     }
 
     return {
@@ -326,6 +356,21 @@ export class IncidentsService {
               },
             });
 
+        const priorityEvents =
+          await manager
+            .getRepository(
+              IncidentPriorityEvent,
+            )
+            .find({
+              where: {
+                incidentId,
+              },
+              order: {
+                createdAt: 'ASC',
+                id: 'ASC',
+              },
+            });
+
         return {
           ...this.toSocIncidentView(
             incident,
@@ -337,9 +382,229 @@ export class IncidentsService {
                   event,
                 ),
             ),
+          priorityHistory:
+            priorityEvents.map(
+              (event) =>
+                this.toIncidentPriorityEventView(
+                  event,
+                ),
+            ),
         };
       },
     );
+  }
+
+  async updatePriorityOverride(
+    incidentId: string,
+    actorUserId: string,
+    priority: IncidentPriority | null,
+    reason: string,
+  ): Promise<IncidentPriorityOverrideResultView> {
+    const result =
+      await this.dataSource.transaction(
+        async (manager) => {
+          const incidentRepository =
+            manager.getRepository(Incident);
+
+          const incident =
+            await incidentRepository.findOne({
+              where: {
+                id: incidentId,
+              },
+              lock: {
+                mode: 'pessimistic_write',
+              },
+            });
+
+          if (!incident) {
+            throw new NotFoundException(
+              'Incident was not found.',
+            );
+          }
+
+          if (
+            priority !== null &&
+            incident.priorityOverridePriority ===
+              priority &&
+            incident.priorityOverrideReason ===
+              reason &&
+            incident.priorityOverrideByUserId ===
+              actorUserId
+          ) {
+            return {
+              changed: false,
+              incident:
+                this.toSocIncidentView(
+                  incident,
+                ),
+            };
+          }
+
+          if (
+            priority === null &&
+            incident.priorityOverridePriority ===
+              null
+          ) {
+            return {
+              changed: false,
+              incident:
+                this.toSocIncidentView(
+                  incident,
+                ),
+            };
+          }
+
+          const previousEffectivePriority =
+            incident.effectivePriority;
+
+          const previousOverridePriority =
+            incident
+              .priorityOverridePriority;
+
+          const changedAt = new Date();
+
+          const eventType =
+            priority === null
+              ? IncidentPriorityEventType
+                  .OVERRIDE_CLEARED
+              : IncidentPriorityEventType
+                  .OVERRIDE_SET;
+
+          const trigger =
+            priority === null
+              ? IncidentPriorityTrigger
+                  .OVERRIDE_CLEARED
+              : IncidentPriorityTrigger
+                  .OPERATOR_OVERRIDE;
+
+          if (priority === null) {
+            incident
+              .priorityOverridePriority =
+              null;
+            incident
+              .priorityOverrideReason =
+              null;
+            incident
+              .priorityOverrideByUserId =
+              null;
+            incident.priorityOverrideAt =
+              null;
+            incident.effectivePriority =
+              incident.computedPriority;
+          } else {
+            incident
+              .priorityOverridePriority =
+              priority;
+            incident
+              .priorityOverrideReason =
+              reason;
+            incident
+              .priorityOverrideByUserId =
+              actorUserId;
+            incident.priorityOverrideAt =
+              changedAt;
+            incident.effectivePriority =
+              priority;
+          }
+
+          const saved =
+            await incidentRepository.save(
+              incident,
+            );
+
+          const priorityEventRepository =
+            manager.getRepository(
+              IncidentPriorityEvent,
+            );
+
+          await priorityEventRepository.save(
+            priorityEventRepository.create({
+              incidentId: saved.id,
+              eventType,
+              trigger,
+              actorUserId,
+              computedPriority:
+                saved.computedPriority,
+              effectivePriority:
+                saved.effectivePriority,
+              reasons:
+                saved.priorityReasons,
+              signals:
+                saved.prioritySignals,
+              rulesetVersion:
+                saved
+                  .priorityRulesetVersion,
+              overridePriority:
+                saved
+                  .priorityOverridePriority,
+              actionReason: reason,
+              createdAt: changedAt,
+            }),
+          );
+
+          const auditRepository =
+            manager.getRepository(AuditLog);
+
+          await auditRepository.save(
+            auditRepository.create({
+              actorUserId,
+              action:
+                priority === null
+                  ? 'INCIDENT_PRIORITY_OVERRIDE_CLEARED'
+                  : 'INCIDENT_PRIORITY_OVERRIDE_SET',
+              resourceType:
+                'INCIDENT',
+              resourceId:
+                saved.id,
+              metadata: {
+                computedPriority:
+                  saved.computedPriority,
+                previousEffectivePriority,
+                effectivePriority:
+                  saved.effectivePriority,
+                previousOverridePriority,
+                overridePriority:
+                  saved
+                    .priorityOverridePriority,
+                reason,
+              },
+            }),
+          );
+
+          return {
+            changed: true,
+            incident:
+              this.toSocIncidentView(
+                saved,
+              ),
+          };
+        },
+      );
+
+    if (result.changed) {
+      try {
+        await this.deliveryPublisher
+          .publishIncidentPriorityChanged({
+            incidentId:
+              result.incident.id,
+            touristUserId:
+              result.incident
+                .touristUserId,
+            assignedResponderUserId:
+              result.incident.assignment
+                ?.responderUserId ??
+              null,
+            updatedAt:
+              result.incident.updatedAt,
+          });
+      } catch {
+        this.logger.warn(
+          `Incident priority delivery publication failed after override persistence for incident ${result.incident.id}.`,
+        );
+      }
+    }
+
+    return result;
   }
 
   async listSocResponders():
@@ -918,6 +1183,48 @@ export class IncidentsService {
       ),
       touristUserId:
         incident.touristUserId,
+      priority: {
+        computedPriority:
+          incident.computedPriority,
+        effectivePriority:
+          incident.effectivePriority,
+        reasons:
+          incident.priorityReasons,
+        signals:
+          incident.prioritySignals,
+        rulesetVersion:
+          incident.priorityRulesetVersion,
+        evaluatedAt:
+          incident.priorityEvaluatedAt
+            ? incident
+                .priorityEvaluatedAt
+                .toISOString()
+            : null,
+        override:
+          incident
+            .priorityOverridePriority &&
+          incident
+            .priorityOverrideReason &&
+          incident
+            .priorityOverrideByUserId &&
+          incident.priorityOverrideAt
+            ? {
+                priority:
+                  incident
+                    .priorityOverridePriority,
+                reason:
+                  incident
+                    .priorityOverrideReason,
+                overriddenByUserId:
+                  incident
+                    .priorityOverrideByUserId,
+                overriddenAt:
+                  incident
+                    .priorityOverrideAt
+                    .toISOString(),
+              }
+            : null,
+      },
       assignment:
         incident.assignedResponderUserId &&
         incident.assignedAt
@@ -944,6 +1251,35 @@ export class IncidentsService {
         this.getAllowedNextActions(
           incident.status,
         ),
+    };
+  }
+
+  private toIncidentPriorityEventView(
+    event: IncidentPriorityEvent,
+  ): IncidentPriorityEventView {
+    return {
+      id: event.id,
+      eventType: event.eventType,
+      trigger: event.trigger,
+      actorUserId:
+        event.actorUserId,
+      computedPriority:
+        event.computedPriority,
+      effectivePriority:
+        event.effectivePriority,
+      reasons:
+        event.reasons,
+      signals:
+        event.signals,
+      rulesetVersion:
+        event.rulesetVersion,
+      overridePriority:
+        event.overridePriority,
+      actionReason:
+        event.actionReason,
+      createdAt:
+        event.createdAt
+          .toISOString(),
     };
   }
 

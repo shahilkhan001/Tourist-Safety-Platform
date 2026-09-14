@@ -8,6 +8,7 @@ import { CoverageRegion } from '../geography/entities/coverage-region.entity';
 import { RiskZone } from '../geography/entities/risk-zone.entity';
 import { IncidentAttachment } from '../incidents/entities/incident-attachment.entity';
 import { IncidentMessage } from '../incidents/entities/incident-message.entity';
+import { IncidentPriorityEvent } from '../incidents/entities/incident-priority-event.entity';
 import { Incident } from '../incidents/entities/incident.entity';
 import { IncidentStatusEvent } from '../incidents/entities/incident-status-event.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
@@ -30,6 +31,7 @@ export const databaseEntities = [
   RiskZone,
   Incident,
   IncidentStatusEvent,
+  IncidentPriorityEvent,
   IncidentMessage,
   IncidentAttachment,
   CurrentLocation,

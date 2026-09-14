@@ -3,17 +3,24 @@
 import Link from 'next/link';
 import {
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {
   acknowledgeSocIncident,
   listSocIncidents,
+  type IncidentPriority,
   type IncidentStatus,
   type SocIncidentView,
 } from '@/lib/api/incidents';
 import {
   getBrowserAccessToken,
 } from '@/lib/auth/browser-access-token';
+import {
+  INCIDENT_PRIORITY_OPTIONS,
+  incidentPriorityLabel,
+  incidentPriorityRank,
+} from '@/lib/incidents/incident-priority';
 import {
   incidentStatusLabel,
 } from '@/lib/incidents/incident-status';
@@ -34,6 +41,23 @@ type IncidentQueueFilter =
   | 'ACTIVE_LIFECYCLE'
   | 'COMPLETED'
   | IncidentStatus;
+
+type IncidentPriorityFilter =
+  | 'ALL'
+  | IncidentPriority;
+
+type IncidentQueueSort =
+  | 'NEWEST'
+  | 'PRIORITY';
+
+interface SocQueueReturnPosition {
+  incidentId: string;
+  pageScrollY: number;
+  listScrollTop: number;
+}
+
+const SOC_QUEUE_HISTORY_POSITION_KEY =
+  'touristSafetySocQueuePosition';
 
 function matchesQueueFilter(
   incident: SocIncidentView,
@@ -107,6 +131,47 @@ function orderIncidents(
   );
 }
 
+function orderVisibleIncidents(
+  incidents: SocIncidentView[],
+  sort: IncidentQueueSort,
+): SocIncidentView[] {
+  if (sort === 'NEWEST') {
+    return orderIncidents(incidents);
+  }
+
+  return [...incidents].sort(
+    (left, right) => {
+      const priorityDifference =
+        incidentPriorityRank(
+          left.priority.effectivePriority,
+        ) -
+        incidentPriorityRank(
+          right.priority.effectivePriority,
+        );
+
+      if (priorityDifference !== 0) {
+        return priorityDifference;
+      }
+
+      const createdAtDifference =
+        new Date(
+          right.createdAt,
+        ).getTime() -
+        new Date(
+          left.createdAt,
+        ).getTime();
+
+      if (createdAtDifference !== 0) {
+        return createdAtDifference;
+      }
+
+      return left.id.localeCompare(
+        right.id,
+      );
+    },
+  );
+}
+
 async function fetchQueue(
   accessTokenForTesting?: string,
 ): Promise<SocIncidentView[]> {
@@ -158,6 +223,28 @@ export function IncidentQueue({
   ] = useState<IncidentQueueFilter>(
     'ACTIVE_LIFECYCLE',
   );
+
+  const [
+    priorityFilter,
+    setPriorityFilter,
+  ] = useState<IncidentPriorityFilter>(
+    'ALL',
+  );
+
+  const [
+    queueSort,
+    setQueueSort,
+  ] = useState<IncidentQueueSort>(
+    'NEWEST',
+  );
+
+  const queueListRef =
+    useRef<HTMLDivElement | null>(
+      null,
+    );
+
+  const queuePositionRestoredRef =
+    useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -271,12 +358,13 @@ export function IncidentQueue({
         ),
       );
 
-      setMessageKind('success');
-      setMessage(
-        result.changed
-          ? 'Incident acknowledged in the platform.'
-          : 'This incident had already been acknowledged.',
-      );
+      /*
+       * The updated lifecycle badge is the success
+       * confirmation. Reserve queue-level banners for
+       * failures or uncertain acknowledgement results so
+       * successful actions do not shift the queue layout.
+       */
+      setMessage(null);
     } catch {
       setMessageKind('error');
       setMessage(
@@ -310,12 +398,197 @@ export function IncidentQueue({
     ).length;
 
   const visibleIncidents =
-    incidents.filter((incident) =>
-      matchesQueueFilter(
-        incident,
-        queueFilter,
+    orderVisibleIncidents(
+      incidents.filter(
+        (incident) =>
+          matchesQueueFilter(
+            incident,
+            queueFilter,
+          ) &&
+          (
+            priorityFilter === 'ALL' ||
+            incident.priority
+              .effectivePriority ===
+              priorityFilter
+          ),
       ),
+      queueSort,
     );
+
+  function rememberQueuePosition(
+    incidentId: string,
+  ) {
+    const queueList =
+      queueListRef.current;
+
+    if (!queueList) {
+      return;
+    }
+
+    const position:
+      SocQueueReturnPosition = {
+        incidentId,
+        pageScrollY:
+          window.scrollY,
+        listScrollTop:
+          queueList.scrollTop,
+      };
+
+    const currentState =
+      typeof window.history.state ===
+        'object' &&
+      window.history.state !== null
+        ? (
+            window.history.state as Record<
+              string,
+              unknown
+            >
+          )
+        : {};
+
+    window.history.replaceState(
+      {
+        ...currentState,
+        [SOC_QUEUE_HISTORY_POSITION_KEY]:
+          position,
+      },
+      '',
+      window.location.href,
+    );
+  }
+
+  useEffect(() => {
+    if (
+      queuePositionRestoredRef.current ||
+      !hasSuccessfulLoad ||
+      loading ||
+      visibleIncidents.length === 0
+    ) {
+      return;
+    }
+
+    const historyState =
+      window.history.state;
+
+    if (
+      typeof historyState !==
+        'object' ||
+      historyState === null
+    ) {
+      queuePositionRestoredRef.current =
+        true;
+      return;
+    }
+
+    const rawPosition = (
+      historyState as Record<
+        string,
+        unknown
+      >
+    )[
+      SOC_QUEUE_HISTORY_POSITION_KEY
+    ];
+
+    if (
+      typeof rawPosition !==
+        'object' ||
+      rawPosition === null
+    ) {
+      queuePositionRestoredRef.current =
+        true;
+      return;
+    }
+
+    const position =
+      rawPosition as Partial<
+        SocQueueReturnPosition
+      >;
+
+    if (
+      typeof position.incidentId !==
+        'string' ||
+      typeof position.pageScrollY !==
+        'number' ||
+      typeof position.listScrollTop !==
+        'number' ||
+      !Number.isFinite(
+        position.pageScrollY,
+      ) ||
+      !Number.isFinite(
+        position.listScrollTop,
+      )
+    ) {
+      queuePositionRestoredRef.current =
+        true;
+      return;
+    }
+
+    const incidentStillVisible =
+      visibleIncidents.some(
+        (incident) =>
+          incident.id ===
+          position.incidentId,
+      );
+
+    if (!incidentStillVisible) {
+      queuePositionRestoredRef.current =
+        true;
+      return;
+    }
+
+    queuePositionRestoredRef.current =
+      true;
+
+    let firstFrame = 0;
+    let secondFrame = 0;
+
+    firstFrame =
+      window.requestAnimationFrame(
+        () => {
+          secondFrame =
+            window.requestAnimationFrame(
+              () => {
+                const queueList =
+                  queueListRef.current;
+
+                if (!queueList) {
+                  return;
+                }
+
+                queueList.scrollTop =
+                  Math.max(
+                    0,
+                    position.listScrollTop ??
+                      0,
+                  );
+
+                window.scrollTo({
+                  top: Math.max(
+                    0,
+                    position.pageScrollY ??
+                      0,
+                  ),
+                  left: 0,
+                  behavior: 'auto',
+                });
+              },
+            );
+        },
+      );
+
+    return () => {
+      window.cancelAnimationFrame(
+        firstFrame,
+      );
+      window.cancelAnimationFrame(
+        secondFrame,
+      );
+    };
+  }, [
+    hasSuccessfulLoad,
+    loading,
+    visibleIncidents,
+  ]);
 
   return (
     <section
@@ -400,6 +673,60 @@ export function IncidentQueue({
                     Closed
                   </option>
                 </optgroup>
+              </select>
+            </label>
+
+            <label className="soc-queue-filter-control">
+              <span>Priority filter</span>
+
+              <select
+                value={priorityFilter}
+                onChange={(event) => {
+                  setPriorityFilter(
+                    event.target
+                      .value as IncidentPriorityFilter,
+                  );
+                }}
+                disabled={!hasSuccessfulLoad}
+              >
+                <option value="ALL">
+                  All priorities
+                </option>
+
+                {INCIDENT_PRIORITY_OPTIONS.map(
+                  (priority) => (
+                    <option
+                      key={priority}
+                      value={priority}
+                    >
+                      {incidentPriorityLabel(
+                        priority,
+                      )}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+
+            <label className="soc-queue-filter-control">
+              <span>Sort</span>
+
+              <select
+                value={queueSort}
+                onChange={(event) => {
+                  setQueueSort(
+                    event.target
+                      .value as IncidentQueueSort,
+                  );
+                }}
+                disabled={!hasSuccessfulLoad}
+              >
+                <option value="NEWEST">
+                  Newest first
+                </option>
+                <option value="PRIORITY">
+                  Priority — critical first
+                </option>
               </select>
             </label>
 
@@ -572,7 +899,10 @@ export function IncidentQueue({
       ) : null}
 
       {visibleIncidents.length > 0 ? (
-        <div className="soc-incident-list">
+        <div
+          ref={queueListRef}
+          className="soc-incident-list"
+        >
           {visibleIncidents.map(
             (incident) => (
               <article
@@ -585,29 +915,48 @@ export function IncidentQueue({
                 }
               >
                 <div className="soc-incident-card__top">
-                  <div>
-                    <span
-                      className={`incident-status incident-status--${incident.status.toLowerCase()}`}
-                    >
-                      {incidentStatusLabel(
-                        incident.status,
-                      )}
-                    </span>
+                  <div className="soc-incident-card__identity">
+                    <div className="soc-incident-card__badges">
+                      <span
+                        className={`incident-status incident-status--${incident.status.toLowerCase()}`}
+                      >
+                        {incidentStatusLabel(
+                          incident.status,
+                        )}
+                      </span>
+
+                      <span
+                        className={`incident-priority incident-priority--${incident.priority.effectivePriority.toLowerCase()}`}
+                      >
+                        Priority:{' '}
+                        {incidentPriorityLabel(
+                          incident.priority
+                            .effectivePriority,
+                        )}
+                      </span>
+
+                      {incident.priority.override ? (
+                        <span className="incident-priority-override">
+                          Operator override
+                        </span>
+                      ) : null}
+                    </div>
 
                     <h3>
                       SOS emergency
                     </h3>
-                  </div>
 
-                  <time
-                    dateTime={
-                      incident.createdAt
-                    }
-                  >
-                    {formatDateTime(
-                      incident.createdAt,
-                    )}
-                  </time>
+                    <time
+                      className="soc-incident-card__timestamp"
+                      dateTime={
+                        incident.createdAt
+                      }
+                    >
+                      {formatDateTime(
+                        incident.createdAt,
+                      )}
+                    </time>
+                  </div>
                 </div>
 
                 <dl className="incident-facts incident-facts--soc">
@@ -714,7 +1063,12 @@ export function IncidentQueue({
                       incidentDetailHrefForTesting ??
                       `/soc/incidents/${incident.id}`
                     }
-                    className="button button--secondary"
+                    className="button button--secondary soc-open-incident-button"
+                    onClick={() => {
+                      rememberQueuePosition(
+                        incident.id,
+                      );
+                    }}
                   >
                     Open incident
                   </Link>

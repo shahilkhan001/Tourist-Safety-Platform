@@ -75,6 +75,21 @@ interface TestIncident {
 interface TestSocIncident
   extends TestIncident {
   touristUserId: string;
+  priority: {
+    computedPriority: 'UNKNOWN';
+    effectivePriority: 'UNKNOWN';
+    reasons: Array<{
+      code: string;
+      message: string;
+      riskZoneId: null;
+      riskZoneName: null;
+      riskZoneSeverity: null;
+    }>;
+    signals: Array<Record<string, unknown>>;
+    rulesetVersion: 'STAGE11_V1';
+    evaluatedAt: string;
+    override: null;
+  };
   assignment:
     | {
         responderUserId: string;
@@ -84,6 +99,7 @@ interface TestSocIncident
   resolvedAt: string | null;
   closedAt: string | null;
   allowedNextActions: string[];
+  priorityHistory: [];
   timeline: Array<{
     id: string;
     actorUserId: string;
@@ -216,6 +232,21 @@ function makeSocIncident(
   return {
     ...makeTouristIncident(status),
     touristUserId,
+    priority: {
+      computedPriority: 'UNKNOWN',
+      effectivePriority: 'UNKNOWN',
+      reasons: [{
+        code: 'NO_USABLE_LOCATION',
+        message: 'The incident does not have a usable location for deterministic geographic priority evaluation.',
+        riskZoneId: null,
+        riskZoneName: null,
+        riskZoneSeverity: null,
+      }],
+      signals: [],
+      rulesetVersion: 'STAGE11_V1',
+      evaluatedAt: reportedAt,
+      override: null,
+    },
     assignment: {
       responderUserId,
       assignedAt:
@@ -230,6 +261,7 @@ function makeSocIncident(
         : null,
     allowedNextActions:
       allowedNextActions(status),
+    priorityHistory: [],
     timeline: [
       {
         id:

@@ -11,8 +11,12 @@ import {
   type Geometry,
 } from 'typeorm';
 import { User } from '../../accounts/entities/user.entity';
+import type {
+  IncidentPriorityReason,
+} from '../incident-priority.engine';
 import {
   IncidentLocationSource,
+  IncidentPriority,
   IncidentStatus,
   IncidentType,
 } from '../incident.enums';
@@ -31,6 +35,10 @@ import {
   'idx_incidents_status_created_at',
   ['status', 'createdAt'],
 )
+@Index(
+  'idx_incidents_effective_priority_created_at',
+  ['effectivePriority', 'createdAt'],
+)
 @Check(
   'chk_incidents_type',
   `"incident_type" IN ('SOS')`,
@@ -38,6 +46,52 @@ import {
 @Check(
   'chk_incidents_status',
   `"status" IN ('REPORTED', 'ACKNOWLEDGED', 'TRIAGED', 'ASSIGNED', 'RESPONDING', 'RESOLVED', 'CLOSED')`,
+)
+@Check(
+  'chk_incidents_computed_priority',
+  `"computed_priority" IN ('CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD', 'UNKNOWN')`,
+)
+@Check(
+  'chk_incidents_effective_priority',
+  `"effective_priority" IN ('CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD', 'UNKNOWN')`,
+)
+@Check(
+  'chk_incidents_priority_override_priority',
+  `"priority_override_priority" IS NULL OR "priority_override_priority" IN ('CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD', 'UNKNOWN')`,
+)
+@Check(
+  'chk_incidents_priority_evidence_shape',
+  `jsonb_typeof("priority_reasons") = 'array' AND jsonb_typeof("priority_signals") = 'array'`,
+)
+@Check(
+  'chk_incidents_priority_evaluation_consistency',
+  `(
+    ("priority_evaluated_at" IS NULL AND "priority_ruleset_version" IS NULL)
+    OR
+    ("priority_evaluated_at" IS NOT NULL AND "priority_ruleset_version" IS NOT NULL)
+  )`,
+)
+@Check(
+  'chk_incidents_priority_override_consistency',
+  `(
+    (
+      "priority_override_priority" IS NULL
+      AND "priority_override_reason" IS NULL
+      AND "priority_override_by_user_id" IS NULL
+      AND "priority_override_at" IS NULL
+    )
+    OR
+    (
+      "priority_override_priority" IS NOT NULL
+      AND "priority_override_reason" IS NOT NULL
+      AND "priority_override_by_user_id" IS NOT NULL
+      AND "priority_override_at" IS NOT NULL
+    )
+  )`,
+)
+@Check(
+  'chk_incidents_effective_priority_consistency',
+  `"effective_priority" = COALESCE("priority_override_priority", "computed_priority")`,
 )
 @Check(
   'chk_incidents_location_source',
@@ -168,6 +222,92 @@ export class Incident {
     default: IncidentStatus.REPORTED,
   })
   status!: IncidentStatus;
+
+  @Column({
+    name: 'effective_priority',
+    type: 'varchar',
+    length: 16,
+    default: IncidentPriority.UNKNOWN,
+  })
+  effectivePriority!: IncidentPriority;
+
+  @Column({
+    name: 'computed_priority',
+    type: 'varchar',
+    length: 16,
+    default: IncidentPriority.UNKNOWN,
+  })
+  computedPriority!: IncidentPriority;
+
+  @Column({
+    name: 'priority_reasons',
+    type: 'jsonb',
+    default: () => "'[]'::jsonb",
+  })
+  priorityReasons!: IncidentPriorityReason[];
+
+  @Column({
+    name: 'priority_signals',
+    type: 'jsonb',
+    default: () => "'[]'::jsonb",
+  })
+  prioritySignals!: Record<string, unknown>[];
+
+  @Column({
+    name: 'priority_ruleset_version',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  priorityRulesetVersion!: string | null;
+
+  @Column({
+    name: 'priority_evaluated_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  priorityEvaluatedAt!: Date | null;
+
+  @Column({
+    name: 'priority_override_priority',
+    type: 'varchar',
+    length: 16,
+    nullable: true,
+  })
+  priorityOverridePriority!: IncidentPriority | null;
+
+  @Column({
+    name: 'priority_override_reason',
+    type: 'text',
+    nullable: true,
+  })
+  priorityOverrideReason!: string | null;
+
+  @Column({
+    name: 'priority_override_by_user_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  priorityOverrideByUserId!: string | null;
+
+  @ManyToOne(() => User, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({
+    name: 'priority_override_by_user_id',
+    referencedColumnName: 'id',
+    foreignKeyConstraintName:
+      'fk_incidents_priority_override_by_user',
+  })
+  priorityOverrideByUser!: User | null;
+
+  @Column({
+    name: 'priority_override_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  priorityOverrideAt!: Date | null;
 
   @Index('idx_incidents_location', {
     spatial: true,
