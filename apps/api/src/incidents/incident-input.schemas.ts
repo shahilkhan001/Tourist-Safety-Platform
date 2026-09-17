@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import {
+  ResponderAvailability,
+} from '../responders/responder.enums';
+import {
   IncidentPriority,
 } from './incident.enums';
 
@@ -68,6 +71,28 @@ export const assignIncidentBodySchema = z
   })
   .strict();
 
+export const reassignIncidentBodySchema = z
+  .object({
+    expectedResponderUserId: z
+      .string()
+      .uuid(),
+    responderUserId: z
+      .string()
+      .uuid(),
+    note: lifecycleNoteSchema,
+  })
+  .strict();
+
+export const updateResponderAvailabilityBodySchema =
+  z
+    .object({
+      availability: z.enum(
+        ResponderAvailability,
+      ),
+      note: lifecycleNoteSchema,
+    })
+    .strict();
+
 export const startIncidentResponseBodySchema = z
   .object({
     note: lifecycleNoteSchema,
@@ -86,6 +111,22 @@ export const closeIncidentBodySchema = z
   })
   .strict();
 
+export const submitIncidentFeedbackBodySchema = z
+  .object({
+    rating: z
+      .number()
+      .int()
+      .min(1)
+      .max(5),
+    comment: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2000)
+      .optional(),
+  })
+  .strict();
+
 export type CreateSosInput =
   z.infer<typeof createSosBodySchema>;
 
@@ -101,6 +142,14 @@ export type PriorityOverrideInput =
 export type AssignIncidentInput =
   z.infer<typeof assignIncidentBodySchema>;
 
+export type ReassignIncidentInput =
+  z.infer<typeof reassignIncidentBodySchema>;
+
+export type UpdateResponderAvailabilityInput =
+  z.infer<
+    typeof updateResponderAvailabilityBodySchema
+  >;
+
 export type StartIncidentResponseInput =
   z.infer<typeof startIncidentResponseBodySchema>;
 
@@ -109,6 +158,9 @@ export type ResolveIncidentInput =
 
 export type CloseIncidentInput =
   z.infer<typeof closeIncidentBodySchema>;
+
+export type SubmitIncidentFeedbackInput =
+  z.infer<typeof submitIncidentFeedbackBodySchema>;
 
 export const createIncidentTextMessageBodySchema =
   z

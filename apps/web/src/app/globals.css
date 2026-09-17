@@ -37,15 +37,12 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
     "Segoe UI",
+    Arial,
     sans-serif;
   line-height: 1.6;
-  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-synthesis: none;
 }
 
 a {
@@ -56,6 +53,13 @@ a {
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 a:focus-visible,
@@ -183,9 +187,9 @@ button:focus-visible {
   padding: 0.5rem 0.7rem;
   border: 1px solid transparent;
   border-radius: 0.6rem;
-  color: var(--text);
+  color: #081713;
   font-size: 0.96rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   transition:
     background-color 140ms ease,
@@ -250,7 +254,7 @@ button:focus-visible {
 .eyebrow {
   margin-bottom: 1rem;
   color: var(--brand);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -271,7 +275,7 @@ button:focus-visible {
   font-size: clamp(2.8rem, 6vw, 5.5rem);
   line-height: 0.98;
   letter-spacing: -0.055em;
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .hero h1 span {
@@ -310,7 +314,7 @@ button:focus-visible {
   border: 1px solid transparent;
   border-radius: 0.72rem;
   font-size: 0.92rem;
-  font-weight: 760;
+  font-weight: 700;
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
@@ -561,7 +565,7 @@ button:focus-visible {
 .text-link {
   width: fit-content;
   color: var(--brand-strong);
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .text-link:hover {
@@ -827,7 +831,7 @@ button:focus-visible {
   align-items: start;
   color: var(--text-soft);
   font-size: 0.87rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .footer-links a {
@@ -1012,7 +1016,7 @@ button:focus-visible {
   border: 1px solid transparent;
   border-radius: 0.65rem;
   font-size: 0.88rem;
-  font-weight: 750;
+  font-weight: 700;
   transition:
     background-color 130ms ease,
     border-color 130ms ease,
@@ -1153,7 +1157,7 @@ button:focus-visible {
 
 .auth-card__footer a {
   color: var(--brand-strong);
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .auth-form {
@@ -1169,7 +1173,7 @@ button:focus-visible {
 .form-field label {
   color: var(--text);
   font-size: 0.86rem;
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .form-label-row {
@@ -1262,7 +1266,7 @@ button:focus-visible {
   border-radius: 0.8rem;
   background: var(--brand-soft);
   color: var(--brand-strong);
-  font-weight: 850;
+  font-weight: 800;
 }
 
 .auth-state h2 {
@@ -1939,7 +1943,7 @@ button:focus-visible {
 .emergency-action h2 {
   margin: 0 0 0.4rem;
   color: var(--text);
-  font-size: 1.08rem;
+  font-size: 0.94rem;
   line-height: 1.35;
   letter-spacing: -0.015em;
 }
@@ -2080,7 +2084,7 @@ button:focus-visible {
   border-radius: 0.7rem;
   color: var(--text);
   font-size: 0.9rem;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -2484,7 +2488,7 @@ button:focus-visible {
   margin-bottom: 0.2rem;
   color: var(--text-soft);
   font-size: 0.7rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -2769,7 +2773,7 @@ button:focus-visible {
   margin-bottom: 0.3rem;
   color: var(--text-soft);
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -2778,7 +2782,7 @@ button:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 0.9rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -2836,8 +2840,8 @@ button:focus-visible {
 .account-danger-zone__warning p {
   margin: 0;
   color: #70423f;
-  font-size: 0.8rem;
-  line-height: 1.5;
+  font-size: 0.76rem;
+  line-height: 1.48;
 }
 
 .account-deletion-form {
@@ -2870,7 +2874,7 @@ button:focus-visible {
   color: #ffffff;
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -3270,7 +3274,7 @@ button:focus-visible {
   color: var(--brand-strong);
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 760;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
@@ -3335,7 +3339,7 @@ button:focus-visible {
   background: transparent;
   color: var(--brand-strong);
   font: inherit;
-  font-weight: 760;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.16em;
   cursor: pointer;
@@ -3371,7 +3375,7 @@ button:focus-visible {
 
 .auth-change-email a {
   color: var(--brand-strong);
-  font-weight: 760;
+  font-weight: 700;
 }
 
 @media (max-width: 520px) {
@@ -3669,7 +3673,7 @@ button:focus-visible {
   color: #ffffff;
   font: inherit;
   font-size: 1.65rem;
-  font-weight: 850;
+  font-weight: 800;
   cursor: pointer;
   box-shadow:
     0 0 0 0.45rem #f8e6e4,
@@ -3817,7 +3821,7 @@ button:focus-visible {
 .soc-incident-card__top time {
   color: #526273;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -3914,7 +3918,7 @@ button:focus-visible {
 .soc-acknowledged-note {
   color: #087657;
   font-size: 0.85rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 @media (max-width: 820px) {
@@ -4433,7 +4437,7 @@ button:focus-visible {
 .soc-timeline-event__actor {
   color: #526273;
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-incident-detail__identity strong {
@@ -4468,7 +4472,7 @@ button:focus-visible {
 
 .soc-incident-detail__panel .form-field span {
   font-size: 0.82rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .soc-incident-detail__panel select,
@@ -4571,7 +4575,7 @@ button:focus-visible {
   flex: 0 0 auto;
   color: #526273;
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-timeline-event__body p {
@@ -4693,7 +4697,7 @@ button:focus-visible {
   gap: 0.4rem;
   color: #526273;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-map-legend__dot {
@@ -4767,7 +4771,7 @@ button:focus-visible {
   color: #324754;
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -4846,7 +4850,7 @@ button:focus-visible {
   padding: 0.65rem 0.8rem;
   color: #405464;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -4887,8 +4891,8 @@ button:focus-visible {
 }
 
 .soc-map-marker {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.6rem;
+  height: 1.6rem;
   border: 3px solid #ffffff;
   border-radius: 50%;
   box-shadow:
@@ -4928,7 +4932,7 @@ button:focus-visible {
   margin-top: 0.25rem;
   color: #17614e;
   font-size: 0.8rem;
-  font-weight: 750;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -5011,7 +5015,7 @@ button:focus-visible {
 .soc-map-record__heading time {
   color: #526273;
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-map-record__id {
@@ -5019,7 +5023,7 @@ button:focus-visible {
   overflow-wrap: anywhere;
   color: #526273;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-map-record > p:not(
@@ -5344,7 +5348,7 @@ button:focus-visible {
   align-self: center;
   color: #4f6070;
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.035em;
   text-transform: uppercase;
 }
@@ -5504,7 +5508,7 @@ button:focus-visible {
   padding: 0.68rem 0.8rem;
   color: #174f43;
   font-size: 0.74rem;
-  font-weight: 750;
+  font-weight: 700;
   list-style-position: inside;
 }
 
@@ -6563,7 +6567,7 @@ button:focus-visible {
 .tourist-profile-summary__meta span {
   color: #687973;
   font-size: 0.62rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -7393,10 +7397,10 @@ button:focus-visible {
   gap: 0.7rem;
   margin: 0;
   padding: 0.7rem 0.72rem;
-  border: 1px solid #d5e1dc;
-  border-left: 3px solid #83aa9d;
+  border: 1px solid #c9d9d3;
+  border-left: 3px solid #5f9383;
   border-radius: 0.62rem;
-  background: #fbfdfc;
+  background: #ffffff;
   box-shadow: none;
 }
 
@@ -7427,7 +7431,7 @@ button:focus-visible {
 .emergency-contact-saved-panel
   .contact-card__body h3 {
   margin: 0;
-  color: #17332c;
+  color: #10201c;
   font-size: 0.82rem;
   line-height: 1.25;
 }
@@ -7439,10 +7443,10 @@ button:focus-visible {
   margin: 0.25rem 0 0;
   padding: 0.18rem 0.38rem;
   border-radius: 999px;
-  background: #e7f2ed;
-  color: #416b5e;
+  background: #dcece6;
+  color: #245b4d;
   font-size: 0.61rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -7463,7 +7467,7 @@ button:focus-visible {
 .emergency-contact-saved-panel
   .contact-details dt {
   margin-bottom: 0.1rem;
-  color: #6b7b75;
+  color: #4d615a;
   font-size: 0.54rem;
   letter-spacing: 0.045em;
 }
@@ -7471,7 +7475,7 @@ button:focus-visible {
 .emergency-contact-saved-panel
   .contact-details dd {
   margin: 0;
-  color: #243a34;
+  color: #173129;
   font-size: 0.69rem;
   line-height: 1.3;
 }
@@ -8085,7 +8089,7 @@ button:focus-visible {
   margin-bottom: 0.35rem;
   color: #8f3029;
   font-size: 0.8rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .app-sidebar__notice p {
@@ -8337,7 +8341,7 @@ button:focus-visible {
   border: 1px solid #176a55;
   background: #176a55;
   color: #ffffff;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .soc-dashboard
@@ -8533,7 +8537,7 @@ button:focus-visible {
 .soc-queue-filter-control > span {
   color: #65766f;
   font-size: 0.55rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
@@ -8547,7 +8551,7 @@ button:focus-visible {
   color: #17332c;
   font: inherit;
   font-size: 0.7rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -8572,7 +8576,7 @@ button:focus-visible {
 .soc-queue-filter-summary {
   color: #687972;
   font-size: 0.61rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -8696,7 +8700,7 @@ button:focus-visible {
 .soc-map-filter-control > span {
   color: #63756e;
   font-size: 0.56rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
@@ -8710,7 +8714,7 @@ button:focus-visible {
   color: #17332c;
   font: inherit;
   font-size: 0.7rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .soc-map-filter-control
@@ -8728,7 +8732,7 @@ button:focus-visible {
 .soc-map-filter-summary {
   color: #667870;
   font-size: 0.63rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -8784,7 +8788,7 @@ button:focus-visible {
   align-self: end;
   color: #536761;
   font-size: 0.63rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.035em;
   text-transform: uppercase;
 }
@@ -9568,7 +9572,7 @@ button:focus-visible {
   border-radius: 0.58rem;
   background: #176a55;
   color: #ffffff;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -10246,7 +10250,7 @@ button:focus-visible {
   background: #176a55;
   color: #ffffff;
   font-size: 0.7rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .incident-conversation__send:hover:not(:disabled) {
@@ -10462,13 +10466,13 @@ button:focus-visible {
 }
 
 .tourist-activity__reference {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .tourist-activity__details-label {
   color: #176a55;
   font-size: 0.63rem;
-  font-weight: 750;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -10497,8 +10501,36 @@ button:focus-visible {
 .tourist-activity__conversation-link {
   margin-top: 0.7rem;
   min-height: 2rem;
-  padding: 0.36rem 0.62rem;
+  padding: 0.36rem 0.72rem;
+  border: 1px solid #9fc8bb;
+  border-radius: 0.6rem;
+  background: #eaf5f1;
+  color: #135f4d;
   font-size: 0.65rem;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(19, 95, 77, 0.08);
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 80ms ease,
+    box-shadow 140ms ease;
+}
+
+.tourist-activity__conversation-link:hover {
+  background: #dceee7;
+  border-color: #72ad9a;
+  color: #0d503f;
+  box-shadow: 0 2px 6px rgba(19, 95, 77, 0.12);
+}
+
+.tourist-activity__conversation-link:active {
+  transform: translateY(1px);
+}
+
+.tourist-activity__conversation-link:focus-visible {
+  outline: 3px solid rgba(19, 95, 77, 0.18);
+  outline-offset: 2px;
 }
 
 .tourist-activity__status-copy {
@@ -10509,35 +10541,43 @@ button:focus-visible {
 }
 
 .tourist-activity__facts {
-  display: grid;
-  grid-template-columns:
-    repeat(5, minmax(0, 1fr));
-  gap: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
   margin: 0;
 }
 
 .tourist-activity__facts > div {
   min-width: 0;
-  padding: 0.4rem 0.45rem;
-  border: 1px solid #dfe7e4;
-  border-radius: 0.42rem;
-  background: #ffffff;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.58rem;
+  border: 1px solid #d7e2de;
+  border-radius: 999px;
+  background: #f8faf9;
 }
 
 .tourist-activity__facts dt {
-  color: #687871;
-  font-size: 0.5rem;
-  font-weight: 750;
+  flex: 0 0 auto;
+  color: #62736c;
+  font-size: 0.49rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .tourist-activity__facts dd {
-  margin: 0.12rem 0 0;
-  overflow-wrap: anywhere;
-  color: #243d35;
+  min-width: 0;
+  margin: 0;
+  color: #1d382f;
   font-size: 0.6rem;
-  font-weight: 650;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .tourist-activity__empty {
@@ -10755,6 +10795,11 @@ button:focus-visible {
   width: 0.88rem;
   height: 0.88rem;
   fill: currentColor;
+}
+
+.tourist-incident-update__meta {
+  display: grid;
+  gap: 0.18rem;
 }
 
 .tourist-incident-update__reference {
@@ -11492,7 +11537,7 @@ button:focus-visible {
   gap: 0.3rem;
   color: #87433e;
   font-size: 0.63rem;
-  font-weight: 720;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -11801,7 +11846,7 @@ button:focus-visible {
 .soc-priority-summary dt {
   color: #687972;
   font-size: 0.58rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
@@ -11812,7 +11857,7 @@ button:focus-visible {
   overflow-wrap: anywhere;
   color: #17332c;
   font-size: 0.76rem;
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .soc-priority-evidence {
@@ -11901,7 +11946,7 @@ button:focus-visible {
   .form-field > span {
   color: #50665e;
   font-size: 0.61rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .soc-priority-override select,
@@ -12049,7 +12094,7 @@ button:focus-visible {
   margin-top: 0.02rem;
   color: #66766f;
   font-size: 0.61rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   text-align: left;
   white-space: nowrap;
@@ -12191,7 +12236,7 @@ button:focus-visible {
   border-radius: 0.58rem;
   background: #176a55;
   color: #ffffff;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -12437,7 +12482,7 @@ button:focus-visible {
   border-radius: 0.58rem;
   background: #edf6f2;
   color: #245d4f;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -12945,6 +12990,31 @@ button:focus-visible {
   .soc-incident-detail__rail
     .soc-incident-detail__panel--action {
     min-height: 22.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .soc-incident-detail__rail
+    .soc-incident-detail__panel--action
+    > .form-field:last-of-type {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .soc-incident-detail__rail
+    .soc-incident-detail__panel--action
+    > .form-field:last-of-type
+    textarea {
+    flex: 1 1 auto;
+  }
+
+  .soc-incident-detail__rail
+    .soc-incident-detail__panel--action
+    > .soc-incident-action-button {
+    flex: 0 0 auto;
+    margin-top: auto;
   }
 
   .soc-incident-detail__rail
@@ -12967,10 +13037,10 @@ button:focus-visible {
    */
   .soc-incident-detail__primary
     .soc-incident-timeline {
-    height: 22rem;
-    max-height: 22rem;
-    min-height: 22rem;
-    flex: 0 0 22rem;
+    height: 28rem;
+    max-height: 28rem;
+    min-height: 28rem;
+    flex: 0 0 28rem;
   }
 
   .soc-incident-detail__primary
@@ -13000,3 +13070,1062 @@ button:focus-visible {
 }
 
 /* End Stage 11 — stable incident-detail heights across browser zoom */
+
+/* Stage 12 — responder-aware SOC rail alignment */
+
+@media (min-width: 881px) {
+  .soc-incident-detail__rail--with-reassignment {
+    display: grid;
+    grid-template-rows:
+      auto
+      auto
+      minmax(0, 1fr);
+    align-content: stretch;
+    gap: 0.75rem;
+  }
+
+  .soc-incident-detail__rail--with-reassignment
+    > .soc-incident-detail__panel--action,
+  .soc-incident-detail__rail--with-reassignment
+    > .soc-incident-detail__panel--reassignment,
+  .soc-incident-detail__rail--with-reassignment
+    > .incident-conversation--operations {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .soc-incident-detail__rail--with-reassignment
+    > .incident-conversation--operations {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 42rem !important;
+    align-self: stretch;
+  }
+}
+
+/* End Stage 12 — responder-aware SOC rail alignment */
+
+/* Stage 12 — compact SOC responder assignment history */
+
+.soc-assignment-history {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: grid;
+  gap: 0.38rem;
+  padding: 0 0 0.55rem;
+  border-bottom: 1px solid #e0e8e4;
+}
+
+.soc-assignment-history__heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.soc-assignment-history__heading h3 {
+  margin: 0.08rem 0 0;
+  color: #173129;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.soc-assignment-history__count {
+  flex: 0 0 auto;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.12rem 0.35rem;
+  border: 1px solid #c9d9d3;
+  border-radius: 999px;
+  background: #eef6f2;
+  color: #315f51;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.soc-assignment-history__list {
+  max-height: 6.5rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0 0.28rem 0 0;
+}
+
+.soc-assignment-history__item {
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.42rem 0.5rem;
+  border: 1px solid #d8e3df;
+  border-radius: 0.55rem;
+  background: #f9fbfa;
+}
+
+.soc-assignment-history__item-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.soc-assignment-history__item-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #173129;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.soc-assignment-history__state {
+  flex: 0 0 auto;
+  padding: 0.16rem 0.4rem;
+  border-radius: 999px;
+  background: #e7efec;
+  color: #4e625b;
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: capitalize;
+}
+
+.soc-assignment-history__state--assigned {
+  background: #f6eed9;
+  color: #765817;
+}
+
+.soc-assignment-history__state--responding {
+  background: #e5f0f8;
+  color: #285f88;
+}
+
+.soc-assignment-history__state--completed {
+  background: #e7f3eb;
+  color: #2f6845;
+}
+
+.soc-assignment-history__state--reassigned {
+  background: #edf0f2;
+  color: #56636b;
+}
+
+.soc-assignment-history__milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+}
+
+.soc-assignment-history__milestones p {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0;
+  color: #60716a;
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+.soc-assignment-history__milestones span {
+  color: #3f5750;
+  font-weight: 700;
+}
+
+.soc-assignment-history__milestones time {
+  white-space: nowrap;
+}
+
+.soc-assignment-history__note {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #526760;
+  font-size: 0.62rem;
+  line-height: 1.35;
+}
+
+.soc-assignment-history__list {
+  scrollbar-width: thin;
+  scrollbar-color: #a8b4af transparent;
+}
+
+.soc-assignment-history__list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.soc-assignment-history__list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #a8b4af;
+}
+
+/* End Stage 12 — compact SOC responder assignment history */
+
+/* Stage 12 — SOC responder availability management */
+
+.soc-responder-availability {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid #ccdcd6;
+  border-left: 3px solid #27705e;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px
+    rgba(18, 42, 35, 0.025);
+}
+
+.soc-responder-availability__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #e1e8e5;
+}
+
+.soc-responder-availability__heading h2 {
+  margin: 0.15rem 0 0.22rem;
+  color: #173129;
+  font-size: 1rem;
+}
+
+.soc-responder-availability__heading p {
+  max-width: 46rem;
+  margin: 0;
+  color: #60716a;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.soc-responder-availability__count {
+  flex: 0 0 auto;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.16rem 0.42rem;
+  border: 1px solid #c9d9d3;
+  border-radius: 999px;
+  background: #eef6f2;
+  color: #315f51;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.soc-responder-availability__list {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.soc-responder-availability__item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(12rem, 1.1fr)
+    auto;
+  align-items: end;
+  gap: 0.65rem;
+  padding: 0.7rem;
+  border: 1px solid #d8e3df;
+  border-radius: 0.65rem;
+  background: #f9fbfa;
+}
+
+.soc-responder-availability__identity {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.soc-responder-availability__identity > div {
+  min-width: 0;
+  display: grid;
+  gap: 0.22rem;
+}
+
+.soc-responder-availability__identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #173129;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.soc-responder-availability__identity
+  > div
+  > span {
+  color: #687872;
+  font-size: 0.6rem;
+  line-height: 1.3;
+  text-transform: capitalize;
+}
+
+.soc-responder-availability__badge {
+  flex: 0 0 auto;
+  padding: 0.18rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.54rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.soc-responder-availability__badge--available {
+  background: #e7f3eb;
+  color: #2f6845;
+}
+
+.soc-responder-availability__badge--unavailable {
+  background: #f4e9e6;
+  color: #8a4d42;
+}
+
+.soc-responder-availability
+  .form-field {
+  min-width: 0;
+  display: grid;
+  gap: 0.28rem;
+}
+
+.soc-responder-availability
+  .form-field
+  > span {
+  color: #435a53;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.soc-responder-availability
+  input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.2rem;
+  border: 1px solid #bcc9d3;
+  border-radius: 0.55rem;
+  background: #ffffff;
+  color: #173129;
+  font: inherit;
+  font-size: 0.68rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.soc-responder-availability
+  input:focus-visible {
+  outline: 3px solid
+    rgba(23, 106, 85, 0.2);
+  outline-offset: 2px;
+}
+
+.soc-responder-availability__action {
+  min-width: 7.5rem;
+  min-height: 2.2rem;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+.soc-responder-availability__empty {
+  margin: 0;
+  color: #687872;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 1180px) {
+  .soc-responder-availability__list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .soc-responder-availability__heading {
+    flex-direction: column;
+  }
+
+  .soc-responder-availability__item {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .soc-responder-availability__action {
+    width: 100%;
+  }
+}
+
+/* End Stage 12 — SOC responder availability management */
+
+/* Stage 12 — responder availability feedback toast */
+
+.soc-responder-availability
+  > .sos-message {
+  position: fixed;
+  top: 5.7rem;
+  right: 1.25rem;
+  z-index: 70;
+  width: min(
+    28rem,
+    calc(100vw - 2rem)
+  );
+  margin: 0;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.68rem;
+  box-shadow:
+    0 14px 34px
+    rgba(21, 38, 47, 0.16);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+  .soc-responder-availability
+    > .sos-message {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width:
+      calc(100vw - 1.5rem);
+  }
+}
+
+/* End Stage 12 — responder availability feedback toast */
+
+/* Stage 12 — completed incident pin state */
+
+.tourist-incident-update__pin:disabled {
+  border-color: #c8d4d0;
+  background: #eef2f0;
+  color: #94a29d;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  opacity: 0.72;
+}
+
+.tourist-incident-update__pin:disabled:hover,
+.tourist-incident-update__pin:disabled:active {
+  border-color: #c8d4d0;
+  background: #eef2f0;
+  color: #94a29d;
+  box-shadow: none;
+  transform: none;
+}
+
+/* End Stage 12 — completed incident pin state */
+
+
+
+/* Stage 12 — Post-incident Tourist feedback */
+
+.tourist-incident-feedback {
+  align-content: start;
+}
+
+.tourist-incident-feedback__form {
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  margin-top: 0.15rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e0e8e4;
+}
+
+.tourist-incident-feedback__intro {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.tourist-incident-feedback__intro strong {
+  color: #203d34;
+  font-size: 0.9rem;
+}
+
+.tourist-incident-feedback__intro p {
+  margin: 0;
+  color: #687972;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.tourist-incident-feedback__rating {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tourist-incident-feedback__rating legend {
+  margin-bottom: 0.15rem;
+  color: #344c44;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tourist-incident-feedback__stars {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.tourist-incident-feedback__star {
+  width: 2.2rem;
+  height: 2.2rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #b9cbc4;
+  border-radius: 0.55rem;
+  background: #f7faf9;
+  color: #8a9993;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tourist-incident-feedback__star:hover:not(:disabled),
+.tourist-incident-feedback__star--selected {
+  border-color: #d7b36a;
+  background: #fff3d9;
+  color: #b67b12;
+}
+
+.tourist-incident-feedback__star:focus-visible {
+  outline: 3px solid rgba(182, 123, 18, 0.22);
+  outline-offset: 2px;
+}
+
+.tourist-incident-feedback__star:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.tourist-incident-feedback__rating-text {
+  color: #687972;
+  font-size: 0.63rem;
+}
+
+.tourist-incident-feedback__comment {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.tourist-incident-feedback__comment > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #344c44;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tourist-incident-feedback__comment small {
+  color: #7a8983;
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.tourist-incident-feedback__comment textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  border: 1px solid #cbd9d4;
+  border-radius: 0.55rem;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  padding: 0.6rem 0.65rem;
+}
+
+.tourist-incident-feedback__comment textarea:focus-visible {
+  outline: 3px solid rgba(23, 106, 85, 0.2);
+  outline-offset: 2px;
+  border-color: #176a55;
+}
+
+.tourist-incident-feedback__submit {
+  margin-top: 0.1rem;
+}
+
+.soc-incident-feedback {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e0e8e4;
+}
+
+.soc-incident-feedback__label {
+  color: #176a55;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.soc-incident-feedback__rating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #dce9e4;
+  border-radius: 0.65rem;
+  background: #f5faf8;
+}
+
+.soc-incident-feedback__rating strong {
+  color: #183d32;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.soc-incident-feedback__rating span {
+  color: #b67b12;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+}
+
+.soc-incident-feedback__comment {
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-left: 3px solid #9bcaba;
+  border-radius: 0.2rem 0.55rem 0.55rem 0.2rem;
+  background: #f8fbfa;
+  color: #405b52;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.soc-incident-feedback__empty {
+  margin: 0;
+  color: #687a74;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.soc-incident-feedback__time {
+  color: #82918c;
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* End Stage 12 — Post-incident Tourist feedback */
+
+
+/* ---------- Tourist incident feedback dismissal ---------- */
+
+.tourist-incident-feedback__actions {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.tourist-incident-feedback__dismiss {
+  min-height: 3rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #aebdb7;
+  border-radius: 0.7rem;
+  background: #f4f7f6;
+  color: #425851;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(45, 67, 59, 0.08);
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 80ms ease,
+    box-shadow 140ms ease;
+}
+
+.tourist-incident-feedback__dismiss:hover:not(:disabled) {
+  background: #e8efec;
+  border-color: #829890;
+  color: #263d35;
+  box-shadow: 0 2px 6px rgba(45, 67, 59, 0.12);
+}
+
+.tourist-incident-feedback__dismiss:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(45, 67, 59, 0.1);
+}
+
+.tourist-incident-feedback__dismiss:focus-visible {
+  outline: 3px solid rgba(66, 88, 81, 0.18);
+  outline-offset: 2px;
+}
+
+.tourist-incident-feedback__dismiss:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+@media (max-width: 520px) {
+  .tourist-incident-feedback__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-incident-feedback__dismiss {
+    width: 100%;
+  }
+}
+
+/* ---------- End Tourist incident feedback dismissal ---------- */
+
+
+/* ---------- Stage 12 — Tourist fresh-login safety warning ---------- */
+
+.tourist-safety-warning__backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(27, 35, 37, 0.58);
+  backdrop-filter: blur(5px);
+}
+
+.tourist-safety-warning {
+  position: relative;
+
+  /*
+   * The supplied artwork is exactly 1448 × 1086,
+   * so preserve its native 4:3 ratio with no cropping.
+   */
+  width: min(
+    44rem,
+    calc(100vw - 3rem),
+    calc((100vh - 4rem) * 4 / 3)
+  );
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid rgba(231, 215, 190, 0.9);
+  border-radius: 1.55rem;
+  background-image:
+    url('/safety-responsible-use-art.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  box-shadow:
+    0 28px 82px rgba(22, 28, 30, 0.28);
+}
+
+/*
+ * The scenic area and white content card are already
+ * part of the artwork. Do not rebuild either in CSS.
+ */
+.tourist-safety-warning__visual {
+  display: none;
+}
+
+/*
+ * Overlay only the real interactive content over the
+ * blank right-hand card built into the artwork.
+ */
+.tourist-safety-warning__content {
+  position: absolute;
+  z-index: 1;
+  top: 11.4%;
+  right: 5.5%;
+  bottom: 11.8%;
+  left: 38.8%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tourist-safety-warning__content::before,
+.tourist-safety-warning__content::after {
+  content: none;
+}
+
+.tourist-safety-warning__eyebrow {
+  display: block;
+  color: #ed5513;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.145em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.tourist-safety-warning h2 {
+  margin: 0.65rem 0 0;
+  color: #0d315d;
+  font-family:
+    Georgia,
+    'Times New Roman',
+    serif;
+  font-size: 1.82rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+
+.tourist-safety-warning__intro {
+  margin: 0.65rem 0 0;
+  color: #123761;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.42;
+}
+
+.tourist-safety-warning__notice {
+  display: grid;
+  grid-template-columns:
+    3rem
+    minmax(0, 1fr);
+  align-items: start;
+  gap: 0.85rem;
+  margin-top: 0.95rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid #efdbc2;
+  border-radius: 1.05rem;
+  background:
+    linear-gradient(
+      110deg,
+      rgba(255, 244, 231, 0.96),
+      rgba(255, 239, 222, 0.96)
+    );
+  color: #123761;
+}
+
+.tourist-safety-warning__shield {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    linear-gradient(
+      145deg,
+      #f47718,
+      #df4805
+    );
+  box-shadow:
+    0 8px 18px rgba(217, 77, 9, 0.18);
+}
+
+.tourist-safety-warning__shield svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tourist-safety-warning__notice-body {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tourist-safety-warning__notice-title {
+  color: #e6500e;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.075em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.tourist-safety-warning__notice p {
+  margin: 0;
+  color: #123761;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.tourist-safety-warning__notice-divider {
+  height: 1px;
+  margin: 0.05rem 0;
+  background: #e2cbb0;
+}
+
+.tourist-safety-warning__agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.82rem;
+  margin-top: 0.9rem;
+  color: #123761;
+  font-size: 0.79rem;
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.tourist-safety-warning__agreement input {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 auto;
+  margin: 0;
+  appearance: none;
+  border: 2px solid #e95817;
+  border-radius: 0.25rem;
+  background-color: #ffffff;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.76rem 0.76rem;
+  cursor: pointer;
+}
+
+.tourist-safety-warning__agreement input:checked {
+  border-color: #ea570f;
+  background-color: #ea570f;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.3 8.1 14 16 5.9' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.tourist-safety-warning__agree {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.9rem;
+  border: 1px solid #dd4c07;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      #dd5007,
+      #f07317
+    );
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow:
+    0 9px 22px rgba(221, 77, 8, 0.2);
+  transition:
+    transform 100ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+
+.tourist-safety-warning__agree:hover:not(:disabled) {
+  filter: brightness(1.045);
+  box-shadow:
+    0 11px 25px rgba(221, 77, 8, 0.24);
+}
+
+.tourist-safety-warning__agree:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.tourist-safety-warning__agree:focus-visible,
+.tourist-safety-warning__agreement input:focus-visible {
+  outline: 3px solid rgba(235, 87, 18, 0.26);
+  outline-offset: 3px;
+}
+
+.tourist-safety-warning__agree:disabled {
+  border-color: #e4c4b2;
+  background: #efd8cb;
+  color: #a77f6c;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .tourist-safety-warning {
+    width: min(
+      34rem,
+      calc(100vw - 1rem)
+    );
+    aspect-ratio: auto;
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+    border-radius: 1.2rem;
+    background-image: none;
+    background:
+      linear-gradient(
+        105deg,
+        #fffdf9,
+        #fff7ed
+      );
+  }
+
+  .tourist-safety-warning__content {
+    position: relative;
+    inset: auto;
+    padding: 1.35rem;
+  }
+
+  .tourist-safety-warning h2 {
+    font-size: 1.9rem;
+    white-space: normal;
+  }
+
+  .tourist-safety-warning__notice {
+    grid-template-columns:
+      3rem
+      minmax(0, 1fr);
+    gap: 0.85rem;
+    padding: 1rem;
+  }
+
+  .tourist-safety-warning__shield {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .tourist-safety-warning__backdrop {
+    padding: 0.35rem;
+  }
+
+  .tourist-safety-warning {
+    width: calc(100vw - 0.7rem);
+  }
+
+  .tourist-safety-warning__content {
+    padding: 1rem;
+  }
+
+  .tourist-safety-warning__notice {
+    grid-template-columns: 1fr;
+  }
+
+  .tourist-safety-warning__shield {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+}
+
+/* ---------- End Stage 12 — Tourist fresh-login safety warning ---------- */

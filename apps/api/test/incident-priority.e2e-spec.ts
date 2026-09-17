@@ -197,6 +197,10 @@ describe('Incident priority engine persistence (e2e)', () => {
           async (): Promise<void> => {},
         ),
       publishIncidentPriorityChanged,
+      publishIncidentAssignmentChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
     };
 
   beforeAll(async () => {

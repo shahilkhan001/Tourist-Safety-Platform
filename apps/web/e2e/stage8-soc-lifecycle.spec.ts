@@ -107,6 +107,7 @@ interface TestSocIncident {
   clientRequestId: string;
   incidentType: 'SOS';
   status: TestIncidentStatus;
+  responderStatus: null;
   location:
     | {
         latitude: number;
@@ -161,6 +162,8 @@ interface TestSocIncident {
     TestLifecycleAction[];
   timeline: TestTimelineEvent[];
   priorityHistory: [];
+  feedback: null;
+  assignmentHistory: [];
 }
 
 interface SubmittedLifecycleAction {
@@ -262,6 +265,7 @@ function makeReportedIncident(
       '93000000-0000-4000-8000-000000000001',
     incidentType: 'SOS',
     status: 'REPORTED',
+    responderStatus: null,
     location: {
       latitude: 27.325,
       longitude: 88.625,
@@ -305,6 +309,8 @@ function makeReportedIncident(
       'ACKNOWLEDGE',
     ],
     priorityHistory: [],
+    feedback: null,
+    assignmentHistory: [],
     timeline: [
       {
         id: `${id}-reported`,
@@ -498,10 +504,28 @@ async function mockResponderList(
           {
             userId:
               responderAUserId,
+            displayName:
+              'Aarav Singh',
+            teamLabel:
+              'North Response',
+            availability:
+              'AVAILABLE',
+            operationalState:
+              'AVAILABLE',
+            assignable: true,
           },
           {
             userId:
               responderBUserId,
+            displayName:
+              'Meera Das',
+            teamLabel:
+              'Central Response',
+            availability:
+              'AVAILABLE',
+            operationalState:
+              'AVAILABLE',
+            assignable: true,
           },
         ],
       );
@@ -694,7 +718,7 @@ test('responder-option failure preserves authoritative TRIAGED detail and disabl
 
     await expect(
       page.getByText(
-        'Active responder options could not be loaded.',
+        'Responder options could not be loaded.',
         {
           exact: false,
         },

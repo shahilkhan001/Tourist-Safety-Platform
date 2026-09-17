@@ -1,7 +1,11 @@
 import type {
   UserRole,
 } from '../accounts/account.enums';
-import type {
+
+import {
+  ResponderAssignmentState,
+  ResponderAvailability,
+} from '../responders/responder.enums';import type {
   RiskZoneSeverity,
 } from '../geography/geography.enums';
 import type {
@@ -30,15 +34,25 @@ export interface IncidentAcknowledgementView {
   acknowledgedByUserId: string;
 }
 
+export type TouristResponderStatus =
+  | 'ASSIGNED'
+  | 'RESPONDING'
+  | 'COMPLETED';
+
 export interface IncidentView {
   id: string;
   clientRequestId: string;
   incidentType: IncidentType;
   status: IncidentStatus;
+  responderStatus:
+    | TouristResponderStatus
+    | null;
   location: IncidentLocationView | null;
   acknowledgement:
     | IncidentAcknowledgementView
     | null;
+  feedbackSubmitted: boolean;
+  feedbackDismissed: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -114,8 +128,11 @@ export interface IncidentStatusEventView {
   createdAt: string;
 }
 
-export interface SocIncidentView
-  extends IncidentView {
+export type SocIncidentView = Omit<
+  IncidentView,
+  | 'feedbackSubmitted'
+  | 'feedbackDismissed'
+> & {
   touristUserId: string;
   priority: IncidentPriorityView;
   assignment:
@@ -125,17 +142,69 @@ export interface SocIncidentView
   closedAt: string | null;
   allowedNextActions:
     IncidentLifecycleAction[];
+};
+
+export interface SocResponderAssignmentHistoryView {
+  id: string;
+  responderUserId: string;
+  assignedByUserId: string;
+  state: ResponderAssignmentState;
+  assignmentNote: string | null;
+  assignedAt: string;
+  respondingAt: string | null;
+  respondingByUserId: string | null;
+  respondingNote: string | null;
+  completedAt: string | null;
+  completedByUserId: string | null;
+  completionNote: string | null;
+  reassignedAt: string | null;
+  reassignedByUserId: string | null;
+  reassignmentNote: string | null;
+}
+
+export interface IncidentFeedbackView {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface SubmitIncidentFeedbackResultView {
+  submitted: true;
+}
+
+export interface DismissIncidentFeedbackResultView {
+  dismissed: true;
+  changed: boolean;
 }
 
 export interface SocIncidentDetailView
   extends SocIncidentView {
+  feedback: IncidentFeedbackView | null;
   timeline: IncidentStatusEventView[];
   priorityHistory:
     IncidentPriorityEventView[];
+  assignmentHistory:
+    SocResponderAssignmentHistoryView[];
 }
+
+export type SocResponderOperationalState =
+  | ResponderAvailability
+  | 'ASSIGNED'
+  | 'RESPONDING';
 
 export interface SocResponderOptionView {
   userId: string;
+  displayName: string | null;
+  teamLabel: string | null;
+  availability: ResponderAvailability;
+  operationalState: SocResponderOperationalState;
+  assignable: boolean;
+}
+
+export interface SocResponderAvailabilityResultView {
+  changed: boolean;
+  userId: string;
+  availability: ResponderAvailability;
 }
 
 export interface IncidentTransitionResultView {

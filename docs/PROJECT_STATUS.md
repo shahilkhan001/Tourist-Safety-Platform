@@ -494,7 +494,7 @@ Master Plan stages:
 - Stage 9 — Authenticated Realtime: COMPLETE
 - Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
 - Stage 11 — Triage Engine: COMPLETE (committed, pushed, and remotely verified)
-- Stage 12 — Responder Workflow: NOT STARTED
+- Stage 12 — Responder Workflow: LOCAL COMPLETE (implementation and local verification complete; commit, push, and remote CI verification pending)
 - Stage 13 — Native Android Application: NOT STARTED
 - Stage 14 — Android Offline Reliability: NOT STARTED
 - Stage 15 — Push Notifications: NOT STARTED
@@ -2394,3 +2394,106 @@ Responder availability, reassignment, completion workflow, and expanded assignme
 Stage 11 is complete and has passed the full local verification gate and remote CI on `main`.
 
 The next implementation stage is Stage 12 — Responder Workflow.
+
+## Stage 12 — Responder Workflow locally complete — 2026-09-18
+
+Stage 12 implements the planned responder workflow across persistence, API behavior, realtime delivery, SOC operations, Tourist visibility, incident feedback, and the approved Tourist safety-warning refinement.
+
+### Responder workflow and persistence
+
+Stage 12 adds responder profiles keyed by application user ID with explicit `AVAILABLE` / `UNAVAILABLE` availability and derived operational states including `ASSIGNED` and `RESPONDING`.
+
+Responder assignment now persists both the current incident assignment snapshot and append-oriented responder-assignment history. Assignment, reassignment, response-start, and completion operations are transactional and auditable.
+
+The lifecycle remains exactly:
+
+`REPORTED -> ACKNOWLEDGED -> TRIAGED -> ASSIGNED -> RESPONDING -> RESOLVED -> CLOSED`
+
+Reassignment does not fabricate lifecycle transitions. An incident already in `RESPONDING` remains in that lifecycle state when its responder changes, while the replacement responder receives a new assignment record and response-start state is recorded through assignment history.
+
+Resolving an incident completes the active responder assignment. Multiple active incidents per responder remain supported, while each incident has at most one open assignment.
+
+### SOC responder operations
+
+SOC now has a global responder-management view and responder APIs exposing display/team information, availability, derived operational state, and assignability.
+
+Incident detail and queue workflows support assignment, reassignment, response start, completion through resolution, and responder assignment history. Realtime assignment invalidation is delivered to the appropriate SOC, Tourist owner, assigned responder, and authorized incident-room audiences while persisted HTTP state remains authoritative.
+
+Responder users remain excluded from incident messaging.
+
+### Tourist responder visibility and completed-incident behavior
+
+Tourist incident responses expose only minimal operational responder status: `ASSIGNED`, `RESPONDING`, or `COMPLETED`. Internal responder identity, assignment history, and SOC operational details are not exposed through the Tourist incident contract.
+
+`RESOLVED` incident conversations remain visible but read-only while SOC retains the final `CLOSE` action.
+
+Completed incident history can be explicitly opened from Emergency Activity. Completed conversations cannot be pinned; refresh returns the Dashboard to the current active workflow when one exists.
+
+### Incident feedback
+
+Stage 12 adds Tourist feedback for fully `CLOSED` incidents with a 1-5 rating and optional text comment.
+
+Feedback appears automatically only for the latest relevant closed incident being followed. Older unanswered feedback does not resurface during normal Dashboard use, but explicitly opening that incident from Emergency Activity presents the feedback form.
+
+Submitting or dismissing feedback permanently handles the prompt for that incident. Submitted feedback is not echoed back to the Tourist. SOC incident detail shows persisted feedback under lifecycle completion without replacing the existing next-action workflow.
+
+Feedback submission and dismissal are ownership-checked, closed-incident-only operations with transactional concurrency protection and persisted dismissal state.
+
+### Tourist safety and responsible-use warning
+
+A fresh Tourist login session now shows a `Safety & Responsible Use` warning explaining that SOS is for genuine safety assistance, abusive or inappropriate use may restrict the account, and platform monitoring/coordination does not replace police, medical, fire, or rescue services.
+
+The acknowledgement action is gated by an explicit checkbox. The warning is shown once per fresh login session, remains acknowledged across normal navigation/refresh in that session, and appears again after logout and a later login.
+
+This is a session-level Web safety acknowledgement only. Stage 12 does not add backend acceptance history or policy-version persistence.
+
+### E2E database safety hardening
+
+The API E2E runner now verifies that tests execute only with `NODE_ENV=test`, against a local database whose name ends in `_test`.
+
+Direct unsafe E2E execution is refused by the database guard, while the supported wrapper continues to create, migrate, use, and clean up the disposable `tourist_safety_test` database.
+
+This hardening was added after identifying that legacy direct Jest execution could run destructive test cleanup against the development database.
+
+### Manual verification
+
+Manual local verification confirmed:
+
+- responder availability and operational-state presentation;
+- responder assignment, reassignment, response start, resolution, and final close;
+- assignment history and SOC workflow parity;
+- Tourist minimal responder-state visibility;
+- resolved read-only communication behavior;
+- completed-incident feedback presentation, submission, dismissal, and historical reopening;
+- SOC feedback presentation;
+- new SOS taking Dashboard priority over completed feedback;
+- fresh-login safety warning, checkbox gating, session persistence, and reappearance after logout/login.
+
+Manual verification confirms application behavior only. It does not establish external emergency-authority integration, dispatch, or real-world responder action.
+
+### Automated verification
+
+Final local Stage 12 verification:
+
+- Web Playwright: **54/54 passed**;
+- API unit tests: **82/82 passed across 11/11 suites**;
+- API E2E: **149/149 passed across 14/14 suites**;
+- Web and API production builds: **passed**;
+- Web ESLint: **passed**;
+- API oxlint: **0 warnings / 0 errors**;
+- database migrations: **14/14 applied**, including the three Stage 12 migrations for responder workflow, incident feedback, and feedback dismissal;
+- `git diff --check`: **passed**.
+
+The full API regression initially exposed an older Stage 10 messaging fixture that created responder-role users without the new Stage 12 responder profiles. That test fixture was updated to provision responder profiles, after which the complete API E2E suite passed **149/149**.
+
+The full Web regression initially exposed older Stage 8/10/11 mocked incident fixtures and expectations that predated the Stage 12 detail contract, feedback state, completed-incident pin behavior, and resolved read-only communication rule. Those test-only fixtures and assertions were aligned with the current contract, the affected focused suites passed, and the complete Web suite then passed **54/54**.
+
+### Stage 12 boundary and current closure state
+
+Stage 12 completes the local implementation scope for responder availability, assignment/reassignment, response-state progression, completion, assignment history, Tourist responder visibility, completed-incident feedback, realtime assignment invalidation, and the approved fresh-login safety warning.
+
+No external responder-dispatch integration, emergency-authority integration, responder messaging, or native Android responder workflow is claimed by this stage.
+
+Stage 12 is **locally complete**. Implementation commit, push to `origin/main`, remote GitHub Actions verification, and the final remote-verification status update are still pending.
+
+Stage 13 — Native Android Application remains **NOT STARTED** until Stage 12 remote closure is complete.

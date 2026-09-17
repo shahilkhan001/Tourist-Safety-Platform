@@ -15,6 +15,7 @@ import {
   isPlausibleEmailAddress,
   suggestCommonEmailAddress,
 } from '@/lib/auth/email-validation';
+import { TOURIST_SAFETY_WARNING_ACK_KEY } from '@/lib/auth/tourist-safety-warning';
 import { getBrowserSupabaseClient } from '@/lib/supabase/browser';
 
 export function LoginForm() {
@@ -115,6 +116,16 @@ export function LoginForm() {
             'This account role does not yet have a web application shell.',
           );
           return;
+        }
+
+        if (destination === '/tourist') {
+          try {
+            window.sessionStorage.removeItem(
+              TOURIST_SAFETY_WARNING_ACK_KEY,
+            );
+          } catch {
+            // Browser session storage is optional.
+          }
         }
 
         router.replace(destination);

@@ -148,6 +148,14 @@ describe('Core SOS API (e2e)', () => {
         jest.fn(
           async (): Promise<void> => {},
         ),
+      publishIncidentPriorityChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
+      publishIncidentAssignmentChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
     };
 
   beforeAll(async () => {

@@ -32,6 +32,7 @@ import {
   assignIncidentBodySchema,
   closeIncidentBodySchema,
   priorityOverrideBodySchema,
+  reassignIncidentBodySchema,
   resolveIncidentBodySchema,
   startIncidentResponseBodySchema,
   triageIncidentBodySchema,
@@ -196,6 +197,39 @@ export class SocIncidentsController {
       .assignIncident(
         incidentId,
         user.id,
+        input.responderUserId,
+        input.note,
+      );
+  }
+
+  @Post(':incidentId/reassign')
+  async reassignIncident(
+    @Req()
+    request: ApplicationUserRequest,
+    @Param(
+      'incidentId',
+      new ParseUUIDPipe({
+        version: '4',
+      }),
+    )
+    incidentId: string,
+    @Body()
+    body: unknown,
+  ): Promise<IncidentTransitionResultView> {
+    const user =
+      this.requireApplicationUser(request);
+
+    const input =
+      this.parseBody(
+        reassignIncidentBodySchema,
+        body,
+      );
+
+    return this.incidentsService
+      .reassignIncident(
+        incidentId,
+        user.id,
+        input.expectedResponderUserId,
         input.responderUserId,
         input.note,
       );

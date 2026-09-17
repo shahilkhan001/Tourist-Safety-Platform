@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   IncidentDeliveryPublisher,
+  type IncidentAssignmentChangedDelivery,
   type IncidentCreatedDelivery,
   type IncidentLifecycleChangedDelivery,
   type IncidentMessageCreatedDelivery,
@@ -110,6 +111,33 @@ export class RealtimeIncidentDeliveryPublisher
           assignedResponderUserId:
             delivery
               .assignedResponderUserId,
+        },
+      );
+  }
+
+  async publishIncidentAssignmentChanged(
+    delivery:
+      IncidentAssignmentChangedDelivery,
+  ): Promise<void> {
+    this.realtimeGateway
+      .publishIncidentInvalidation(
+        {
+          incidentId:
+            delivery.incidentId,
+          reason:
+            'ASSIGNMENT_CHANGED',
+          occurredAt:
+            delivery.updatedAt,
+        },
+        {
+          touristUserId:
+            delivery.touristUserId,
+          assignedResponderUserId:
+            delivery
+              .assignedResponderUserId,
+          previousAssignedResponderUserId:
+            delivery
+              .previousAssignedResponderUserId,
         },
       );
   }

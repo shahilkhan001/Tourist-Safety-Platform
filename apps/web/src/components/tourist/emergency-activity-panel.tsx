@@ -15,7 +15,7 @@ import {
 import {
   touristIncidentStatusBadgeClass,
   touristIncidentStatusLabel,
-  touristIncidentStatusMessage,
+  touristResponderStatusLabel,
 } from '@/lib/incidents/incident-status';
 import {
   useIncidentRealtimeInvalidation,
@@ -254,12 +254,6 @@ export function EmergencyActivityPanel({
                 </summary>
 
                 <div className="tourist-activity__details">
-                  <p className="tourist-activity__status-copy">
-                    {touristIncidentStatusMessage(
-                      incident.status,
-                    )}
-                  </p>
-
                   <dl className="tourist-activity__facts">
                     <div>
                       <dt>Reference</dt>
@@ -320,6 +314,19 @@ export function EmergencyActivityPanel({
                             incident
                               .acknowledgement
                               .acknowledgedAt,
+                          )}
+                        </dd>
+                      </div>
+                    ) : null}
+
+                    {incident.responderStatus ? (
+                      <div>
+                        <dt>
+                          Responder status
+                        </dt>
+                        <dd>
+                          {touristResponderStatusLabel(
+                            incident.responderStatus,
                           )}
                         </dd>
                       </div>

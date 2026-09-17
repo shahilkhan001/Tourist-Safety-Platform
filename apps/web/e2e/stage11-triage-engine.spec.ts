@@ -109,6 +109,7 @@ interface TestIncident {
   clientRequestId: string;
   incidentType: 'SOS';
   status: 'REPORTED';
+  responderStatus: null;
   location: {
     latitude: number;
     longitude: number;
@@ -137,6 +138,8 @@ interface TestIncident {
   }>;
   priorityHistory:
     TestPriorityEvent[];
+  feedback: null;
+  assignmentHistory: [];
 }
 
 async function fulfillOptions(
@@ -231,6 +234,7 @@ function makeIncident(
       `${id.slice(0, 8)}-1000-4000-8000-000000000001`,
     incidentType: 'SOS',
     status: 'REPORTED',
+    responderStatus: null,
     location: {
       latitude: 27.325,
       longitude: 88.625,
@@ -260,6 +264,8 @@ function makeIncident(
         createdAt,
       },
     ],
+    feedback: null,
+    assignmentHistory: [],
     priorityHistory: [
       {
         id: `${id}-priority-created`,

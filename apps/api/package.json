@@ -22,7 +22,7 @@
     "db:migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "db:migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "db:migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
-    "test:e2e:jest": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",
+    "test:e2e:jest": "node scripts/assert-e2e-database.mjs && cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",
     "db:seed:dev": "node scripts/seed-dev.mjs",
     "db:seed:dev:clear": "node scripts/seed-dev.mjs --clear",
     "db:retention:geofence-events": "node scripts/cleanup-geofence-events.mjs",

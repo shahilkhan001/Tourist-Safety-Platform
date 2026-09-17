@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AccountView } from '@/lib/api/accounts';
+import { SafetyResponsibleUseWarning } from './safety-responsible-use-warning';
 import { SignOutButton } from './sign-out-button';
 import { TouristNavigation } from './tourist-navigation';
 
@@ -18,7 +19,10 @@ export function TouristShell({
     'Tourist';
 
   return (
-    <div className="app-shell">
+    <>
+      <SafetyResponsibleUseWarning />
+
+      <div className="app-shell">
       <header className="app-header">
         <div className="app-header__brand">
           <span
@@ -67,6 +71,7 @@ export function TouristShell({
           {children}
         </main>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

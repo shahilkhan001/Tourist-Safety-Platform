@@ -14,7 +14,9 @@ import {
   ApiRequestError,
 } from '@/lib/api/client';
 import {
+  dismissIncidentFeedback,
   listMyIncidents,
+  submitIncidentFeedback,
   submitSos,
   type IncidentView,
   type SosLocationInput,
@@ -22,6 +24,7 @@ import {
 import {
   touristIncidentStatusBadgeClass,
   touristIncidentStatusLabel,
+  touristResponderStatusLabel,
 } from '@/lib/incidents/incident-status';
 import {
   getBrowserAccessToken,
@@ -153,6 +156,21 @@ export function SosPanel({
     useState<
       'success' | 'error' | 'info'
     >('info');
+
+  const [
+    feedbackRating,
+    setFeedbackRating,
+  ] = useState<number | null>(null);
+
+  const [
+    feedbackComment,
+    setFeedbackComment,
+  ] = useState('');
+
+  const [
+    feedbackPending,
+    setFeedbackPending,
+  ] = useState(false);
 
   useLayoutEffect(() => {
     const navigation =
@@ -374,6 +392,85 @@ export function SosPanel({
         );
 
       setIncidents(loaded);
+
+      /*
+       * A completed conversation may have been explicitly
+       * selected earlier. Only the latest incident overall may
+       * take Dashboard priority when it becomes CLOSED and still
+       * needs feedback. Older unanswered feedback remains history
+       * until explicitly opened from Emergency activity.
+       *
+       * Fresh explicit navigation from Emergency activity still
+       * works normally; this reconciliation only happens when
+       * authoritative incident state changes afterward.
+       */
+      setSelectedIncidentId(
+        (currentIncidentId) => {
+          if (!currentIncidentId) {
+            return currentIncidentId;
+          }
+
+          const currentIncident =
+            loaded.find(
+              (incident) =>
+                incident.id ===
+                currentIncidentId,
+            );
+
+          if (
+            !currentIncident ||
+            (
+              currentIncident.status !==
+                'RESOLVED' &&
+              currentIncident.status !==
+                'CLOSED'
+            )
+          ) {
+            return currentIncidentId;
+          }
+
+          const latestIncident =
+            [...loaded]
+              .sort(
+                (left, right) =>
+                  new Date(
+                    right.createdAt,
+                  ).getTime() -
+                  new Date(
+                    left.createdAt,
+                  ).getTime(),
+              )[0] ?? null;
+
+          if (
+            !latestIncident ||
+            latestIncident.status !==
+              'CLOSED' ||
+            latestIncident
+              .feedbackSubmitted ||
+            latestIncident
+              .feedbackDismissed ||
+            latestIncident.id ===
+              currentIncident.id
+          ) {
+            return currentIncidentId;
+          }
+
+          const latestCreatedAt =
+            new Date(
+              latestIncident.createdAt,
+            ).getTime();
+
+          const currentCreatedAt =
+            new Date(
+              currentIncident.createdAt,
+            ).getTime();
+
+          return latestCreatedAt >
+            currentCreatedAt
+            ? null
+            : currentIncidentId;
+        },
+      );
     },
   });
 
@@ -496,9 +593,7 @@ export function SosPanel({
       }
 
       setPinnedIncidentId(null);
-      setSelectedIncidentId(
-        result.incident.id,
-      );
+      setSelectedIncidentId(null);
 
       setMessageKind('success');
       setMessage(
@@ -555,9 +650,13 @@ export function SosPanel({
         ).getTime(),
     );
 
+  const newestIncident =
+    orderedIncidents[0] ?? null;
+
   const newestActiveIncident =
     orderedIncidents.find(
       (incident) =>
+        incident.status !== 'RESOLVED' &&
         incident.status !== 'CLOSED',
     ) ?? null;
 
@@ -575,24 +674,274 @@ export function SosPanel({
       ? incidents.find(
           (incident) =>
             incident.id ===
-            pinnedIncidentId,
+              pinnedIncidentId &&
+            incident.status !==
+              'RESOLVED' &&
+            incident.status !==
+              'CLOSED',
         ) ?? null
       : null;
 
+  /*
+   * Normal Dashboard priority:
+   * 1. Any genuinely active incident.
+   * 2. Otherwise the newest incident overall.
+   *    - RESOLVED keeps its read-only conversation because
+   *      SOC still has the final CLOSE action.
+   *    - CLOSED yields to the feedback prompt instead of
+   *      allowing an older RESOLVED incident to take over.
+   *
+   * Explicit history navigation remains separate below.
+   */
+  const dashboardWorkflowIncident =
+    newestActiveIncident ??
+    (
+      newestIncident?.status === 'RESOLVED'
+        ? newestIncident
+        : null
+    );
+
+  /*
+   * A deliberately opened historical conversation still
+   * takes precedence over normal Dashboard selection.
+   * For a CLOSED incident with pending feedback, however,
+   * the feedback prompt owns the card until feedback is
+   * submitted (and later, until it is dismissed).
+   */
+  const explicitClosedFeedbackIncident =
+    explicitlySelectedIncident?.status ===
+      'CLOSED' &&
+    !explicitlySelectedIncident
+      .feedbackSubmitted &&
+    !explicitlySelectedIncident
+      .feedbackDismissed
+      ? explicitlySelectedIncident
+      : null;
+
   const selectedIncident =
-    explicitlySelectedIncident ??
-    pinnedIncident ??
-    newestActiveIncident;
+    explicitClosedFeedbackIncident
+      ? null
+      : (
+          explicitlySelectedIncident ??
+          pinnedIncident ??
+          dashboardWorkflowIncident
+        );
+
+  const feedbackIncident =
+    explicitClosedFeedbackIncident ??
+    (
+      !selectedIncident &&
+      newestIncident?.status === 'CLOSED' &&
+      !newestIncident.feedbackSubmitted &&
+      !newestIncident.feedbackDismissed
+        ? newestIncident
+        : null
+    );
+
+  const selectedIncidentIsCompleted =
+    selectedIncident?.status ===
+      'RESOLVED' ||
+    selectedIncident?.status ===
+      'CLOSED';
 
   const selectedIncidentIsPinned =
     Boolean(
       selectedIncident &&
+      !selectedIncidentIsCompleted &&
       pinnedIncidentId ===
         selectedIncident.id,
     );
 
+  async function submitFeedback() {
+    if (
+      !feedbackIncident ||
+      feedbackRating === null ||
+      feedbackPending
+    ) {
+      return;
+    }
+
+    setFeedbackPending(true);
+    setMessage(null);
+
+    try {
+      const accessToken =
+        await getBrowserAccessToken(
+          accessTokenForTesting,
+        );
+
+      const trimmedComment =
+        feedbackComment.trim();
+
+      await submitIncidentFeedback(
+        feedbackIncident.id,
+        {
+          rating: feedbackRating,
+          ...(trimmedComment
+            ? {
+                comment: trimmedComment,
+              }
+            : {}),
+        },
+        accessToken,
+      );
+
+      setIncidents((current) =>
+        current.map((incident) =>
+          incident.id ===
+          feedbackIncident.id
+            ? {
+                ...incident,
+                feedbackSubmitted: true,
+              }
+            : incident,
+        ),
+      );
+
+      setFeedbackRating(null);
+      setFeedbackComment('');
+      setMessageKind('success');
+      setMessage(
+        'Thank you. Your feedback was submitted for this incident.',
+      );
+    } catch (error) {
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 409
+      ) {
+        try {
+          const loaded =
+            await fetchOwnIncidents(
+              accessTokenForTesting,
+            );
+
+          setIncidents(loaded);
+        } catch {
+          // Keep the original submission error below.
+        }
+
+        setMessageKind('error');
+        setMessage(
+          'Feedback could not be submitted because the incident state changed or feedback was already recorded.',
+        );
+      } else if (
+        error instanceof ApiRequestError &&
+        (
+          error.status === 401 ||
+          error.status === 403
+        )
+      ) {
+        setMessageKind('error');
+        setMessage(
+          'Your authenticated session cannot submit incident feedback right now. Sign in again and retry.',
+        );
+      } else {
+        setMessageKind('error');
+        setMessage(
+          'The platform did not confirm whether your feedback was submitted. Refresh before retrying.',
+        );
+      }
+    } finally {
+      setFeedbackPending(false);
+    }
+  }
+
+  async function dismissFeedback() {
+    if (
+      !feedbackIncident ||
+      feedbackPending
+    ) {
+      return;
+    }
+
+    setFeedbackPending(true);
+    setMessage(null);
+
+    try {
+      const accessToken =
+        await getBrowserAccessToken(
+          accessTokenForTesting,
+        );
+
+      await dismissIncidentFeedback(
+        feedbackIncident.id,
+        accessToken,
+      );
+
+      setIncidents((current) =>
+        current.map((incident) =>
+          incident.id ===
+          feedbackIncident.id
+            ? {
+                ...incident,
+                feedbackDismissed: true,
+              }
+            : incident,
+        ),
+      );
+
+      setFeedbackRating(null);
+      setFeedbackComment('');
+      const dismissalMessage =
+        'Feedback prompt dismissed for this incident.';
+
+      setMessageKind('info');
+      setMessage(dismissalMessage);
+
+      window.setTimeout(() => {
+        setMessage((currentMessage) =>
+          currentMessage === dismissalMessage
+            ? null
+            : currentMessage,
+        );
+      }, 3_500);
+    } catch (error) {
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 409
+      ) {
+        try {
+          const loaded =
+            await fetchOwnIncidents(
+              accessTokenForTesting,
+            );
+
+          setIncidents(loaded);
+        } catch {
+          // Keep the original dismissal error below.
+        }
+
+        setMessageKind('error');
+        setMessage(
+          'The feedback prompt could not be dismissed because the incident feedback state changed.',
+        );
+      } else if (
+        error instanceof ApiRequestError &&
+        (
+          error.status === 401 ||
+          error.status === 403
+        )
+      ) {
+        setMessageKind('error');
+        setMessage(
+          'Your authenticated session cannot dismiss incident feedback right now. Sign in again and retry.',
+        );
+      } else {
+        setMessageKind('error');
+        setMessage(
+          'The platform did not confirm whether the feedback prompt was dismissed. Refresh before retrying.',
+        );
+      }
+    } finally {
+      setFeedbackPending(false);
+    }
+  }
+
   function toggleConversationPin() {
-    if (!selectedIncident) {
+    if (
+      !selectedIncident ||
+      selectedIncidentIsCompleted
+    ) {
       return;
     }
 
@@ -754,8 +1103,10 @@ export function SosPanel({
                 className="app-page__eyebrow"
               >
                 {selectedIncident.status ===
-                'CLOSED'
-                  ? 'Closed incident'
+                  'RESOLVED' ||
+                selectedIncident.status ===
+                  'CLOSED'
+                  ? 'Completed incident'
                   : 'Active incident'}
               </span>
 
@@ -768,17 +1119,24 @@ export function SosPanel({
                       : ''
                   }`}
                   aria-label={
-                    selectedIncidentIsPinned
-                      ? 'Unpin conversation'
-                      : 'Pin conversation'
+                    selectedIncidentIsCompleted
+                      ? 'Pin unavailable for completed incident'
+                      : selectedIncidentIsPinned
+                        ? 'Unpin conversation'
+                        : 'Pin conversation'
                   }
                   aria-pressed={
                     selectedIncidentIsPinned
                   }
+                  disabled={
+                    selectedIncidentIsCompleted
+                  }
                   title={
-                    selectedIncidentIsPinned
-                      ? 'Stop keeping this conversation selected after refresh'
-                      : 'Keep this conversation selected after refresh'
+                    selectedIncidentIsCompleted
+                      ? 'Completed conversations cannot be pinned.'
+                      : selectedIncidentIsPinned
+                        ? 'Stop keeping this conversation selected after refresh'
+                        : 'Keep this conversation selected after refresh'
                   }
                   onClick={
                     toggleConversationPin
@@ -805,12 +1163,25 @@ export function SosPanel({
               </div>
             </header>
 
-            <p className="tourist-incident-update__reference">
-              Incident ref{' '}
-              <span title={selectedIncident.id}>
-                {selectedIncident.id.slice(0, 8)}
-              </span>
-            </p>
+            <div className="tourist-incident-update__meta">
+              <p className="tourist-incident-update__reference">
+                Incident ref{' '}
+                <span title={selectedIncident.id}>
+                  {selectedIncident.id.slice(0, 8)}
+                </span>
+              </p>
+
+              {selectedIncident.responderStatus ? (
+                <p className="tourist-incident-update__reference">
+                  Responder status:{' '}
+                  <strong>
+                    {touristResponderStatusLabel(
+                      selectedIncident.responderStatus,
+                    )}
+                  </strong>
+                </p>
+              ) : null}
+            </div>
 
             <IncidentConversation
               key={selectedIncident.id}
@@ -825,6 +1196,159 @@ export function SosPanel({
               }
             />
 
+          </section>
+        ) : feedbackIncident ? (
+          <section
+            id="tourist-incident-update"
+            className="tourist-incident-update tourist-incident-feedback"
+            aria-labelledby="tourist-feedback-title"
+          >
+            <header className="tourist-incident-update__heading">
+              <span
+                id="tourist-feedback-title"
+                className="app-page__eyebrow"
+              >
+                Completed incident
+              </span>
+
+              <span
+                className={`incident-status ${touristIncidentStatusBadgeClass(
+                  feedbackIncident.status,
+                )}`}
+              >
+                {touristIncidentStatusLabel(
+                  feedbackIncident.status,
+                )}
+              </span>
+            </header>
+
+            <div className="tourist-incident-update__meta">
+              <p className="tourist-incident-update__reference">
+                Incident ref{' '}
+                <span title={feedbackIncident.id}>
+                  {feedbackIncident.id.slice(0, 8)}
+                </span>
+              </p>
+
+              {feedbackIncident.responderStatus ? (
+                <p className="tourist-incident-update__reference">
+                  Responder status:{' '}
+                  <strong>
+                    {touristResponderStatusLabel(
+                      feedbackIncident.responderStatus,
+                    )}
+                  </strong>
+                </p>
+              ) : null}
+            </div>
+
+            <form
+              className="tourist-incident-feedback__form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitFeedback();
+              }}
+            >
+              <div className="tourist-incident-feedback__intro">
+                <strong>
+                  How was the incident response?
+                </strong>
+
+                <p>
+                  Your feedback helps the safety team review
+                  the completed response.
+                </p>
+              </div>
+
+              <fieldset className="tourist-incident-feedback__rating">
+                <legend>
+                  Rating
+                </legend>
+
+                <div className="tourist-incident-feedback__stars">
+                  {[1, 2, 3, 4, 5].map(
+                    (rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        className={`tourist-incident-feedback__star${
+                          rating <=
+                          (feedbackRating ?? 0)
+                            ? ' tourist-incident-feedback__star--selected'
+                            : ''
+                        }`}
+                        aria-label={`${rating} out of 5`}
+                        aria-pressed={
+                          feedbackRating === rating
+                        }
+                        onClick={() => {
+                          setFeedbackRating(
+                            rating,
+                          );
+                        }}
+                        disabled={feedbackPending}
+                      >
+                        ★
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                <span className="tourist-incident-feedback__rating-text">
+                  {feedbackRating
+                    ? `${feedbackRating} / 5 selected`
+                    : 'Select a rating from 1 to 5'}
+                </span>
+              </fieldset>
+
+              <label className="tourist-incident-feedback__comment">
+                <span>
+                  Additional comments
+                  <small>Optional</small>
+                </span>
+
+                <textarea
+                  value={feedbackComment}
+                  onChange={(event) => {
+                    setFeedbackComment(
+                      event.target.value,
+                    );
+                  }}
+                  maxLength={2000}
+                  rows={5}
+                  disabled={feedbackPending}
+                  placeholder="Share anything that would help the safety team review this response."
+                />
+              </label>
+
+              <div className="tourist-incident-feedback__actions">
+                <button
+                  type="submit"
+                  className="soc-incident-action-button tourist-incident-feedback__submit"
+                  disabled={
+                    feedbackPending ||
+                    feedbackRating === null
+                  }
+                >
+                  {feedbackPending
+                    ? 'Working…'
+                    : 'Submit feedback'}
+                </button>
+
+                <button
+                  type="button"
+                  className="tourist-incident-feedback__dismiss"
+                  onClick={() => {
+                    void dismissFeedback();
+                  }}
+                  disabled={feedbackPending}
+                >
+                  {feedbackPending
+                    ? 'Working…'
+                    : 'Dismiss'}
+                </button>
+              </div>
+            </form>
           </section>
         ) : (
           <section

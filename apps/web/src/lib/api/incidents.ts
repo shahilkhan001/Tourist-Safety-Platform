@@ -36,15 +36,25 @@ export interface IncidentAcknowledgementView {
   acknowledgedByUserId: string;
 }
 
+export type TouristResponderStatus =
+  | 'ASSIGNED'
+  | 'RESPONDING'
+  | 'COMPLETED';
+
 export interface IncidentView {
   id: string;
   clientRequestId: string;
   incidentType: IncidentType;
   status: IncidentStatus;
+  responderStatus:
+    | TouristResponderStatus
+    | null;
   location: IncidentLocationView | null;
   acknowledgement:
     | IncidentAcknowledgementView
     | null;
+  feedbackSubmitted: boolean;
+  feedbackDismissed: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -124,8 +134,11 @@ export interface IncidentPriorityEventView {
   createdAt: string;
 }
 
-export interface SocIncidentView
-  extends IncidentView {
+export type SocIncidentView = Omit<
+  IncidentView,
+  | 'feedbackSubmitted'
+  | 'feedbackDismissed'
+> & {
   touristUserId: string;
   priority: IncidentPriorityView;
   assignment:
@@ -135,7 +148,7 @@ export interface SocIncidentView
   closedAt: string | null;
   allowedNextActions:
     IncidentLifecycleAction[];
-}
+};
 
 export interface IncidentStatusEventView {
   id: string;
@@ -148,15 +161,69 @@ export interface IncidentStatusEventView {
   createdAt: string;
 }
 
+export type ResponderAvailability =
+  | 'AVAILABLE'
+  | 'UNAVAILABLE';
+
+export type ResponderAssignmentState =
+  | 'ASSIGNED'
+  | 'RESPONDING'
+  | 'COMPLETED'
+  | 'REASSIGNED';
+
+export type SocResponderOperationalState =
+  | ResponderAvailability
+  | 'ASSIGNED'
+  | 'RESPONDING';
+
+export interface SocResponderAssignmentHistoryView {
+  id: string;
+  responderUserId: string;
+  assignedByUserId: string;
+  state: ResponderAssignmentState;
+  assignmentNote: string | null;
+  assignedAt: string;
+  respondingAt: string | null;
+  respondingByUserId: string | null;
+  respondingNote: string | null;
+  completedAt: string | null;
+  completedByUserId: string | null;
+  completionNote: string | null;
+  reassignedAt: string | null;
+  reassignedByUserId: string | null;
+  reassignmentNote: string | null;
+}
+
+export interface IncidentFeedbackView {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
 export interface SocIncidentDetailView
   extends SocIncidentView {
+  feedback: IncidentFeedbackView | null;
   timeline: IncidentStatusEventView[];
   priorityHistory:
     IncidentPriorityEventView[];
+  assignmentHistory:
+    SocResponderAssignmentHistoryView[];
 }
 
 export interface SocResponderOptionView {
   userId: string;
+  displayName: string | null;
+  teamLabel: string | null;
+  availability: ResponderAvailability;
+  operationalState:
+    SocResponderOperationalState;
+  assignable: boolean;
+}
+
+export interface SocResponderAvailabilityResultView {
+  changed: boolean;
+  userId: string;
+  availability: ResponderAvailability;
 }
 
 export interface SosLocationInput {
@@ -267,6 +334,30 @@ interface AssignmentInput
   responderUserId: string;
 }
 
+interface ReassignmentInput
+  extends AssignmentInput {
+  expectedResponderUserId: string;
+}
+
+export interface UpdateResponderAvailabilityInput
+  extends LifecycleNoteInput {
+  availability: ResponderAvailability;
+}
+
+export interface SubmitIncidentFeedbackInput {
+  rating: number;
+  comment?: string;
+}
+
+export interface SubmitIncidentFeedbackResultView {
+  submitted: true;
+}
+
+export interface DismissIncidentFeedbackResultView {
+  dismissed: true;
+  changed: boolean;
+}
+
 export async function submitSos(
   input: CreateSosInput,
   accessToken: string,
@@ -291,6 +382,38 @@ export async function listMyIncidents(
   return apiRequest<IncidentView[]>(
     '/api/v1/incidents/me',
     {
+      accessToken,
+    },
+  );
+}
+
+export async function submitIncidentFeedback(
+  incidentId: string,
+  input: SubmitIncidentFeedbackInput,
+  accessToken: string,
+): Promise<SubmitIncidentFeedbackResultView> {
+  return apiRequest<SubmitIncidentFeedbackResultView>(
+    `/api/v1/incidents/${incidentId}/feedback`,
+    {
+      method: 'POST',
+      accessToken,
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function dismissIncidentFeedback(
+  incidentId: string,
+  accessToken: string,
+): Promise<DismissIncidentFeedbackResultView> {
+  return apiRequest<DismissIncidentFeedbackResultView>(
+    `/api/v1/incidents/${incidentId}/feedback/dismiss`,
+    {
+      method: 'POST',
       accessToken,
     },
   );
@@ -462,6 +585,27 @@ export async function listSocResponders(
   );
 }
 
+export async function updateSocResponderAvailability(
+  responderUserId: string,
+  input: UpdateResponderAvailabilityInput,
+  accessToken: string,
+): Promise<SocResponderAvailabilityResultView> {
+  return apiRequest<
+    SocResponderAvailabilityResultView
+  >(
+    `/api/v1/soc/responders/${responderUserId}/availability`,
+    {
+      method: 'PATCH',
+      accessToken,
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
 export async function acknowledgeSocIncident(
   incidentId: string,
   accessToken: string,
@@ -520,6 +664,19 @@ export async function assignSocIncident(
   return postLifecycleAction(
     incidentId,
     'assign',
+    input,
+    accessToken,
+  );
+}
+
+export async function reassignSocIncident(
+  incidentId: string,
+  input: ReassignmentInput,
+  accessToken: string,
+): Promise<IncidentTransitionResultView> {
+  return postLifecycleAction(
+    incidentId,
+    'reassign',
     input,
     accessToken,
   );

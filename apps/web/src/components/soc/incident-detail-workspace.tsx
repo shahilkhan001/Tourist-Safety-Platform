@@ -17,6 +17,7 @@ import {
   closeSocIncident,
   getSocIncident,
   listSocResponders,
+  reassignSocIncident,
   resolveSocIncident,
   startSocIncidentResponse,
   triageSocIncident,
@@ -69,6 +70,63 @@ function formatDateTime(
   ).format(parsed);
 }
 
+function responderOptionLabel(
+  responder: SocResponderOptionView,
+): string {
+  const identity =
+    responder.displayName ??
+    responder.userId;
+
+  const team =
+    responder.teamLabel
+      ? ` · ${responder.teamLabel}`
+      : '';
+
+  const state =
+    responder.operationalState
+      .toLowerCase()
+      .replaceAll('_', ' ');
+
+  return `${identity}${team} — ${state}`;
+}
+
+function responderIdentityLabel(
+  responder:
+    | SocResponderOptionView
+    | undefined,
+  responderUserId: string,
+): string {
+  if (!responder) {
+    return responderUserId;
+  }
+
+  if (
+    responder.displayName &&
+    responder.teamLabel
+  ) {
+    return `${responder.displayName} · ${responder.teamLabel}`;
+  }
+
+  return (
+    responder.displayName ??
+    responder.teamLabel ??
+    responderUserId
+  );
+}
+
+function selectableResponderOptions(
+  incident: SocIncidentDetailView,
+  responders: SocResponderOptionView[],
+): SocResponderOptionView[] {
+  return responders.filter(
+    (responder) =>
+      responder.assignable &&
+      responder.userId !==
+        incident.assignment
+          ?.responderUserId,
+  );
+}
+
 function actionTitle(
   action: IncidentLifecycleAction,
 ): string {
@@ -116,11 +174,21 @@ async function loadResponderOptionsForIncident(
   incident: SocIncidentDetailView,
   accessToken: string,
 ): Promise<ResponderOptionsLoadResult> {
-  if (
-    !incident.allowedNextActions.includes(
+  const needsResponderOptions =
+    incident.allowedNextActions.includes(
       'ASSIGN',
-    )
-  ) {
+    ) ||
+    incident.assignmentHistory.length > 0 ||
+    (
+      incident.assignment !== null &&
+      (
+        incident.status === 'ASSIGNED' ||
+        incident.status ===
+          'RESPONDING'
+      )
+    );
+
+  if (!needsResponderOptions) {
     return {
       responders: [],
       error: null,
@@ -139,7 +207,7 @@ async function loadResponderOptionsForIncident(
     return {
       responders: [],
       error:
-        'Active responder options could not be loaded. Refresh the incident before assigning.',
+        'Responder options could not be loaded. Refresh the incident before changing responder assignment.',
     };
   }
 }
@@ -183,6 +251,11 @@ export function IncidentDetailWorkspace({
     useState('');
 
   const [
+    reassignmentNote,
+    setReassignmentNote,
+  ] = useState('');
+
+  const [
     selectedPriority,
     setSelectedPriority,
   ] = useState<IncidentPriority>(
@@ -221,20 +294,29 @@ export function IncidentDetailWorkspace({
   useEffect(() => {
     if (
       !message ||
-      messageKind !== 'success'
+      (
+        messageKind === 'error' &&
+        !incident
+      )
     ) {
       return;
     }
 
     const timeoutId =
-      window.setTimeout(() => {
-        setMessage(null);
-      }, 4000);
+      window.setTimeout(
+        () => {
+          setMessage(null);
+        },
+        messageKind === 'error'
+          ? 6000
+          : 4000,
+      );
 
     return () => {
       window.clearTimeout(timeoutId);
     };
   }, [
+    incident,
     message,
     messageKind,
   ]);
@@ -268,17 +350,22 @@ export function IncidentDetailWorkspace({
       responderOptions.error,
     );
 
+    const selectableResponders =
+      selectableResponderOptions(
+        loaded,
+        responderOptions.responders,
+      );
+
     setSelectedResponderUserId(
       (current) =>
-        responderOptions.responders.some(
+        selectableResponders.some(
           (responder) =>
             responder.userId ===
             current,
         )
           ? current
           : (
-              responderOptions
-                .responders[0]
+              selectableResponders[0]
                 ?.userId ?? ''
             ),
     );
@@ -326,9 +413,10 @@ export function IncidentDetailWorkspace({
           responderOptions.error,
         );
         setSelectedResponderUserId(
-          responderOptions
-            .responders[0]
-            ?.userId ?? '',
+          selectableResponderOptions(
+            loaded,
+            responderOptions.responders,
+          )[0]?.userId ?? '',
         );
       } catch {
         if (active) {
@@ -468,6 +556,120 @@ export function IncidentDetailWorkspace({
       );
     } finally {
       setPriorityPending(false);
+    }
+  }
+
+  async function performReassignment() {
+    if (
+      !incident ||
+      !incident.assignment ||
+      pending ||
+      priorityPending
+    ) {
+      return;
+    }
+
+    if (
+      incident.status !== 'ASSIGNED' &&
+      incident.status !== 'RESPONDING'
+    ) {
+      return;
+    }
+
+    const trimmedNote =
+      reassignmentNote.trim();
+
+    if (!selectedResponderUserId) {
+      setMessageKind('error');
+      setMessage(
+        'Select an available replacement responder.',
+      );
+      return;
+    }
+
+    if (!trimmedNote) {
+      setMessageKind('error');
+      setMessage(
+        'Enter an operational reason for the reassignment.',
+      );
+      return;
+    }
+
+    setPending(true);
+    setMessage(null);
+
+    try {
+      const accessToken =
+        await getBrowserAccessToken(
+          accessTokenForTesting,
+        );
+
+      const result =
+        await reassignSocIncident(
+          incidentId,
+          {
+            expectedResponderUserId:
+              incident.assignment
+                .responderUserId,
+            responderUserId:
+              selectedResponderUserId,
+            note: trimmedNote,
+          },
+          accessToken,
+        );
+
+      try {
+        await loadCurrentIncident(
+          accessToken,
+        );
+      } catch {
+        setReassignmentNote('');
+        setMessageKind('error');
+        setMessage(
+          'The backend confirmed the responder reassignment, but the updated incident detail could not be loaded. Refresh before taking another action.',
+        );
+        return;
+      }
+
+      setReassignmentNote('');
+      setMessageKind('success');
+      setMessage(
+        result.changed
+          ? 'Responder reassignment recorded in the platform.'
+          : 'This exact responder reassignment was already recorded.',
+      );
+    } catch (error) {
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 409
+      ) {
+        setMessageKind('error');
+        setMessage(
+          'The responder assignment changed before this request was recorded. The latest incident state is being reloaded.',
+        );
+
+        try {
+          const accessToken =
+            await getBrowserAccessToken(
+              accessTokenForTesting,
+            );
+
+          await loadCurrentIncident(
+            accessToken,
+          );
+        } catch {
+          setMessage(
+            'The reassignment was rejected and the latest incident state could not be reloaded. Refresh before retrying.',
+          );
+        }
+      } else {
+        setMessageKind('error');
+        setMessage(
+          'The platform did not confirm whether the responder reassignment was recorded. Refresh the incident before retrying.',
+        );
+      }
+    } finally {
+      setPending(false);
     }
   }
 
@@ -694,6 +896,30 @@ export function IncidentDetailWorkspace({
     incident.allowedNextActions[0] ??
     null;
 
+  const selectableResponders =
+    selectableResponderOptions(
+      incident,
+      responders,
+    );
+
+  const currentResponder =
+    incident.assignment
+      ? responders.find(
+          (responder) =>
+            responder.userId ===
+            incident.assignment
+              ?.responderUserId,
+        )
+      : undefined;
+
+  const canReassign =
+    incident.assignment !== null &&
+    (
+      incident.status === 'ASSIGNED' ||
+      incident.status ===
+        'RESPONDING'
+    );
+
   return (
     <section
       className="soc-incident-detail"
@@ -865,18 +1091,18 @@ export function IncidentDetailWorkspace({
               {incident.assignment ? (
                 <>
                   <div>
-                    <dt>Responder user ID</dt>
+                    <dt>Assigned responder</dt>
                     <dd
-                      className="soc-incident-detail__identifier"
                       title={
                         incident.assignment
                           .responderUserId
                       }
                     >
-                      {
+                      {responderIdentityLabel(
+                        currentResponder,
                         incident.assignment
-                          .responderUserId
-                      }
+                          .responderUserId,
+                      )}
                     </dd>
                   </div>
 
@@ -1289,6 +1515,145 @@ export function IncidentDetailWorkspace({
               </h2>
             </div>
 
+            {incident.assignmentHistory.length > 0 ? (
+              <section
+                className="soc-assignment-history"
+                aria-labelledby="responder-assignment-history-title"
+              >
+                <div className="soc-assignment-history__heading">
+                  <div>
+                    <span className="app-page__eyebrow">
+                      Responder operations
+                    </span>
+                    <h3 id="responder-assignment-history-title">
+                      Assignment history
+                    </h3>
+                  </div>
+
+                  <span className="soc-assignment-history__count">
+                    {incident.assignmentHistory.length}{' '}
+                    {incident.assignmentHistory.length === 1
+                      ? 'assignment'
+                      : 'assignments'}
+                  </span>
+                </div>
+
+                <ol className="soc-assignment-history__list">
+                  {[...incident.assignmentHistory].reverse().map(
+                    (assignment) => {
+                      const responder =
+                        responders.find(
+                          (candidate) =>
+                            candidate.userId ===
+                            assignment.responderUserId,
+                        );
+
+                      return (
+                        <li
+                          key={assignment.id}
+                          className="soc-assignment-history__item"
+                        >
+                          <div className="soc-assignment-history__item-heading">
+                            <strong>
+                              {responderIdentityLabel(
+                                responder,
+                                assignment.responderUserId,
+                              )}
+                            </strong>
+
+                            <span
+                              className={`soc-assignment-history__state soc-assignment-history__state--${assignment.state.toLowerCase()}`}
+                            >
+                              {assignment.state
+                                .toLowerCase()
+                                .replaceAll(
+                                  '_',
+                                  ' ',
+                                )}
+                            </span>
+                          </div>
+
+                          <div className="soc-assignment-history__milestones">
+                            <p>
+                              <span>Assigned</span>
+                              <time
+                                dateTime={
+                                  assignment.assignedAt
+                                }
+                              >
+                                {formatDateTime(
+                                  assignment.assignedAt,
+                                )}
+                              </time>
+                            </p>
+
+                            {assignment.respondingAt ? (
+                              <p>
+                                <span>
+                                  Response started
+                                </span>
+                                <time
+                                  dateTime={
+                                    assignment.respondingAt
+                                  }
+                                >
+                                  {formatDateTime(
+                                    assignment.respondingAt,
+                                  )}
+                                </time>
+                              </p>
+                            ) : null}
+
+                            {assignment.reassignedAt ? (
+                              <p>
+                                <span>Reassigned</span>
+                                <time
+                                  dateTime={
+                                    assignment.reassignedAt
+                                  }
+                                >
+                                  {formatDateTime(
+                                    assignment.reassignedAt,
+                                  )}
+                                </time>
+                              </p>
+                            ) : null}
+
+                            {assignment.completedAt ? (
+                              <p>
+                                <span>Completed</span>
+                                <time
+                                  dateTime={
+                                    assignment.completedAt
+                                  }
+                                >
+                                  {formatDateTime(
+                                    assignment.completedAt,
+                                  )}
+                                </time>
+                              </p>
+                            ) : null}
+                          </div>
+
+                          {assignment.reassignmentNote ??
+                          assignment.completionNote ??
+                          assignment.respondingNote ??
+                          assignment.assignmentNote ? (
+                            <p className="soc-assignment-history__note">
+                              {assignment.reassignmentNote ??
+                                assignment.completionNote ??
+                                assignment.respondingNote ??
+                                assignment.assignmentNote}
+                            </p>
+                          ) : null}
+                        </li>
+                      );
+                    },
+                  )}
+                </ol>
+              </section>
+            ) : null}
+
             <ol className="soc-timeline-list">
               {incident.timeline.map(
                 (event) => (
@@ -1345,7 +1710,13 @@ export function IncidentDetailWorkspace({
 
         </div>
 
-        <div className="soc-incident-detail__rail">
+        <div
+          className={`soc-incident-detail__rail${
+            canReassign
+              ? ' soc-incident-detail__rail--with-reassignment'
+              : ''
+          }`}
+        >
           <section
             className="soc-incident-detail__panel soc-incident-detail__panel--action"
             aria-labelledby="incident-action-title"
@@ -1391,17 +1762,18 @@ export function IncidentDetailWorkspace({
                     }}
                     disabled={
                       pending ||
-                      responders.length === 0
+                      selectableResponders.length ===
+                        0
                     }
                   >
-                    {responders.length ===
+                    {selectableResponders.length ===
                     0 ? (
                       <option value="">
-                        No active responders available
+                        No available responders
                       </option>
                     ) : null}
 
-                    {responders.map(
+                    {selectableResponders.map(
                       (responder) => (
                         <option
                           key={
@@ -1411,9 +1783,9 @@ export function IncidentDetailWorkspace({
                             responder.userId
                           }
                         >
-                          {
-                            responder.userId
-                          }
+                          {responderOptionLabel(
+                            responder,
+                          )}
                         </option>
                       ),
                     )}
@@ -1454,7 +1826,8 @@ export function IncidentDetailWorkspace({
                   (
                     nextAction ===
                       'ASSIGN' &&
-                    responders.length === 0
+                    selectableResponders.length ===
+                      0
                   )
                 }
               >
@@ -1476,10 +1849,163 @@ export function IncidentDetailWorkspace({
                 further primary Stage 8 lifecycle
                 transition.
               </p>
+
+              <div className="soc-incident-feedback">
+                <span className="soc-incident-feedback__label">
+                  Tourist feedback
+                </span>
+
+                {incident.feedback ? (
+                  <>
+                    <div className="soc-incident-feedback__rating">
+                      <strong>
+                        {incident.feedback.rating} / 5
+                      </strong>
+
+                      <span aria-hidden="true">
+                        {'★'.repeat(
+                          incident.feedback.rating,
+                        )}
+                        {'☆'.repeat(
+                          5 -
+                            incident.feedback.rating,
+                        )}
+                      </span>
+                    </div>
+
+                    <p className="soc-incident-feedback__comment">
+                      {incident.feedback.comment ??
+                        'No written comment was provided.'}
+                    </p>
+
+                    <time
+                      className="soc-incident-feedback__time"
+                      dateTime={
+                        incident.feedback.createdAt
+                      }
+                    >
+                      Submitted{' '}
+                      {formatDateTime(
+                        incident.feedback.createdAt,
+                      )}
+                    </time>
+                  </>
+                ) : (
+                  <p className="soc-incident-feedback__empty">
+                    No Tourist feedback has been
+                    submitted yet.
+                  </p>
+                )}
+              </div>
             </>
           )}
 
           </section>
+
+          {canReassign ? (
+            <section
+              className="soc-incident-detail__panel soc-incident-detail__panel--reassignment"
+              aria-labelledby="incident-reassignment-title"
+            >
+              <span className="app-page__eyebrow">
+                Responder assignment
+              </span>
+
+              <h2 id="incident-reassignment-title">
+                Reassign responder
+              </h2>
+
+              <p>
+                Change the responder without changing
+                the incident lifecycle state.
+              </p>
+
+              {responderLoadError ? (
+                <div
+                  className="sos-message sos-message--error"
+                  role="alert"
+                >
+                  {responderLoadError}
+                </div>
+              ) : null}
+
+              <label className="form-field">
+                <span>Replacement responder</span>
+
+                <select
+                  value={
+                    selectedResponderUserId
+                  }
+                  onChange={(event) => {
+                    setSelectedResponderUserId(
+                      event.target.value,
+                    );
+                  }}
+                  disabled={
+                    pending ||
+                    selectableResponders.length ===
+                      0
+                  }
+                >
+                  {selectableResponders.length ===
+                  0 ? (
+                    <option value="">
+                      No available replacement responder
+                    </option>
+                  ) : null}
+
+                  {selectableResponders.map(
+                    (responder) => (
+                      <option
+                        key={responder.userId}
+                        value={responder.userId}
+                      >
+                        {responderOptionLabel(
+                          responder,
+                        )}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+
+              <label className="form-field">
+                <span>Reassignment reason</span>
+
+                <textarea
+                  value={reassignmentNote}
+                  onChange={(event) => {
+                    setReassignmentNote(
+                      event.target.value,
+                    );
+                  }}
+                  maxLength={2000}
+                  rows={4}
+                  disabled={pending}
+                  placeholder="Record why responder responsibility is changing."
+                />
+              </label>
+
+              <button
+                type="button"
+                className="soc-incident-action-button"
+                onClick={() => {
+                  void performReassignment();
+                }}
+                disabled={
+                  pending ||
+                  !selectedResponderUserId ||
+                  !reassignmentNote.trim() ||
+                  selectableResponders.length ===
+                    0
+                }
+              >
+                {pending
+                  ? 'Recording…'
+                  : 'Reassign responder'}
+              </button>
+            </section>
+          ) : null}
 
           <IncidentConversation
             key={incidentId}
@@ -1493,6 +2019,7 @@ export function IncidentDetailWorkspace({
           />
         </div>
       </div>
+
     </section>
   );
 }

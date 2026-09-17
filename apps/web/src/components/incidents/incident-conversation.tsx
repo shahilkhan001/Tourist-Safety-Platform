@@ -898,6 +898,7 @@ export function IncidentConversation({
   ] = useState(0);
 
   const readOnly =
+    incidentStatus === 'RESOLVED' ||
     incidentStatus === 'CLOSED';
 
   const isUpdate =
@@ -2110,7 +2111,7 @@ export function IncidentConversation({
             Conversation is read-only
           </strong>
           <p>
-            This incident is closed. Its
+            This incident is completed. Its
             conversation history remains available,
             but new messages cannot be added.
           </p>

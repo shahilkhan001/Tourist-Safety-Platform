@@ -160,6 +160,11 @@ describe('Incident lifecycle API (e2e)', () => {
       ): Promise<void> => {},
     );
 
+  const publishIncidentAssignmentChanged =
+    jest.fn(
+      async (): Promise<void> => {},
+    );
+
   const deliveryPublisher:
     IncidentDeliveryPublisher = {
       publishIncidentCreated,
@@ -168,6 +173,11 @@ describe('Incident lifecycle API (e2e)', () => {
         jest.fn(
           async (): Promise<void> => {},
         ),
+      publishIncidentPriorityChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
+      publishIncidentAssignmentChanged,
     };
 
   beforeAll(async () => {
@@ -198,6 +208,8 @@ describe('Incident lifecycle API (e2e)', () => {
   beforeEach(async () => {
     await dataSource.query(`
       TRUNCATE TABLE
+        responder_assignments,
+        responder_profiles,
         incident_status_events,
         incidents,
         geofence_events,
@@ -222,6 +234,11 @@ describe('Incident lifecycle API (e2e)', () => {
     publishIncidentLifecycleChanged
       .mockReset();
     publishIncidentLifecycleChanged
+      .mockResolvedValue(undefined);
+
+    publishIncidentAssignmentChanged
+      .mockReset();
+    publishIncidentAssignmentChanged
       .mockResolvedValue(undefined);
   });
 
@@ -285,12 +302,34 @@ describe('Incident lifecycle API (e2e)', () => {
       responderAAuthUserId,
     status: UserStatus =
       UserStatus.ACTIVE,
+    displayName: string | null = null,
+    teamLabel: string | null = null,
   ): Promise<void> {
     await insertApplicationUser(
       id,
       authUserId,
       UserRole.RESPONDER,
       status,
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO responder_profiles (
+          user_id,
+          display_name,
+          team_label,
+          availability
+        )
+        VALUES ($1, $2, $3, $4)
+      `,
+      [
+        id,
+        displayName,
+        teamLabel,
+        status === UserStatus.ACTIVE
+          ? 'AVAILABLE'
+          : 'UNAVAILABLE',
+      ],
     );
   }
 
@@ -355,6 +394,59 @@ describe('Incident lifecycle API (e2e)', () => {
       incidentId,
       'triage',
       { note },
+    ).expect(201);
+  }
+
+  async function closeIncidentForFeedback(
+    incidentId: string,
+  ): Promise<void> {
+    await acknowledge(incidentId);
+
+    await triage(
+      incidentId,
+      'Feedback lifecycle triage completed.',
+    );
+
+    await socPost(
+      operatorAToken,
+      incidentId,
+      'assign',
+      {
+        responderUserId:
+          responderAUserId,
+        note:
+          'Responder assigned for feedback lifecycle.',
+      },
+    ).expect(201);
+
+    await socPost(
+      operatorAToken,
+      incidentId,
+      'start-response',
+      {
+        note:
+          'Response started for feedback lifecycle.',
+      },
+    ).expect(201);
+
+    await socPost(
+      operatorAToken,
+      incidentId,
+      'resolve',
+      {
+        note:
+          'Response resolved for feedback lifecycle.',
+      },
+    ).expect(201);
+
+    await socPost(
+      operatorAToken,
+      incidentId,
+      'close',
+      {
+        note:
+          'Incident closed for feedback lifecycle.',
+      },
     ).expect(201);
   }
 
@@ -1459,6 +1551,614 @@ describe('Incident lifecycle API (e2e)', () => {
       ).toHaveLength(1);
     },
   );
+  it('reassigns an assigned incident with durable history, stale-write protection, audit, and idempotent retry',
+    async () => {
+      await provisionTouristAndOperator();
+
+      await provisionResponder();
+
+      await provisionResponder(
+        responderBUserId,
+        responderBAuthUserId,
+      );
+
+      const incidentId =
+        await createSos();
+
+      await acknowledge(incidentId);
+
+      await triage(
+        incidentId,
+        'Ready for responder assignment.',
+      );
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'assign',
+        {
+          responderUserId:
+            responderAUserId,
+          note:
+            'Initial responder assignment.',
+        },
+      ).expect(201);
+
+      publishIncidentAssignmentChanged
+        .mockClear();
+
+      const reassigned =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'reassign',
+          {
+            expectedResponderUserId:
+              responderAUserId,
+            responderUserId:
+              responderBUserId,
+            note:
+              'Operational reassignment.',
+          },
+        ).expect(201);
+
+      expect(reassigned.body)
+        .toMatchObject({
+          changed: true,
+          incident: {
+            status: 'ASSIGNED',
+            assignment: {
+              responderUserId:
+                responderBUserId,
+            },
+            allowedNextActions: [
+              'START_RESPONSE',
+            ],
+          },
+        });
+
+      const exactRetry =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'reassign',
+          {
+            expectedResponderUserId:
+              responderAUserId,
+            responderUserId:
+              responderBUserId,
+            note:
+              'Operational reassignment.',
+          },
+        ).expect(201);
+
+      expect(exactRetry.body.changed)
+        .toBe(false);
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'reassign',
+        {
+          expectedResponderUserId:
+            responderAUserId,
+          responderUserId:
+            responderBUserId,
+          note:
+            'Changed stale reassignment.',
+        },
+      ).expect(409);
+
+      const detail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(
+        detail.body.assignmentHistory,
+      ).toHaveLength(2);
+
+      expect(
+        detail.body.assignmentHistory[0],
+      ).toMatchObject({
+        responderUserId:
+          responderAUserId,
+        state: 'REASSIGNED',
+        assignmentNote:
+          'Initial responder assignment.',
+        reassignedByUserId:
+          operatorAUserId,
+        reassignmentNote:
+          'Operational reassignment.',
+      });
+
+      expect(
+        detail.body.assignmentHistory[0]
+          .reassignedAt,
+      ).toEqual(expect.any(String));
+
+      expect(
+        detail.body.assignmentHistory[1],
+      ).toMatchObject({
+        responderUserId:
+          responderBUserId,
+        assignedByUserId:
+          operatorAUserId,
+        state: 'ASSIGNED',
+        assignmentNote:
+          'Operational reassignment.',
+        respondingAt: null,
+        completedAt: null,
+        reassignedAt: null,
+      });
+
+      const events =
+        await getStatusEvents(
+          incidentId,
+        );
+
+      expect(
+        events.map(
+          (event) =>
+            event.newStatus,
+        ),
+      ).toEqual([
+        'REPORTED',
+        'ACKNOWLEDGED',
+        'TRIAGED',
+        'ASSIGNED',
+      ]);
+
+      const auditRows =
+        await getAuditRows(
+          incidentId,
+        );
+
+      expect(
+        auditRows.filter(
+          (row) =>
+            row.action ===
+            'INCIDENT_RESPONDER_REASSIGNED',
+        ),
+      ).toHaveLength(1);
+
+      expect(
+        auditRows.find(
+          (row) =>
+            row.action ===
+            'INCIDENT_RESPONDER_REASSIGNED',
+        ),
+      ).toMatchObject({
+        actorUserId:
+          operatorAUserId,
+        metadata: {
+          incidentStatus:
+            'ASSIGNED',
+          previousResponderUserId:
+            responderAUserId,
+          responderUserId:
+            responderBUserId,
+          note:
+            'Operational reassignment.',
+        },
+      });
+
+      expect(
+        publishIncidentAssignmentChanged,
+      ).toHaveBeenCalledTimes(1);
+
+      expect(
+        publishIncidentAssignmentChanged,
+      ).toHaveBeenCalledWith({
+        incidentId,
+        touristUserId,
+        previousAssignedResponderUserId:
+          responderAUserId,
+        assignedResponderUserId:
+          responderBUserId,
+        updatedAt:
+          reassigned.body.incident
+            .updatedAt,
+      });
+    },
+  );
+
+  it('reassigns a responding incident without a fake lifecycle event and requires the replacement responder to start responding',
+    async () => {
+      await provisionTouristAndOperator();
+
+      await provisionResponder();
+
+      await provisionResponder(
+        responderBUserId,
+        responderBAuthUserId,
+      );
+
+      const incidentId =
+        await createSos();
+
+      await acknowledge(incidentId);
+
+      await triage(
+        incidentId,
+        'Response workflow triage.',
+      );
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'assign',
+        {
+          responderUserId:
+            responderAUserId,
+          note:
+            'Responder Alpha assigned.',
+        },
+      ).expect(201);
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'start-response',
+        {
+          note:
+            'Responder Alpha responding.',
+        },
+      ).expect(201);
+
+      publishIncidentAssignmentChanged
+        .mockClear();
+
+      const reassigned =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'reassign',
+          {
+            expectedResponderUserId:
+              responderAUserId,
+            responderUserId:
+              responderBUserId,
+            note:
+              'Transfer active response.',
+          },
+        ).expect(201);
+
+      expect(reassigned.body)
+        .toMatchObject({
+          changed: true,
+          incident: {
+            status: 'RESPONDING',
+            assignment: {
+              responderUserId:
+                responderBUserId,
+            },
+            allowedNextActions: [
+              'START_RESPONSE',
+            ],
+          },
+        });
+
+      let detail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(
+        detail.body.allowedNextActions,
+      ).toEqual(['START_RESPONSE']);
+
+      const listAfterReassignment =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/soc/incidents')
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      const listedAfterReassignment =
+        listAfterReassignment.body.find(
+          (listedIncident: {
+            id: string;
+          }) =>
+            listedIncident.id ===
+            incidentId,
+        );
+
+      expect(
+        listedAfterReassignment,
+      ).toBeDefined();
+
+      expect(
+        listedAfterReassignment
+          .allowedNextActions,
+      ).toEqual(['START_RESPONSE']);
+
+      expect(
+        detail.body.assignmentHistory,
+      ).toHaveLength(2);
+
+      expect(
+        detail.body.assignmentHistory[0],
+      ).toMatchObject({
+        responderUserId:
+          responderAUserId,
+        state: 'REASSIGNED',
+        respondingByUserId:
+          operatorAUserId,
+        respondingNote:
+          'Responder Alpha responding.',
+        reassignedByUserId:
+          operatorAUserId,
+        reassignmentNote:
+          'Transfer active response.',
+      });
+
+      expect(
+        detail.body.assignmentHistory[0]
+          .respondingAt,
+      ).toEqual(expect.any(String));
+
+      expect(
+        detail.body.assignmentHistory[1],
+      ).toMatchObject({
+        responderUserId:
+          responderBUserId,
+        state: 'ASSIGNED',
+        respondingAt: null,
+      });
+
+      let events =
+        await getStatusEvents(
+          incidentId,
+        );
+
+      expect(
+        events.filter(
+          (event) =>
+            event.newStatus ===
+            'RESPONDING',
+        ),
+      ).toHaveLength(1);
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'resolve',
+        {
+          note:
+            'Cannot resolve before replacement response starts.',
+        },
+      ).expect(409);
+
+      const replacementStarted =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'start-response',
+          {
+            note:
+              'Responder Bravo responding.',
+          },
+        ).expect(201);
+
+      expect(
+        replacementStarted.body,
+      ).toMatchObject({
+        changed: true,
+        incident: {
+          status: 'RESPONDING',
+          allowedNextActions: [
+            'RESOLVE',
+          ],
+        },
+      });
+
+      const replacementRetry =
+        await socPost(
+          operatorAToken,
+          incidentId,
+          'start-response',
+          {
+            note:
+              'Responder Bravo responding.',
+          },
+        ).expect(201);
+
+      expect(
+        replacementRetry.body.changed,
+      ).toBe(false);
+
+      detail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(
+        detail.body.allowedNextActions,
+      ).toEqual(['RESOLVE']);
+
+      const listAfterReplacementStarted =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/soc/incidents')
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      const listedAfterReplacementStarted =
+        listAfterReplacementStarted.body.find(
+          (listedIncident: {
+            id: string;
+          }) =>
+            listedIncident.id ===
+            incidentId,
+        );
+
+      expect(
+        listedAfterReplacementStarted,
+      ).toBeDefined();
+
+      expect(
+        listedAfterReplacementStarted
+          .allowedNextActions,
+      ).toEqual(['RESOLVE']);
+
+      expect(
+        detail.body.assignmentHistory[1],
+      ).toMatchObject({
+        responderUserId:
+          responderBUserId,
+        state: 'RESPONDING',
+        respondingByUserId:
+          operatorAUserId,
+        respondingNote:
+          'Responder Bravo responding.',
+      });
+
+      expect(
+        detail.body.assignmentHistory[1]
+          .respondingAt,
+      ).toEqual(expect.any(String));
+
+      events =
+        await getStatusEvents(
+          incidentId,
+        );
+
+      expect(
+        events.filter(
+          (event) =>
+            event.newStatus ===
+            'RESPONDING',
+        ),
+      ).toHaveLength(1);
+
+      const assignmentAuditRows =
+        await dataSource.query<
+          Array<{
+            action: string;
+            actorUserId: string;
+            metadata:
+              Record<string, unknown>;
+          }>
+        >(
+          `
+            SELECT
+              action,
+              actor_user_id
+                AS "actorUserId",
+              metadata
+            FROM audit_logs
+            WHERE resource_type =
+              'RESPONDER_ASSIGNMENT'
+              AND action =
+                'RESPONDER_ASSIGNMENT_RESPONDING'
+            ORDER BY created_at ASC
+          `,
+        );
+
+      expect(
+        assignmentAuditRows,
+      ).toHaveLength(1);
+
+      expect(
+        assignmentAuditRows[0],
+      ).toMatchObject({
+        action:
+          'RESPONDER_ASSIGNMENT_RESPONDING',
+        actorUserId:
+          operatorAUserId,
+        metadata: {
+          incidentId,
+          responderUserId:
+            responderBUserId,
+          incidentStatus:
+            'RESPONDING',
+          note:
+            'Responder Bravo responding.',
+        },
+      });
+
+      expect(
+        publishIncidentAssignmentChanged,
+      ).toHaveBeenCalledTimes(2);
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'resolve',
+        {
+          note:
+            'Replacement response completed.',
+        },
+      ).expect(201);
+
+      detail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(detail.body.status)
+        .toBe('RESOLVED');
+
+      expect(
+        detail.body.assignmentHistory[1],
+      ).toMatchObject({
+        responderUserId:
+          responderBUserId,
+        state: 'COMPLETED',
+        completionNote:
+          'Replacement response completed.',
+        completedByUserId:
+          operatorAUserId,
+      });
+
+      expect(
+        detail.body.assignmentHistory[1]
+          .completedAt,
+      ).toEqual(expect.any(String));
+    },
+  );
+
   it('exposes SOC incident detail with chronological timeline and backend-controlled next actions',
     async () => {
       await provisionTouristAndOperator();
@@ -1623,6 +2323,227 @@ describe('Incident lifecycle API (e2e)', () => {
     },
   );
 
+  it('updates responder availability with audit history and prevents assignment while unavailable',
+    async () => {
+      await provisionTouristAndOperator();
+
+      await provisionResponder(
+        responderAUserId,
+        responderAAuthUserId,
+        UserStatus.ACTIVE,
+        'Responder Alpha',
+        'Team North',
+      );
+
+      await request(
+        app.getHttpServer(),
+      )
+        .patch(
+          `/api/v1/soc/responders/${responderAUserId}/availability`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .send({
+          availability:
+            'UNAVAILABLE',
+          note:
+            'Tourist cannot change responder availability.',
+        })
+        .expect(403);
+
+      const unavailableResponse =
+        await request(
+          app.getHttpServer(),
+        )
+          .patch(
+            `/api/v1/soc/responders/${responderAUserId}/availability`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .send({
+            availability:
+              'UNAVAILABLE',
+            note:
+              'Responder temporarily unavailable.',
+          })
+          .expect(200);
+
+      expect(
+        unavailableResponse.body,
+      ).toEqual({
+        changed: true,
+        userId:
+          responderAUserId,
+        availability:
+          'UNAVAILABLE',
+      });
+
+      const retryResponse =
+        await request(
+          app.getHttpServer(),
+        )
+          .patch(
+            `/api/v1/soc/responders/${responderAUserId}/availability`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .send({
+            availability:
+              'UNAVAILABLE',
+            note:
+              'Responder temporarily unavailable.',
+          })
+          .expect(200);
+
+      expect(
+        retryResponse.body,
+      ).toEqual({
+        changed: false,
+        userId:
+          responderAUserId,
+        availability:
+          'UNAVAILABLE',
+      });
+
+      const responderList =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            '/api/v1/soc/responders',
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(
+        responderList.body,
+      ).toEqual([
+        {
+          userId:
+            responderAUserId,
+          displayName:
+            'Responder Alpha',
+          teamLabel:
+            'Team North',
+          availability:
+            'UNAVAILABLE',
+          operationalState:
+            'UNAVAILABLE',
+          assignable: false,
+        },
+      ]);
+
+      const auditRows =
+        await dataSource.query<
+          Array<{
+            actorUserId: string;
+            action: string;
+            resourceType: string;
+            resourceId: string;
+            metadata:
+              Record<string, unknown>;
+          }>
+        >(
+          `
+            SELECT
+              actor_user_id
+                AS "actorUserId",
+              action,
+              resource_type
+                AS "resourceType",
+              resource_id
+                AS "resourceId",
+              metadata
+            FROM audit_logs
+            WHERE
+              action =
+                'RESPONDER_AVAILABILITY_UPDATED'
+              AND resource_id = $1
+            ORDER BY created_at ASC
+          `,
+          [responderAUserId],
+        );
+
+      expect(auditRows).toHaveLength(1);
+
+      expect(auditRows[0]).toEqual({
+        actorUserId:
+          operatorAUserId,
+        action:
+          'RESPONDER_AVAILABILITY_UPDATED',
+        resourceType:
+          'RESPONDER_PROFILE',
+        resourceId:
+          responderAUserId,
+        metadata: {
+          fromAvailability:
+            'AVAILABLE',
+          toAvailability:
+            'UNAVAILABLE',
+          note:
+            'Responder temporarily unavailable.',
+        },
+      });
+
+      const incidentId =
+        await createSos();
+
+      await acknowledge(incidentId);
+
+      await triage(
+        incidentId,
+        'Ready for assignment.',
+      );
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'assign',
+        {
+          responderUserId:
+            responderAUserId,
+          note:
+            'Unavailable responder must not be assigned.',
+        },
+      ).expect(400);
+
+      const incidentRows =
+        await dataSource.query<
+          Array<{
+            status: string;
+            responderUserId:
+              string | null;
+          }>
+        >(
+          `
+            SELECT
+              status,
+              assigned_responder_user_id
+                AS "responderUserId"
+            FROM incidents
+            WHERE id = $1
+          `,
+          [incidentId],
+        );
+
+      expect(
+        incidentRows[0],
+      ).toEqual({
+        status: 'TRIAGED',
+        responderUserId: null,
+      });
+    },
+  );
+
   it('lists only ACTIVE responder accounts as SOC assignment options',
     async () => {
       await provisionTouristAndOperator();
@@ -1671,8 +2592,529 @@ describe('Incident lifecycle API (e2e)', () => {
           {
             userId:
               responderAUserId,
+            displayName: null,
+            teamLabel: null,
+            availability:
+              'AVAILABLE',
+            operationalState:
+              'AVAILABLE',
+            assignable: true,
           },
         ]);
+    },
+  );
+
+  it('exposes only the Tourist responder operational status as assignment work progresses',
+    async () => {
+      await provisionTouristAndOperator();
+      await provisionResponder();
+
+      const incidentId =
+        await createSos();
+
+      const readTouristIncident =
+        async () => {
+          const response =
+            await request(
+              app.getHttpServer(),
+            )
+              .get('/api/v1/incidents/me')
+              .set(
+                'Authorization',
+                `Bearer ${touristToken}`,
+              )
+              .expect(200);
+
+          const incident =
+            response.body.find(
+              (
+                listedIncident: {
+                  id: string;
+                },
+              ) =>
+                listedIncident.id ===
+                incidentId,
+            );
+
+          expect(incident)
+            .toBeDefined();
+
+          return incident;
+        };
+
+      expect(
+        (
+          await readTouristIncident()
+        ).responderStatus,
+      ).toBeNull();
+
+      await acknowledge(incidentId);
+
+      await triage(
+        incidentId,
+        'Prepare Tourist responder-status test.',
+      );
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'assign',
+        {
+          responderUserId:
+            responderAUserId,
+          note:
+            'Responder assigned for Tourist status test.',
+        },
+      ).expect(201);
+
+      const assigned =
+        await readTouristIncident();
+
+      expect(assigned)
+        .toMatchObject({
+          id: incidentId,
+          status: 'ASSIGNED',
+          responderStatus:
+            'ASSIGNED',
+        });
+
+      expect(assigned)
+        .not.toHaveProperty('assignment');
+
+      expect(assigned)
+        .not.toHaveProperty(
+          'assignmentHistory',
+        );
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'start-response',
+        {
+          note:
+            'Responder started for Tourist status test.',
+        },
+      ).expect(201);
+
+      const responding =
+        await readTouristIncident();
+
+      expect(responding)
+        .toMatchObject({
+          id: incidentId,
+          status: 'RESPONDING',
+          responderStatus:
+            'RESPONDING',
+        });
+
+      await socPost(
+        operatorAToken,
+        incidentId,
+        'resolve',
+        {
+          note:
+            'Responder completed Tourist status test.',
+        },
+      ).expect(201);
+
+      const completed =
+        await readTouristIncident();
+
+      expect(completed)
+        .toMatchObject({
+          id: incidentId,
+          status: 'RESOLVED',
+          responderStatus:
+            'COMPLETED',
+        });
+
+      expect(completed)
+        .not.toHaveProperty(
+          'responderUserId',
+        );
+
+      expect(completed)
+        .not.toHaveProperty(
+          'assignment',
+        );
+    },
+  );
+
+  it('enforces closed-owner-only feedback submission and exposes feedback only through the intended read models',
+    async () => {
+      await provisionTouristAndOperator();
+      await provisionResponder();
+
+      /*
+       * Reuse operator B's auth identity as a second TOURIST
+       * application account in this isolated test so ownership
+       * behavior is exercised through the real auth guards.
+       */
+      await insertApplicationUser(
+        operatorBUserId,
+        operatorBAuthUserId,
+        UserRole.TOURIST,
+      );
+
+      const incidentId =
+        await createSos();
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${operatorBToken}`,
+        )
+        .send({
+          rating: 5,
+        })
+        .expect(404);
+
+      for (
+        const invalidBody
+        of [
+          {
+            rating: 0,
+          },
+          {
+            rating: 6,
+          },
+          {
+            rating: 1.5,
+          },
+          {
+            rating: 5,
+            comment: '   ',
+          },
+        ]
+      ) {
+        await request(
+          app.getHttpServer(),
+        )
+          .post(
+            `/api/v1/incidents/${incidentId}/feedback`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .send(invalidBody)
+          .expect(400);
+      }
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .send({
+          rating: 4,
+        })
+        .expect(409);
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback/dismiss`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .expect(409);
+
+      await closeIncidentForFeedback(
+        incidentId,
+      );
+
+      const beforeSubmission =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/incidents/me')
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .expect(200);
+
+      expect(beforeSubmission.body)
+        .toHaveLength(1);
+
+      expect(
+        beforeSubmission.body[0],
+      ).toMatchObject({
+        id: incidentId,
+        status: 'CLOSED',
+        feedbackSubmitted: false,
+        feedbackDismissed: false,
+      });
+
+      expect(
+        beforeSubmission.body[0],
+      ).not.toHaveProperty('feedback');
+
+      const submitted =
+        await request(
+          app.getHttpServer(),
+        )
+          .post(
+            `/api/v1/incidents/${incidentId}/feedback`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .send({
+            rating: 5,
+            comment:
+              '  Testing the feedback form....  ',
+          })
+          .expect(200);
+
+      expect(submitted.body)
+        .toEqual({
+          submitted: true,
+        });
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .send({
+          rating: 4,
+        })
+        .expect(409);
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback/dismiss`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .expect(409);
+
+      const touristList =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/incidents/me')
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .expect(200);
+
+      expect(
+        touristList.body[0],
+      ).toMatchObject({
+        id: incidentId,
+        feedbackSubmitted: true,
+        feedbackDismissed: false,
+      });
+
+      expect(
+        touristList.body[0],
+      ).not.toHaveProperty('feedback');
+
+      const socList =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/soc/incidents')
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(socList.body)
+        .toHaveLength(1);
+
+      expect(
+        socList.body[0],
+      ).not.toHaveProperty(
+        'feedbackSubmitted',
+      );
+
+      expect(
+        socList.body[0],
+      ).not.toHaveProperty(
+        'feedbackDismissed',
+      );
+
+      const socDetail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(socDetail.body)
+        .not.toHaveProperty(
+          'feedbackSubmitted',
+        );
+
+      expect(socDetail.body)
+        .not.toHaveProperty(
+          'feedbackDismissed',
+        );
+
+      expect(
+        socDetail.body.feedback,
+      ).toEqual({
+        rating: 5,
+        comment:
+          'Testing the feedback form....',
+        createdAt:
+          expect.any(String),
+      });
+    },
+  );
+
+  it('persists feedback dismissal idempotently and never exposes dismissal as SOC feedback',
+    async () => {
+      await provisionTouristAndOperator();
+      await provisionResponder();
+
+      const incidentId =
+        await createSos();
+
+      await closeIncidentForFeedback(
+        incidentId,
+      );
+
+      const firstDismissal =
+        await request(
+          app.getHttpServer(),
+        )
+          .post(
+            `/api/v1/incidents/${incidentId}/feedback/dismiss`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .expect(200);
+
+      expect(firstDismissal.body)
+        .toEqual({
+          dismissed: true,
+          changed: true,
+        });
+
+      const repeatedDismissal =
+        await request(
+          app.getHttpServer(),
+        )
+          .post(
+            `/api/v1/incidents/${incidentId}/feedback/dismiss`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .expect(200);
+
+      expect(repeatedDismissal.body)
+        .toEqual({
+          dismissed: true,
+          changed: false,
+        });
+
+      await request(
+        app.getHttpServer(),
+      )
+        .post(
+          `/api/v1/incidents/${incidentId}/feedback`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${touristToken}`,
+        )
+        .send({
+          rating: 5,
+          comment:
+            'This must stay blocked after dismissal.',
+        })
+        .expect(409);
+
+      const touristList =
+        await request(
+          app.getHttpServer(),
+        )
+          .get('/api/v1/incidents/me')
+          .set(
+            'Authorization',
+            `Bearer ${touristToken}`,
+          )
+          .expect(200);
+
+      expect(
+        touristList.body[0],
+      ).toMatchObject({
+        id: incidentId,
+        status: 'CLOSED',
+        feedbackSubmitted: false,
+        feedbackDismissed: true,
+      });
+
+      expect(
+        touristList.body[0],
+      ).not.toHaveProperty('feedback');
+
+      const socDetail =
+        await request(
+          app.getHttpServer(),
+        )
+          .get(
+            `/api/v1/soc/incidents/${incidentId}`,
+          )
+          .set(
+            'Authorization',
+            `Bearer ${operatorAToken}`,
+          )
+          .expect(200);
+
+      expect(
+        socDetail.body.feedback,
+      ).toBeNull();
+
+      expect(socDetail.body)
+        .not.toHaveProperty(
+          'feedbackSubmitted',
+        );
+
+      expect(socDetail.body)
+        .not.toHaveProperty(
+          'feedbackDismissed',
+        );
     },
   );
 

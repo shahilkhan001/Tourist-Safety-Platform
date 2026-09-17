@@ -11,8 +11,12 @@ import {
 import { CurrentLocation } from '../location/entities/current-location.entity';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { RealtimeIncidentDeliveryPublisher } from '../realtime/realtime-incident-delivery.publisher';
+import { ResponderAssignment } from '../responders/entities/responder-assignment.entity';
+import { ResponderProfile } from '../responders/entities/responder-profile.entity';
 import { StorageModule } from '../storage/storage.module';
 import { IncidentAttachment } from './entities/incident-attachment.entity';
+import { IncidentFeedback } from './entities/incident-feedback.entity';
+import { IncidentFeedbackDismissal } from './entities/incident-feedback-dismissal.entity';
 import { IncidentMessage } from './entities/incident-message.entity';
 import { IncidentPriorityEvent } from './entities/incident-priority-event.entity';
 import { Incident } from './entities/incident.entity';
@@ -47,6 +51,10 @@ import { SosController } from './sos.controller';
       IncidentPriorityEvent,
       IncidentMessage,
       IncidentAttachment,
+      IncidentFeedback,
+      IncidentFeedbackDismissal,
+      ResponderProfile,
+      ResponderAssignment,
       User,
       CurrentLocation,
       AuditLog,

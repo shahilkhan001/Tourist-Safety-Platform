@@ -19,9 +19,9 @@ export default function TouristEmergencyActivityPage() {
           <h1>Emergency activity</h1>
 
           <p>
-            Review your SOS reports and their persisted
-            platform status without crowding your main
-            safety dashboard.
+            Your SOS reports, messages, and incident details
+            remain stored with your Safety Operations record
+            and are available here for your reference.
           </p>
         </div>
       </header>

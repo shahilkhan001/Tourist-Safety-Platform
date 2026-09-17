@@ -61,6 +61,7 @@ interface TestIncident {
   clientRequestId: string;
   incidentType: 'SOS';
   status: TestIncidentStatus;
+  responderStatus: null;
   location: null;
   acknowledgement:
     | {
@@ -70,6 +71,8 @@ interface TestIncident {
     | null;
   createdAt: string;
   updatedAt: string;
+  feedbackSubmitted?: boolean;
+  feedbackDismissed?: boolean;
 }
 
 interface TestSocIncident
@@ -100,6 +103,8 @@ interface TestSocIncident
   closedAt: string | null;
   allowedNextActions: string[];
   priorityHistory: [];
+  feedback: null;
+  assignmentHistory: [];
   timeline: Array<{
     id: string;
     actorUserId: string;
@@ -185,6 +190,7 @@ function makeTouristIncident(
       '93000000-0000-4000-8000-000000000001',
     incidentType: 'SOS',
     status,
+    responderStatus: null,
     location: null,
     acknowledgement:
       status === 'REPORTED'
@@ -197,6 +203,9 @@ function makeTouristIncident(
           },
     createdAt: reportedAt,
     updatedAt: reportedAt,
+    feedbackSubmitted: false,
+    feedbackDismissed:
+      status === 'CLOSED',
   };
 }
 
@@ -231,6 +240,8 @@ function makeSocIncident(
 
   return {
     ...makeTouristIncident(status),
+    feedbackSubmitted: undefined,
+    feedbackDismissed: undefined,
     touristUserId,
     priority: {
       computedPriority: 'UNKNOWN',
@@ -262,6 +273,8 @@ function makeSocIncident(
     allowedNextActions:
       allowedNextActions(status),
     priorityHistory: [],
+    feedback: null,
+    assignmentHistory: [],
     timeline: [
       {
         id:
@@ -599,7 +612,7 @@ async function mockSocIncident(
 
 
 test(
-  'Tourist can open and pin a specific incident conversation, including closed history',
+  'Tourist can explicitly open a closed conversation before returning to the active incident',
   async ({ page }) => {
     const newestActive =
       makeTouristIncident(
@@ -714,72 +727,31 @@ test(
       ),
     ).toBeVisible();
 
-    const pinButton =
+    const completedPinButton =
       page.getByRole(
         'button',
         {
           name:
-            'Pin conversation',
+            'Pin unavailable for completed incident',
         },
       );
 
     await expect(
-      pinButton,
+      completedPinButton,
+    ).toBeDisabled();
+
+    await expect(
+      completedPinButton,
     ).toHaveAttribute(
       'aria-pressed',
       'false',
     );
 
-    await pinButton.click();
-
-    await expect(
-      page.getByRole(
-        'button',
-        {
-          name:
-            'Unpin conversation',
-        },
-      ),
-    ).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-
     /*
-     * The one-time query selection has been consumed.
-     * The closed conversation now survives refresh only
-     * because the tourist explicitly pinned it.
+     * Completed history is an explicit one-time selection.
+     * It cannot be pinned, so refresh returns the Dashboard
+     * to the genuinely active incident.
      */
-    await page.reload();
-
-    await expect(
-      reference,
-    ).toContainText(
-      closedConversationIncidentId.slice(
-        0,
-        8,
-      ),
-    );
-
-    await expect(
-      page.getByText(
-        'Conversation is read-only',
-        {
-          exact: true,
-        },
-      ),
-    ).toBeVisible();
-
-    await page
-      .getByRole(
-        'button',
-        {
-          name:
-            'Unpin conversation',
-        },
-      )
-      .click();
-
     await page.reload();
 
     await expect(
@@ -1074,7 +1046,7 @@ test(
 );
 
 test(
-  'SOC reads tourist messages and can send text and private voice communication while resolved',
+  'SOC reads tourist messages while resolved and keeps communication read-only',
   async ({ page }) => {
     await installVoiceBrowserMocks(
       page,
@@ -1299,6 +1271,19 @@ test(
     ).toBeVisible();
 
     await expect(
+      page.getByText(
+        'Conversation is read-only',
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible();
+
+    await expect(
+      page.getByLabel('Message'),
+    ).toHaveCount(0);
+
+    await expect(
       page.getByRole(
         'button',
         {
@@ -1306,99 +1291,12 @@ test(
             'Record voice note',
         },
       ),
-    ).toBeVisible();
-
-    await page
-      .getByLabel('Message')
-      .fill(
-        'Your update is recorded. Continue following the on-site safety guidance.',
-      );
-
-    await page
-      .getByRole('button', {
-        name: 'Send message',
-      })
-      .click();
-
-    await expect(
-      page.locator(
-        '.incident-conversation__message--operations',
-      ).filter({
-        hasText:
-          'Your update is recorded. Continue following the on-site safety guidance.',
-      }),
-    ).toBeVisible();
-
-    await expect(
-      page.locator(
-        '.incident-conversation__message--sent',
-      ).filter({
-        hasText:
-          'Your update is recorded. Continue following the on-site safety guidance.',
-      }),
-    ).toBeVisible();
-
-    await page
-      .getByRole('button', {
-        name: 'Record voice note',
-      })
-      .click();
-
-    await expect(
-      page.getByText(
-        /^Recording 0:0[0-9]$/,
-      ),
-    ).toBeVisible();
-
-    await page
-      .getByRole('button', {
-        name: 'Stop',
-      })
-      .click();
-
-    await expect(
-      page.getByLabel(
-        'Voice note preview',
-      ),
-    ).toHaveCount(1);
-
-    await page
-      .getByRole('button', {
-        name: 'Send voice note',
-      })
-      .click();
-
-    const sentVoice =
-      page.locator(
-        '.incident-conversation__message--sent',
-      ).filter({
-        has:
-          page.getByRole(
-            'button',
-            {
-              name:
-                'Play voice note',
-            },
-          ),
-      });
-
-    await expect(
-      sentVoice,
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     expect(
       playbackPostCount,
     ).toBe(0);
 
-    await sentVoice
-      .getByRole('button', {
-        name: 'Play voice note',
-      })
-      .click();
-
-    expect(
-      playbackPostCount,
-    ).toBe(0);
   },
 );
 

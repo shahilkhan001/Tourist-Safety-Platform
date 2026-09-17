@@ -268,6 +268,26 @@ export class RealtimeGateway
     }
 
     if (
+      recipients
+        .previousAssignedResponderUserId &&
+      recipients
+        .previousAssignedResponderUserId !==
+        recipients.assignedResponderUserId
+    ) {
+      this.server
+        .to(
+          this.userRoom(
+            recipients
+              .previousAssignedResponderUserId,
+          ),
+        )
+        .emit(
+          'user:incident-changed',
+          event,
+        );
+    }
+
+    if (
       options.includeIncidentRoom !==
       false
     ) {

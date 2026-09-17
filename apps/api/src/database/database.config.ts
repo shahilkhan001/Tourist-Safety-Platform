@@ -7,11 +7,15 @@ import { User } from '../accounts/entities/user.entity';
 import { CoverageRegion } from '../geography/entities/coverage-region.entity';
 import { RiskZone } from '../geography/entities/risk-zone.entity';
 import { IncidentAttachment } from '../incidents/entities/incident-attachment.entity';
+import { IncidentFeedback } from '../incidents/entities/incident-feedback.entity';
+import { IncidentFeedbackDismissal } from '../incidents/entities/incident-feedback-dismissal.entity';
 import { IncidentMessage } from '../incidents/entities/incident-message.entity';
 import { IncidentPriorityEvent } from '../incidents/entities/incident-priority-event.entity';
 import { Incident } from '../incidents/entities/incident.entity';
 import { IncidentStatusEvent } from '../incidents/entities/incident-status-event.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
+import { ResponderAssignment } from '../responders/entities/responder-assignment.entity';
+import { ResponderProfile } from '../responders/entities/responder-profile.entity';
 import { GeofenceEvent } from '../location/entities/geofence-event.entity';
 import { TouristZoneState } from '../location/entities/tourist-zone-state.entity';
 import { parsePostgresDatabaseUrl } from './database-url';
@@ -34,6 +38,10 @@ export const databaseEntities = [
   IncidentPriorityEvent,
   IncidentMessage,
   IncidentAttachment,
+  IncidentFeedback,
+  IncidentFeedbackDismissal,
+  ResponderProfile,
+  ResponderAssignment,
   CurrentLocation,
   TouristZoneState,
   GeofenceEvent,

@@ -118,7 +118,7 @@ async function dropTestDatabase() {
   });
 }
 
-function runNpmScript(script) {
+function runNpmScript(script, forwardedArgs = []) {
   const npmExecPath = process.env.npm_execpath;
 
   if (!npmExecPath) {
@@ -127,9 +127,19 @@ function runNpmScript(script) {
     );
   }
 
+  const npmArgs = [
+    npmExecPath,
+    'run',
+    script,
+  ];
+
+  if (forwardedArgs.length > 0) {
+    npmArgs.push('--', ...forwardedArgs);
+  }
+
   const result = spawnSync(
     process.execPath,
-    [npmExecPath, 'run', script],
+    npmArgs,
     {
       cwd: apiDirectory,
       stdio: 'inherit',
@@ -152,6 +162,9 @@ function runNpmScript(script) {
   }
 }
 
+const forwardedJestArgs =
+  process.argv.slice(2);
+
 console.log(
   `Preparing disposable E2E database: ${testDatabaseName}`,
 );
@@ -163,7 +176,10 @@ try {
   runNpmScript('db:migration:run');
 
   console.log('Running API E2E tests...');
-  runNpmScript('test:e2e:jest');
+  runNpmScript(
+    'test:e2e:jest',
+    forwardedJestArgs,
+  );
 } finally {
   console.log('Dropping disposable E2E database...');
   await dropTestDatabase();

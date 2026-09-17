@@ -1,5 +1,6 @@
 import type {
   IncidentStatus,
+  TouristResponderStatus,
 } from '@/lib/api/incidents';
 
 export function incidentStatusLabel(
@@ -34,11 +35,26 @@ export function touristIncidentStatusLabel(
     case 'TRIAGED':
     case 'ASSIGNED':
     case 'RESPONDING':
-    case 'RESOLVED':
       return 'In progress';
 
+    case 'RESOLVED':
     case 'CLOSED':
       return 'Completed';
+  }
+}
+
+export function touristResponderStatusLabel(
+  status: TouristResponderStatus,
+): string {
+  switch (status) {
+    case 'ASSIGNED':
+      return 'Responder assigned';
+
+    case 'RESPONDING':
+      return 'Response in progress';
+
+    case 'COMPLETED':
+      return 'Response completed';
   }
 }
 
@@ -53,9 +69,9 @@ export function touristIncidentStatusBadgeClass(
     case 'TRIAGED':
     case 'ASSIGNED':
     case 'RESPONDING':
-    case 'RESOLVED':
       return 'incident-status--acknowledged';
 
+    case 'RESOLVED':
     case 'CLOSED':
       return 'incident-status--closed';
   }
@@ -74,13 +90,13 @@ export function touristIncidentStatusMessage(
     case 'TRIAGED':
     case 'ASSIGNED':
     case 'RESPONDING':
-    case 'RESOLVED':
       return (
         'Your incident remains active in the Safety ' +
         'Operations workflow. Share important changes ' +
         'from the Dashboard when needed.'
       );
 
+    case 'RESOLVED':
     case 'CLOSED':
       return (
         'This incident has been completed in the platform. ' +

@@ -30,6 +30,15 @@ const items: NavigationItem[] = [
         '/soc/map/',
       ),
   },
+  {
+    href: '/soc/responders',
+    label: 'Responders',
+    isActive: (pathname) =>
+      pathname === '/soc/responders' ||
+      pathname.startsWith(
+        '/soc/responders/',
+      ),
+  },
 ];
 
 export function SocNavigation() {

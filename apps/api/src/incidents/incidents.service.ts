@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import {
   DataSource,
+  In,
   type EntityManager,
   type Geometry,
 } from 'typeorm';
@@ -18,6 +19,12 @@ import {
 import { User } from '../accounts/entities/user.entity';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { CurrentLocation } from '../location/entities/current-location.entity';
+import { ResponderAssignment } from '../responders/entities/responder-assignment.entity';
+import { ResponderProfile } from '../responders/entities/responder-profile.entity';
+import {
+  ResponderAssignmentState,
+  ResponderAvailability,
+} from '../responders/responder.enums';
 import {
   IncidentLocationSource,
   IncidentPriority,
@@ -29,6 +36,7 @@ import {
 import type {
   CreateSosInput,
   SosLocationInput,
+  SubmitIncidentFeedbackInput,
 } from './incident-input.schemas';
 import {
   IncidentDeliveryPublisher,
@@ -36,13 +44,17 @@ import {
 import {
   IncidentPriorityService,
 } from './incident-priority.service';
+import { IncidentFeedbackDismissal } from './entities/incident-feedback-dismissal.entity';
+import { IncidentFeedback } from './entities/incident-feedback.entity';
 import { Incident } from './entities/incident.entity';
 import {
   IncidentPriorityEvent,
 } from './entities/incident-priority-event.entity';
 import { IncidentStatusEvent } from './entities/incident-status-event.entity';
 import type {
+  DismissIncidentFeedbackResultView,
   IncidentAcknowledgementResultView,
+  IncidentFeedbackView,
   IncidentLifecycleAction,
   IncidentLocationView,
   IncidentPriorityEventView,
@@ -52,8 +64,12 @@ import type {
   IncidentView,
   SocIncidentDetailView,
   SocIncidentView,
+  SocResponderAssignmentHistoryView,
+  SocResponderAvailabilityResultView,
   SocResponderOptionView,
   SosSubmissionView,
+  SubmitIncidentFeedbackResultView,
+  TouristResponderStatus,
 } from './incident.types';
 
 const MAX_CAPTURE_FUTURE_SKEW_MS =
@@ -284,9 +300,333 @@ export class IncidentsService {
           },
         });
 
+    if (incidents.length === 0) {
+      return [];
+    }
+
+    const assignments =
+      await this.dataSource
+        .getRepository(
+          ResponderAssignment,
+        )
+        .find({
+          where: {
+            incidentId: In(
+              incidents.map(
+                (incident) =>
+                  incident.id,
+              ),
+            ),
+          },
+          order: {
+            assignedAt: 'DESC',
+            createdAt: 'DESC',
+            id: 'DESC',
+          },
+        });
+
+    const feedbacks =
+      await this.dataSource
+        .getRepository(IncidentFeedback)
+        .find({
+          where: {
+            incidentId: In(
+              incidents.map(
+                (incident) =>
+                  incident.id,
+              ),
+            ),
+          },
+        });
+
+    const feedbackIncidentIds =
+      new Set(
+        feedbacks.map(
+          (feedback) =>
+            feedback.incidentId,
+        ),
+      );
+
+    const dismissals =
+      await this.dataSource
+        .getRepository(
+          IncidentFeedbackDismissal,
+        )
+        .find({
+          where: {
+            incidentId: In(
+              incidents.map(
+                (incident) =>
+                  incident.id,
+              ),
+            ),
+          },
+        });
+
+    const dismissedFeedbackIncidentIds =
+      new Set(
+        dismissals.map(
+          (dismissal) =>
+            dismissal.incidentId,
+        ),
+      );
+
+    const responderStatusByIncidentId =
+      new Map<
+        string,
+        TouristResponderStatus
+      >();
+
+    for (const assignment of assignments) {
+      if (
+        responderStatusByIncidentId.has(
+          assignment.incidentId,
+        )
+      ) {
+        continue;
+      }
+
+      if (
+        assignment.state ===
+          ResponderAssignmentState
+            .ASSIGNED ||
+        assignment.state ===
+          ResponderAssignmentState
+            .RESPONDING ||
+        assignment.state ===
+          ResponderAssignmentState
+            .COMPLETED
+      ) {
+        responderStatusByIncidentId.set(
+          assignment.incidentId,
+          assignment.state,
+        );
+      }
+    }
+
     return incidents.map(
       (incident) =>
-        this.toIncidentView(incident),
+        this.toIncidentView(
+          incident,
+          responderStatusByIncidentId.get(
+            incident.id,
+          ) ?? null,
+          feedbackIncidentIds.has(
+            incident.id,
+          ),
+          dismissedFeedbackIncidentIds.has(
+            incident.id,
+          ),
+        ),
+    );
+  }
+
+  async submitIncidentFeedback(
+    incidentId: string,
+    touristUserId: string,
+    input: SubmitIncidentFeedbackInput,
+  ): Promise<SubmitIncidentFeedbackResultView> {
+    return this.dataSource.transaction(
+      'SERIALIZABLE',
+      async (manager) => {
+        const incident =
+          await manager
+            .getRepository(Incident)
+            .createQueryBuilder('incident')
+            .setLock('pessimistic_write')
+            .where(
+              'incident.id = :incidentId',
+              { incidentId },
+            )
+            .getOne();
+
+        if (
+          !incident ||
+          incident.touristUserId !==
+            touristUserId
+        ) {
+          throw new NotFoundException(
+            'Incident was not found.',
+          );
+        }
+
+        if (
+          incident.status !==
+          IncidentStatus.CLOSED
+        ) {
+          throw new ConflictException(
+            'Feedback can only be submitted after the incident is closed.',
+          );
+        }
+
+        const feedbackRepository =
+          manager.getRepository(
+            IncidentFeedback,
+          );
+
+        const existingFeedback =
+          await feedbackRepository
+            .findOneBy({
+              incidentId,
+            });
+
+        if (existingFeedback) {
+          throw new ConflictException(
+            'Feedback has already been submitted for this incident.',
+          );
+        }
+
+        const existingDismissal =
+          await manager
+            .getRepository(
+              IncidentFeedbackDismissal,
+            )
+            .findOneBy({
+              incidentId,
+            });
+
+        if (existingDismissal) {
+          throw new ConflictException(
+            'Feedback was already dismissed for this incident.',
+          );
+        }
+
+        const feedback =
+          feedbackRepository.create({
+            incidentId,
+            touristUserId,
+            rating: input.rating,
+            comment:
+              input.comment ?? null,
+          });
+
+        try {
+          await feedbackRepository.save(
+            feedback,
+          );
+        } catch (error) {
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === '23505'
+          ) {
+            throw new ConflictException(
+              'Feedback has already been submitted for this incident.',
+            );
+          }
+
+          throw error;
+        }
+
+        return {
+          submitted: true,
+        };
+      },
+    );
+  }
+
+  async dismissIncidentFeedback(
+    incidentId: string,
+    touristUserId: string,
+  ): Promise<DismissIncidentFeedbackResultView> {
+    return this.dataSource.transaction(
+      'SERIALIZABLE',
+      async (manager) => {
+        const incident =
+          await manager
+            .getRepository(Incident)
+            .createQueryBuilder('incident')
+            .setLock('pessimistic_write')
+            .where(
+              'incident.id = :incidentId',
+              { incidentId },
+            )
+            .getOne();
+
+        if (
+          !incident ||
+          incident.touristUserId !==
+            touristUserId
+        ) {
+          throw new NotFoundException(
+            'Incident was not found.',
+          );
+        }
+
+        if (
+          incident.status !==
+          IncidentStatus.CLOSED
+        ) {
+          throw new ConflictException(
+            'Feedback can only be dismissed after the incident is closed.',
+          );
+        }
+
+        const feedback =
+          await manager
+            .getRepository(
+              IncidentFeedback,
+            )
+            .findOneBy({
+              incidentId,
+            });
+
+        if (feedback) {
+          throw new ConflictException(
+            'Feedback has already been submitted for this incident.',
+          );
+        }
+
+        const dismissalRepository =
+          manager.getRepository(
+            IncidentFeedbackDismissal,
+          );
+
+        const existingDismissal =
+          await dismissalRepository
+            .findOneBy({
+              incidentId,
+            });
+
+        if (existingDismissal) {
+          return {
+            dismissed: true,
+            changed: false,
+          };
+        }
+
+        const dismissal =
+          dismissalRepository.create({
+            incidentId,
+            touristUserId,
+          });
+
+        try {
+          await dismissalRepository.save(
+            dismissal,
+          );
+        } catch (error) {
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === '23505'
+          ) {
+            return {
+              dismissed: true,
+              changed: false,
+            };
+          }
+
+          throw error;
+        }
+
+        return {
+          dismissed: true,
+          changed: true,
+        };
+      },
     );
   }
 
@@ -314,10 +654,59 @@ export class IncidentsService {
         )
         .getMany();
 
+    if (incidents.length === 0) {
+      return [];
+    }
+
+    const openAssignments =
+      await this.dataSource
+        .getRepository(
+          ResponderAssignment,
+        )
+        .find({
+          where: [
+            {
+              incidentId: In(
+                incidents.map(
+                  (incident) =>
+                    incident.id,
+                ),
+              ),
+              state:
+                ResponderAssignmentState
+                  .ASSIGNED,
+            },
+            {
+              incidentId: In(
+                incidents.map(
+                  (incident) =>
+                    incident.id,
+                ),
+              ),
+              state:
+                ResponderAssignmentState
+                  .RESPONDING,
+            },
+          ],
+        });
+
+    const assignmentStateByIncidentId =
+      new Map(
+        openAssignments.map(
+          (assignment) => [
+            assignment.incidentId,
+            assignment.state,
+          ],
+        ),
+      );
+
     return incidents.map(
       (incident) =>
         this.toSocIncidentView(
           incident,
+          assignmentStateByIncidentId.get(
+            incident.id,
+          ),
         ),
     );
   }
@@ -371,10 +760,53 @@ export class IncidentsService {
               },
             });
 
+        const assignments =
+          await manager
+            .getRepository(
+              ResponderAssignment,
+            )
+            .find({
+              where: {
+                incidentId,
+              },
+              order: {
+                assignedAt: 'ASC',
+                createdAt: 'ASC',
+                id: 'ASC',
+              },
+            });
+
+        const feedback =
+          await manager
+            .getRepository(
+              IncidentFeedback,
+            )
+            .findOneBy({
+              incidentId,
+            });
+
+        const currentAssignment =
+          assignments.find(
+            (assignment) =>
+              assignment.state ===
+                ResponderAssignmentState
+                  .ASSIGNED ||
+              assignment.state ===
+                ResponderAssignmentState
+                  .RESPONDING,
+          ) ?? null;
+
         return {
           ...this.toSocIncidentView(
             incident,
+            currentAssignment?.state,
           ),
+          feedback:
+            feedback
+              ? this.toIncidentFeedbackView(
+                  feedback,
+                )
+              : null,
           timeline:
             statusEvents.map(
               (event) =>
@@ -387,6 +819,13 @@ export class IncidentsService {
               (event) =>
                 this.toIncidentPriorityEventView(
                   event,
+                ),
+            ),
+          assignmentHistory:
+            assignments.map(
+              (assignment) =>
+                this.toSocResponderAssignmentHistoryView(
+                  assignment,
                 ),
             ),
         };
@@ -623,10 +1062,242 @@ export class IncidentsService {
           },
         });
 
-    return responders.map(
-      (responder) => ({
-        userId: responder.id,
-      }),
+    if (responders.length === 0) {
+      return [];
+    }
+
+    const responderUserIds =
+      responders.map(
+        (responder) => responder.id,
+      );
+
+    const profiles =
+      await this.dataSource
+        .getRepository(ResponderProfile)
+        .find({
+          where: {
+            userId: In(responderUserIds),
+          },
+        });
+
+    const openAssignments =
+      await this.dataSource
+        .getRepository(
+          ResponderAssignment,
+        )
+        .find({
+          where: [
+            {
+              responderUserId:
+                In(responderUserIds),
+              state:
+                ResponderAssignmentState
+                  .ASSIGNED,
+            },
+            {
+              responderUserId:
+                In(responderUserIds),
+              state:
+                ResponderAssignmentState
+                  .RESPONDING,
+            },
+          ],
+        });
+
+    const profileByUserId =
+      new Map(
+        profiles.map(
+          (profile) => [
+            profile.userId,
+            profile,
+          ],
+        ),
+      );
+
+    const assignmentStatesByUserId =
+      new Map<
+        string,
+        Set<ResponderAssignmentState>
+      >();
+
+    for (
+      const assignment
+      of openAssignments
+    ) {
+      const states =
+        assignmentStatesByUserId.get(
+          assignment.responderUserId,
+        ) ??
+        new Set<ResponderAssignmentState>();
+
+      states.add(assignment.state);
+
+      assignmentStatesByUserId.set(
+        assignment.responderUserId,
+        states,
+      );
+    }
+
+    return responders
+      .map(
+        (
+          responder,
+        ): SocResponderOptionView | null => {
+        const profile =
+          profileByUserId.get(
+            responder.id,
+          );
+
+        if (!profile) {
+          return null;
+        }
+
+        const assignmentStates =
+          assignmentStatesByUserId.get(
+            responder.id,
+          );
+
+        const operationalState =
+          assignmentStates?.has(
+            ResponderAssignmentState
+              .RESPONDING,
+          )
+            ? 'RESPONDING'
+            : assignmentStates?.has(
+                  ResponderAssignmentState
+                    .ASSIGNED,
+                )
+              ? 'ASSIGNED'
+              : profile.availability;
+
+        return {
+          userId: responder.id,
+          displayName:
+            profile.displayName,
+          teamLabel:
+            profile.teamLabel,
+          availability:
+            profile.availability,
+          operationalState,
+          assignable:
+            profile.availability ===
+              ResponderAvailability
+                .AVAILABLE,
+        };
+      },
+      )
+      .filter(
+        (
+          responder,
+        ): responder is
+          SocResponderOptionView =>
+          responder !== null,
+      );
+  }
+
+  async updateResponderAvailability(
+    responderUserId: string,
+    actorUserId: string,
+    availability: ResponderAvailability,
+    note: string,
+  ): Promise<SocResponderAvailabilityResultView> {
+    return this.dataSource.transaction(
+      async (manager) => {
+        const responder =
+          await manager
+            .getRepository(User)
+            .findOne({
+              where: {
+                id: responderUserId,
+              },
+              lock: {
+                mode: 'pessimistic_read',
+              },
+            });
+
+        if (
+          !responder ||
+          responder.role !==
+            UserRole.RESPONDER ||
+          responder.status !==
+            UserStatus.ACTIVE
+        ) {
+          throw new BadRequestException(
+            'Responder must be an active responder account.',
+          );
+        }
+
+        const profileRepository =
+          manager.getRepository(
+            ResponderProfile,
+          );
+
+        const profile =
+          await profileRepository.findOne({
+            where: {
+              userId: responderUserId,
+            },
+            lock: {
+              mode: 'pessimistic_write',
+            },
+          });
+
+        if (!profile) {
+          throw new InternalServerErrorException(
+            'Responder profile was not found.',
+          );
+        }
+
+        if (
+          profile.availability ===
+          availability
+        ) {
+          return {
+            changed: false,
+            userId: responderUserId,
+            availability:
+              profile.availability,
+          };
+        }
+
+        const previousAvailability =
+          profile.availability;
+
+        profile.availability =
+          availability;
+
+        await profileRepository.save(
+          profile,
+        );
+
+        const auditRepository =
+          manager.getRepository(AuditLog);
+
+        await auditRepository.save(
+          auditRepository.create({
+            actorUserId,
+            action:
+              'RESPONDER_AVAILABILITY_UPDATED',
+            resourceType:
+              'RESPONDER_PROFILE',
+            resourceId:
+              responderUserId,
+            metadata: {
+              fromAvailability:
+                previousAvailability,
+              toAvailability:
+                availability,
+              note,
+            },
+          }),
+        );
+
+        return {
+          changed: true,
+          userId: responderUserId,
+          availability,
+        };
+      },
     );
   }
 
@@ -830,6 +1501,77 @@ export class IncidentsService {
             );
           }
 
+          const responderProfile =
+            await manager
+              .getRepository(
+                ResponderProfile,
+              )
+              .findOne({
+                where: {
+                  userId:
+                    responderUserId,
+                },
+                lock: {
+                  mode:
+                    'pessimistic_write',
+                },
+              });
+
+          if (
+            !responderProfile ||
+            responderProfile
+              .availability !==
+              ResponderAvailability
+                .AVAILABLE
+          ) {
+            throw new BadRequestException(
+              'Assigned responder must be available.',
+            );
+          }
+
+          const assignmentRepository =
+            manager.getRepository(
+              ResponderAssignment,
+            );
+
+          await assignmentRepository.save(
+            assignmentRepository.create({
+              incidentId:
+                incident.id,
+              responderUserId:
+                responder.id,
+              assignedByUserId:
+                actorUserId,
+              state:
+                ResponderAssignmentState
+                  .ASSIGNED,
+              assignmentNote:
+                note,
+              assignedAt:
+                transitionedAt,
+              respondingAt:
+                null,
+              respondingByUserId:
+                null,
+              respondingNote:
+                null,
+              completedAt:
+                null,
+              completedByUserId:
+                null,
+              completionNote:
+                null,
+              reassignedAt:
+                null,
+              reassignedByUserId:
+                null,
+              reassignmentNote:
+                null,
+              createdAt:
+                transitionedAt,
+            }),
+          );
+
           incident
             .assignedResponderUserId =
             responder.id;
@@ -841,24 +1583,647 @@ export class IncidentsService {
     );
   }
 
+  async reassignIncident(
+    incidentId: string,
+    actorUserId: string,
+    expectedResponderUserId: string,
+    responderUserId: string,
+    note: string,
+  ): Promise<IncidentTransitionResultView> {
+    if (
+      expectedResponderUserId ===
+      responderUserId
+    ) {
+      throw new BadRequestException(
+        'Replacement responder must differ from the current responder.',
+      );
+    }
+
+    const result =
+      await this.dataSource.transaction(
+        async (manager) => {
+          const incidentRepository =
+            manager.getRepository(Incident);
+
+          const incident =
+            await incidentRepository.findOne({
+              where: {
+                id: incidentId,
+              },
+              lock: {
+                mode:
+                  'pessimistic_write',
+              },
+            });
+
+          if (!incident) {
+            throw new NotFoundException(
+              'Incident was not found.',
+            );
+          }
+
+          if (
+            incident.status !==
+              IncidentStatus.ASSIGNED &&
+            incident.status !==
+              IncidentStatus.RESPONDING
+          ) {
+            throw new ConflictException(
+              'Incident cannot be reassigned from its current lifecycle state.',
+            );
+          }
+
+          const assignmentRepository =
+            manager.getRepository(
+              ResponderAssignment,
+            );
+
+          const currentAssignment =
+            await assignmentRepository
+              .findOne({
+                where: [
+                  {
+                    incidentId:
+                      incident.id,
+                    state:
+                      ResponderAssignmentState
+                        .ASSIGNED,
+                  },
+                  {
+                    incidentId:
+                      incident.id,
+                    state:
+                      ResponderAssignmentState
+                        .RESPONDING,
+                  },
+                ],
+                lock: {
+                  mode:
+                    'pessimistic_write',
+                },
+              });
+
+          if (!currentAssignment) {
+            throw new InternalServerErrorException(
+              'Current responder assignment was not found.',
+            );
+          }
+
+          if (
+            incident
+              .assignedResponderUserId !==
+            currentAssignment
+              .responderUserId
+          ) {
+            throw new InternalServerErrorException(
+              'Incident responder assignment is inconsistent.',
+            );
+          }
+
+          if (
+            currentAssignment
+              .responderUserId !==
+            expectedResponderUserId
+          ) {
+            const exactRetry =
+              incident
+                .assignedResponderUserId ===
+                responderUserId &&
+              currentAssignment
+                .responderUserId ===
+                responderUserId &&
+              currentAssignment
+                .assignedByUserId ===
+                actorUserId &&
+              currentAssignment
+                .assignmentNote ===
+                note &&
+              await assignmentRepository
+                .findOne({
+                  where: {
+                    incidentId:
+                      incident.id,
+                    responderUserId:
+                      expectedResponderUserId,
+                    state:
+                      ResponderAssignmentState
+                        .REASSIGNED,
+                    reassignedByUserId:
+                      actorUserId,
+                    reassignmentNote:
+                      note,
+                  },
+                  order: {
+                    reassignedAt:
+                      'DESC',
+                    createdAt:
+                      'DESC',
+                    id: 'DESC',
+                  },
+                }) !== null;
+
+            if (exactRetry) {
+              return {
+                changed: false,
+                incident:
+                  this.toSocIncidentView(
+                    incident,
+                    ResponderAssignmentState
+                      .ASSIGNED,
+                  ),
+                previousAssignedResponderUserId:
+                  expectedResponderUserId,
+              };
+            }
+
+            throw new ConflictException(
+              'Incident assignment changed since it was loaded.',
+            );
+          }
+
+          const responder =
+            await manager
+              .getRepository(User)
+              .findOne({
+                where: {
+                  id: responderUserId,
+                },
+                lock: {
+                  mode:
+                    'pessimistic_read',
+                },
+              });
+
+          if (
+            !responder ||
+            responder.role !==
+              UserRole.RESPONDER ||
+            responder.status !==
+              UserStatus.ACTIVE
+          ) {
+            throw new BadRequestException(
+              'Assigned user must be an active responder.',
+            );
+          }
+
+          const responderProfile =
+            await manager
+              .getRepository(
+                ResponderProfile,
+              )
+              .findOne({
+                where: {
+                  userId:
+                    responderUserId,
+                },
+                lock: {
+                  mode:
+                    'pessimistic_write',
+                },
+              });
+
+          if (
+            !responderProfile ||
+            responderProfile
+              .availability !==
+              ResponderAvailability
+                .AVAILABLE
+          ) {
+            throw new BadRequestException(
+              'Assigned responder must be available.',
+            );
+          }
+
+          const reassignedAt =
+            new Date();
+
+          const previousResponderUserId =
+            currentAssignment
+              .responderUserId;
+
+          currentAssignment.state =
+            ResponderAssignmentState
+              .REASSIGNED;
+          currentAssignment.reassignedAt =
+            reassignedAt;
+          currentAssignment
+            .reassignedByUserId =
+            actorUserId;
+          currentAssignment
+            .reassignmentNote =
+            note;
+
+          await assignmentRepository.save(
+            currentAssignment,
+          );
+
+          await assignmentRepository.save(
+            assignmentRepository.create({
+              incidentId:
+                incident.id,
+              responderUserId:
+                responder.id,
+              assignedByUserId:
+                actorUserId,
+              state:
+                ResponderAssignmentState
+                  .ASSIGNED,
+              assignmentNote:
+                note,
+              assignedAt:
+                reassignedAt,
+              respondingAt:
+                null,
+              respondingByUserId:
+                null,
+              respondingNote:
+                null,
+              completedAt:
+                null,
+              completedByUserId:
+                null,
+              completionNote:
+                null,
+              reassignedAt:
+                null,
+              reassignedByUserId:
+                null,
+              reassignmentNote:
+                null,
+              createdAt:
+                reassignedAt,
+            }),
+          );
+
+          incident
+            .assignedResponderUserId =
+            responder.id;
+          incident.assignedAt =
+            reassignedAt;
+
+          const saved =
+            await incidentRepository.save(
+              incident,
+            );
+
+          const auditRepository =
+            manager.getRepository(AuditLog);
+
+          await auditRepository.save(
+            auditRepository.create({
+              actorUserId,
+              action:
+                'INCIDENT_RESPONDER_REASSIGNED',
+              resourceType:
+                'INCIDENT',
+              resourceId:
+                saved.id,
+              metadata: {
+                incidentStatus:
+                  saved.status,
+                previousResponderUserId,
+                responderUserId:
+                  responder.id,
+                note,
+              },
+            }),
+          );
+
+          return {
+            changed: true,
+            incident:
+              this.toSocIncidentView(
+                saved,
+                ResponderAssignmentState
+                  .ASSIGNED,
+              ),
+            previousAssignedResponderUserId:
+              previousResponderUserId,
+          };
+        },
+      );
+
+    if (result.changed) {
+      try {
+        await this.deliveryPublisher
+          .publishIncidentAssignmentChanged({
+            incidentId:
+              result.incident.id,
+            touristUserId:
+              result.incident
+                .touristUserId,
+            previousAssignedResponderUserId:
+              result
+                .previousAssignedResponderUserId,
+            assignedResponderUserId:
+              result.incident.assignment
+                ?.responderUserId ??
+              null,
+            updatedAt:
+              result.incident.updatedAt,
+          });
+      } catch {
+        this.logger.warn(
+          `Incident assignment delivery publication failed after reassignment persistence for incident ${result.incident.id}.`,
+        );
+      }
+    }
+
+    return {
+      changed: result.changed,
+      incident: result.incident,
+    };
+  }
+
   async startIncidentResponse(
     incidentId: string,
     actorUserId: string,
     note: string,
   ): Promise<IncidentTransitionResultView> {
-    return this.transitionSocIncident(
-      incidentId,
-      actorUserId,
-      {
-        expectedStatus:
-          IncidentStatus.ASSIGNED,
-        targetStatus:
-          IncidentStatus.RESPONDING,
-        auditAction:
-          'INCIDENT_RESPONDING',
-        note,
-      },
-    );
+    const incident =
+      await this.dataSource
+        .getRepository(Incident)
+        .findOneBy({
+          id: incidentId,
+        });
+
+    if (!incident) {
+      throw new NotFoundException(
+        'Incident was not found.',
+      );
+    }
+
+    if (
+      incident.status ===
+      IncidentStatus.ASSIGNED
+    ) {
+      return this.transitionSocIncident(
+        incidentId,
+        actorUserId,
+        {
+          expectedStatus:
+            IncidentStatus.ASSIGNED,
+          targetStatus:
+            IncidentStatus.RESPONDING,
+          auditAction:
+            'INCIDENT_RESPONDING',
+          note,
+          prepare: async (
+            manager,
+            lockedIncident,
+            transitionedAt,
+          ) => {
+            const assignment =
+              await manager
+                .getRepository(
+                  ResponderAssignment,
+                )
+                .findOne({
+                  where: {
+                    incidentId:
+                      lockedIncident.id,
+                    state:
+                      ResponderAssignmentState
+                        .ASSIGNED,
+                  },
+                  lock: {
+                    mode:
+                      'pessimistic_write',
+                  },
+                });
+
+            if (!assignment) {
+              throw new InternalServerErrorException(
+                'Current responder assignment was not found.',
+              );
+            }
+
+            assignment.state =
+              ResponderAssignmentState
+                .RESPONDING;
+            assignment.respondingAt =
+              transitionedAt;
+            assignment
+              .respondingByUserId =
+              actorUserId;
+            assignment.respondingNote =
+              note;
+
+            await manager
+              .getRepository(
+                ResponderAssignment,
+              )
+              .save(assignment);
+          },
+        },
+      );
+    }
+
+    if (
+      incident.status !==
+      IncidentStatus.RESPONDING
+    ) {
+      throw new ConflictException(
+        'Incident response cannot be started from its current lifecycle state.',
+      );
+    }
+
+    const result =
+      await this.dataSource.transaction(
+        async (manager) => {
+          const incidentRepository =
+            manager.getRepository(Incident);
+
+          const lockedIncident =
+            await incidentRepository.findOne({
+              where: {
+                id: incidentId,
+              },
+              lock: {
+                mode:
+                  'pessimistic_write',
+              },
+            });
+
+          if (!lockedIncident) {
+            throw new NotFoundException(
+              'Incident was not found.',
+            );
+          }
+
+          if (
+            lockedIncident.status !==
+            IncidentStatus.RESPONDING
+          ) {
+            throw new ConflictException(
+              'Incident response cannot be started from its current lifecycle state.',
+            );
+          }
+
+          const assignmentRepository =
+            manager.getRepository(
+              ResponderAssignment,
+            );
+
+          const assignment =
+            await assignmentRepository
+              .findOne({
+                where: [
+                  {
+                    incidentId:
+                      lockedIncident.id,
+                    state:
+                      ResponderAssignmentState
+                        .ASSIGNED,
+                  },
+                  {
+                    incidentId:
+                      lockedIncident.id,
+                    state:
+                      ResponderAssignmentState
+                        .RESPONDING,
+                  },
+                ],
+                lock: {
+                  mode:
+                    'pessimistic_write',
+                },
+              });
+
+          if (!assignment) {
+            throw new InternalServerErrorException(
+              'Current responder assignment was not found.',
+            );
+          }
+
+          if (
+            lockedIncident
+              .assignedResponderUserId !==
+            assignment.responderUserId
+          ) {
+            throw new InternalServerErrorException(
+              'Incident responder assignment is inconsistent.',
+            );
+          }
+
+          if (
+            assignment.state ===
+            ResponderAssignmentState
+              .RESPONDING
+          ) {
+            if (
+              assignment
+                .respondingByUserId ===
+                actorUserId &&
+              assignment
+                .respondingNote ===
+                note
+            ) {
+              return {
+                changed: false,
+                incident:
+                  this.toSocIncidentView(
+                    lockedIncident,
+                    ResponderAssignmentState
+                      .RESPONDING,
+                  ),
+              };
+            }
+
+            throw new ConflictException(
+              'Current responder assignment already started responding with different operational data.',
+            );
+          }
+
+          const respondingAt =
+            new Date();
+
+          assignment.state =
+            ResponderAssignmentState
+              .RESPONDING;
+          assignment.respondingAt =
+            respondingAt;
+          assignment
+            .respondingByUserId =
+            actorUserId;
+          assignment.respondingNote =
+            note;
+
+          await assignmentRepository.save(
+            assignment,
+          );
+
+          lockedIncident.updatedAt =
+            respondingAt;
+
+          const saved =
+            await incidentRepository.save(
+              lockedIncident,
+            );
+
+          const auditRepository =
+            manager.getRepository(AuditLog);
+
+          await auditRepository.save(
+            auditRepository.create({
+              actorUserId,
+              action:
+                'RESPONDER_ASSIGNMENT_RESPONDING',
+              resourceType:
+                'RESPONDER_ASSIGNMENT',
+              resourceId:
+                assignment.id,
+              metadata: {
+                incidentId:
+                  saved.id,
+                responderUserId:
+                  assignment
+                    .responderUserId,
+                incidentStatus:
+                  saved.status,
+                note,
+              },
+            }),
+          );
+
+          return {
+            changed: true,
+            incident:
+              this.toSocIncidentView(
+                saved,
+                ResponderAssignmentState
+                  .RESPONDING,
+              ),
+          };
+        },
+      );
+
+    if (result.changed) {
+      try {
+        await this.deliveryPublisher
+          .publishIncidentAssignmentChanged({
+            incidentId:
+              result.incident.id,
+            touristUserId:
+              result.incident
+                .touristUserId,
+            previousAssignedResponderUserId:
+              null,
+            assignedResponderUserId:
+              result.incident.assignment
+                ?.responderUserId ??
+              null,
+            updatedAt:
+              result.incident.updatedAt,
+          });
+      } catch {
+        this.logger.warn(
+          `Incident assignment delivery publication failed after response-state persistence for incident ${result.incident.id}.`,
+        );
+      }
+    }
+
+    return result;
   }
 
   async resolveIncident(
@@ -877,11 +2242,81 @@ export class IncidentsService {
         auditAction:
           'INCIDENT_RESOLVED',
         note,
-        prepare: (
-          _manager,
+        prepare: async (
+          manager,
           incident,
           transitionedAt,
         ) => {
+          const assignment =
+            await manager
+              .getRepository(
+                ResponderAssignment,
+              )
+              .findOne({
+                where: [
+                  {
+                    incidentId:
+                      incident.id,
+                    state:
+                      ResponderAssignmentState
+                        .ASSIGNED,
+                  },
+                  {
+                    incidentId:
+                      incident.id,
+                    state:
+                      ResponderAssignmentState
+                        .RESPONDING,
+                  },
+                ],
+                lock: {
+                  mode:
+                    'pessimistic_write',
+                },
+              });
+
+          if (!assignment) {
+            throw new InternalServerErrorException(
+              'Current responder assignment was not found.',
+            );
+          }
+
+          if (
+            incident
+              .assignedResponderUserId !==
+            assignment.responderUserId
+          ) {
+            throw new InternalServerErrorException(
+              'Incident responder assignment is inconsistent.',
+            );
+          }
+
+          if (
+            assignment.state ===
+            ResponderAssignmentState
+              .ASSIGNED
+          ) {
+            throw new ConflictException(
+              'Current responder must start responding before incident resolution.',
+            );
+          }
+
+          assignment.state =
+            ResponderAssignmentState
+              .COMPLETED;
+          assignment.completedAt =
+            transitionedAt;
+          assignment.completedByUserId =
+            actorUserId;
+          assignment.completionNote =
+            note;
+
+          await manager
+            .getRepository(
+              ResponderAssignment,
+            )
+            .save(assignment);
+
           incident.resolvedAt =
             transitionedAt;
         },
@@ -1174,13 +2609,81 @@ export class IncidentsService {
     } as Geometry;
   }
 
+  private toSocResponderAssignmentHistoryView(
+    assignment: ResponderAssignment,
+  ): SocResponderAssignmentHistoryView {
+    return {
+      id: assignment.id,
+      responderUserId:
+        assignment.responderUserId,
+      assignedByUserId:
+        assignment.assignedByUserId,
+      state: assignment.state,
+      assignmentNote:
+        assignment.assignmentNote,
+      assignedAt:
+        assignment.assignedAt.toISOString(),
+      respondingAt:
+        assignment.respondingAt
+          ?.toISOString() ?? null,
+      respondingByUserId:
+        assignment.respondingByUserId,
+      respondingNote:
+        assignment.respondingNote,
+      completedAt:
+        assignment.completedAt
+          ?.toISOString() ?? null,
+      completedByUserId:
+        assignment.completedByUserId,
+      completionNote:
+        assignment.completionNote,
+      reassignedAt:
+        assignment.reassignedAt
+          ?.toISOString() ?? null,
+      reassignedByUserId:
+        assignment.reassignedByUserId,
+      reassignmentNote:
+        assignment.reassignmentNote,
+    };
+  }
+
+  private toIncidentFeedbackView(
+    feedback: IncidentFeedback,
+  ): IncidentFeedbackView {
+    return {
+      rating: feedback.rating,
+      comment: feedback.comment,
+      createdAt:
+        feedback.createdAt.toISOString(),
+    };
+  }
+
   private toSocIncidentView(
     incident: Incident,
+    currentAssignmentState?:
+      ResponderAssignmentState,
   ): SocIncidentView {
-    return {
-      ...this.toIncidentView(
+    const incidentView =
+      this.toIncidentView(
         incident,
-      ),
+      );
+
+    return {
+      id: incidentView.id,
+      clientRequestId:
+        incidentView.clientRequestId,
+      incidentType:
+        incidentView.incidentType,
+      status: incidentView.status,
+      responderStatus:
+        incidentView.responderStatus,
+      location: incidentView.location,
+      acknowledgement:
+        incidentView.acknowledgement,
+      createdAt:
+        incidentView.createdAt,
+      updatedAt:
+        incidentView.updatedAt,
       touristUserId:
         incident.touristUserId,
       priority: {
@@ -1250,6 +2753,7 @@ export class IncidentsService {
       allowedNextActions:
         this.getAllowedNextActions(
           incident.status,
+          currentAssignmentState,
         ),
     };
   }
@@ -1303,6 +2807,8 @@ export class IncidentsService {
 
   private getAllowedNextActions(
     status: IncidentStatus,
+    currentAssignmentState?:
+      ResponderAssignmentState,
   ): IncidentLifecycleAction[] {
     switch (status) {
       case IncidentStatus.REPORTED:
@@ -1318,7 +2824,11 @@ export class IncidentsService {
         return ['START_RESPONSE'];
 
       case IncidentStatus.RESPONDING:
-        return ['RESOLVE'];
+        return currentAssignmentState ===
+          ResponderAssignmentState
+            .ASSIGNED
+          ? ['START_RESPONSE']
+          : ['RESOLVE'];
 
       case IncidentStatus.RESOLVED:
         return ['CLOSE'];
@@ -1330,6 +2840,11 @@ export class IncidentsService {
 
   private toIncidentView(
     incident: Incident,
+    responderStatus:
+      | TouristResponderStatus
+      | null = null,
+    feedbackSubmitted = false,
+    feedbackDismissed = false,
   ): IncidentView {
     let location:
       | IncidentLocationView
@@ -1371,6 +2886,7 @@ export class IncidentsService {
         incident.incidentType,
       status:
         incident.status,
+      responderStatus,
       location,
       acknowledgement:
         incident.acknowledgedAt &&
@@ -1383,6 +2899,8 @@ export class IncidentsService {
                 incident.acknowledgedByUserId,
             }
           : null,
+      feedbackSubmitted,
+      feedbackDismissed,
       createdAt:
         incident.createdAt
           .toISOString(),

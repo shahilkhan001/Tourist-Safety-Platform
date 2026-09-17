@@ -346,6 +346,14 @@ describe('Incident messaging API (e2e)', () => {
       publishIncidentCreated,
       publishIncidentLifecycleChanged,
       publishIncidentMessageCreated,
+      publishIncidentPriorityChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
+      publishIncidentAssignmentChanged:
+        jest.fn(
+          async (): Promise<void> => {},
+        ),
     };
 
   beforeAll(async () => {
@@ -492,6 +500,22 @@ describe('Incident messaging API (e2e)', () => {
       responderBUserId,
       responderBAuthUserId,
       UserRole.RESPONDER,
+    );
+
+    await dataSource.query(
+      `
+        INSERT INTO responder_profiles (
+          user_id,
+          availability
+        )
+        VALUES
+          ($1, 'AVAILABLE'),
+          ($2, 'AVAILABLE')
+      `,
+      [
+        responderAUserId,
+        responderBUserId,
+      ],
     );
   }
 

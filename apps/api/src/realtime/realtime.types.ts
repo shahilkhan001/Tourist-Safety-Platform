@@ -14,7 +14,8 @@ export type RealtimeIncidentChangeReason =
   | 'CREATED'
   | 'LIFECYCLE_CHANGED'
   | 'MESSAGE_CREATED'
-  | 'PRIORITY_CHANGED';
+  | 'PRIORITY_CHANGED'
+  | 'ASSIGNMENT_CHANGED';
 
 export interface RealtimeIncidentInvalidation {
   incidentId: string;
@@ -25,6 +26,8 @@ export interface RealtimeIncidentInvalidation {
 export interface RealtimeIncidentRecipients {
   touristUserId: string;
   assignedResponderUserId: string | null;
+  previousAssignedResponderUserId?:
+    string | null;
 }
 
 export type IncidentSubscriptionResult =

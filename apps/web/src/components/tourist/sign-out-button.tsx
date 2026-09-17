@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { TOURIST_SAFETY_WARNING_ACK_KEY } from '@/lib/auth/tourist-safety-warning';
 import { getBrowserSupabaseClient } from '@/lib/supabase/browser';
 
 export function SignOutButton() {
@@ -31,6 +32,14 @@ export function SignOutButton() {
           'Unable to sign out right now. Please try again.',
         );
         return;
+      }
+
+      try {
+        window.sessionStorage.removeItem(
+          TOURIST_SAFETY_WARNING_ACK_KEY,
+        );
+      } catch {
+        // Browser session storage is optional.
       }
 
       router.replace('/auth/login');
