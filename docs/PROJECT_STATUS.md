@@ -494,7 +494,7 @@ Master Plan stages:
 - Stage 9 — Authenticated Realtime: COMPLETE
 - Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
 - Stage 11 — Triage Engine: COMPLETE (committed, pushed, and remotely verified)
-- Stage 12 — Responder Workflow: LOCAL COMPLETE (implementation and local verification complete; commit, push, and remote CI verification pending)
+- Stage 12 — Responder Workflow: COMPLETE (committed, pushed, and remotely verified)
 - Stage 13 — Native Android Application: NOT STARTED
 - Stage 14 — Android Offline Reliability: NOT STARTED
 - Stage 15 — Push Notifications: NOT STARTED
@@ -2395,7 +2395,7 @@ Stage 11 is complete and has passed the full local verification gate and remote 
 
 The next implementation stage is Stage 12 — Responder Workflow.
 
-## Stage 12 — Responder Workflow locally complete — 2026-09-18
+## Stage 12 — Responder Workflow complete — 2026-09-18
 
 Stage 12 implements the planned responder workflow across persistence, API behavior, realtime delivery, SOC operations, Tourist visibility, incident feedback, and the approved Tourist safety-warning refinement.
 
@@ -2494,6 +2494,6 @@ Stage 12 completes the local implementation scope for responder availability, as
 
 No external responder-dispatch integration, emergency-authority integration, responder messaging, or native Android responder workflow is claimed by this stage.
 
-Stage 12 is **locally complete**. Implementation commit, push to `origin/main`, remote GitHub Actions verification, and the final remote-verification status update are still pending.
+Stage 12 is **complete**. Implementation commit `a415ce8` was pushed to `origin/main`, and GitHub Actions CI run `35286899233` completed successfully.
 
-Stage 13 — Native Android Application remains **NOT STARTED** until Stage 12 remote closure is complete.
+Stage 13 — Native Android Application remains **NOT STARTED** and is now the next implementation stage.
