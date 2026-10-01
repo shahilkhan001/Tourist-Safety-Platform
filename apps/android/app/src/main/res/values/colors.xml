@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_midnight">#10162F</color>
+    <color name="brand_indigo">#4355D6</color>
+    <color name="brand_mint">#2AB39B</color>
+    <color name="brand_amber">#F0A44B</color>
+    <color name="app_light_background">#F7F8FC</color>
+    <color name="app_dark_background">#0B1020</color>
+    <color name="splash_mark_white">#FFFDFB</color>
+    <color name="splash_mark_mint">#6BE2CC</color>
+</resources>

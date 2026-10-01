@@ -5,8 +5,8 @@
 **Visibility:** Private
 **Branch:** `main`
 **Current Phase:** Phase C — New Rebuild Repository
-**Current Stage:** Stage 1 — Engineering Foundation
-**Last Updated:** 2026-09-02
+**Current Stage:** Stage 13 — Native Android Application
+**Last Updated:** 2026-09-20
 
 ---
 
@@ -495,7 +495,7 @@ Master Plan stages:
 - Stage 10 — Incident Communication: COMPLETE (Stage 10A and Stage 10B committed, pushed, and remotely verified)
 - Stage 11 — Triage Engine: COMPLETE (committed, pushed, and remotely verified)
 - Stage 12 — Responder Workflow: COMPLETE (committed, pushed, and remotely verified)
-- Stage 13 — Native Android Application: NOT STARTED
+- Stage 13 — Native Android Application: IN PROGRESS
 - Stage 14 — Android Offline Reliability: NOT STARTED
 - Stage 15 — Push Notifications: NOT STARTED
 - Stage 16 — Major Incident / Disaster Mode: NOT STARTED
@@ -2496,4 +2496,138 @@ No external responder-dispatch integration, emergency-authority integration, res
 
 Stage 12 is **complete**. Implementation commit `a415ce8` was pushed to `origin/main`, and GitHub Actions CI run `35286899233` completed successfully.
 
-Stage 13 — Native Android Application remains **NOT STARTED** and is now the next implementation stage.
+At Stage 12 closure, Stage 13 — Native Android Application was the next implementation stage. Stage 13 is now **IN PROGRESS**; the current checkpoint follows below.
+
+---
+
+## Stage 13 — Native Android Application in progress — 2026-09-20
+
+**Status:** IN PROGRESS — the native Android foundation, authentication/session flow, safety-warning behavior, startup experience, Welcome screen, and launcher/system-splash branding are implemented and manually verified. Core Tourist safety functionality remains Stage 13 work.
+
+### Native Android foundation
+
+- Added the real native Android application under `apps/android`.
+- Application ID/package is `com.shahilkhan001.touristsafety`.
+- Android implementation uses Kotlin, Jetpack Compose, and Material 3.
+- Current SDK configuration uses minimum SDK 26 and compile/target SDK 36.
+- Android configuration is separated from tracked secrets through example/local configuration handling.
+- The app communicates with the existing authenticated Tourist backend rather than creating a parallel Android-specific authorization model.
+- Public Android registration remains Tourist-only; privileged SOC/responder roles cannot be selected by the Android client.
+
+### Android authentication and session handling
+
+- Integrated Supabase Auth for Android using PKCE-capable auth infrastructure.
+- Added secure local session handling backed by Android Keystore-protected storage.
+- Browser-owned signup verification and password-recovery flows do not silently authenticate the native application.
+- Android receives an authenticated local application session only through an explicit supported authentication path.
+- Implemented manual email/password sign-in.
+- Implemented Tourist registration entry, browser email verification handoff, confirmation resend, wrong-email/change-email handling, password recovery, and sign-in return paths.
+- Added common email-provider typo suggestions without rejecting valid uncommon/custom domains.
+- Added password visibility controls and password-policy feedback consistent with the existing authentication requirements.
+- Authentication messaging remains account-enumeration resistant where appropriate.
+- Successful provider authentication is followed by authoritative application-account resolution through the backend.
+- Android session restoration was manually verified after process/app restart.
+- Sign-out clears the application session and returns to the signed-out Welcome/auth flow.
+- Development-device connectivity uses ADB reverse tunnels for local services:
+  - `tcp:3001 -> tcp:3001` for the Nest API;
+  - `tcp:3000 -> tcp:3000` for the local Web/auth flow.
+- Login was manually reverified successfully on the physical Android device after the latest Welcome/splash/icon changes.
+
+### Safety and responsible-use warning
+
+- Added a mandatory post-login safety/responsible-use warning before entering the Tourist workspace.
+- The warning explains genuine safety/SOS use and states that Tourist Safety supports monitoring/coordination but does not replace police, medical, fire, rescue, or other emergency authorities.
+- Acknowledgement is checkbox-gated and the dialog cannot be dismissed through back/outside interaction.
+- Warning acknowledgement is persisted separately from the Supabase session as a per-account local UX acknowledgement.
+- The local acknowledgement store keeps only a SHA-256 fingerprint of the account identifier rather than the raw account ID.
+- The acknowledgement persists across normal app/process restart for the same authenticated session/account.
+- Successful sign-out clears the acknowledgement so a fresh sign-in presents the warning again.
+- Fresh authenticated entry also clears stale acknowledgement before presenting the newly authenticated session.
+- Failed sign-out does not incorrectly clear the acknowledgement.
+- Unit coverage verifies same-account persistence, account mismatch behavior, and clear behavior.
+- Physical-device verification confirmed:
+  - fresh login shows the warning;
+  - acknowledgement hides it;
+  - reopening the app in the same logged-in session keeps it hidden;
+  - logout followed by a new login presents it again.
+
+This acknowledgement is currently a UX safety-warning acknowledgement, not a substitute for versioned legal terms acceptance. Any future legal/terms acceptance requirement must use a separate versioned design.
+
+### Startup, Welcome screen, and branding
+
+- Restored the Android system splash to the normal Android SplashScreen behavior rather than trying to suppress the mandatory Android 12+ starting window.
+- Removed the separate in-app custom splash stage so launch now transitions from the system splash into the actual application state.
+- Removed the experimental native `ImageView` first-frame startup workaround.
+- Removed the artificial approximately 1.1-second initial-session splash hold.
+- The Tourist Welcome screen now uses the original scenic artwork as the full-screen application background.
+- The scenic artwork was replaced with a clean version without the former baked-in centered logo/text.
+- Welcome content uses the approved compact hierarchy over the scenic artwork:
+  - small top-left Tourist Safety branding;
+  - Tourist Access label;
+  - `Travel with confidence.` heading;
+  - concise Tourist safety-workspace description;
+  - Sign in and Create account actions;
+  - truthful emergency-authority disclaimer.
+- The current Welcome composition is accepted for now; further cosmetic tuning is deferred unless a real usability issue appears.
+- Replaced the default Android-template launcher icon with a Tourist Safety adaptive icon.
+- Launcher artwork uses the shared shield/location-pin/mint-center brand mark on the midnight background.
+- Removed the extra circular launcher halo after physical-device review.
+- Added a dedicated monochrome adaptive-icon resource for themed launcher icons.
+- The Android system splash mark now uses the same core shield/location geometry as the launcher icon for visual consistency.
+- Physical-device review confirmed the current launcher icon/system splash combination is approved for now.
+
+### Rotation/startup verification note
+
+- Investigation confirmed `adb shell monkey` was changing the test device's system auto-rotate setting.
+- App installation itself did not enable auto-rotate.
+- Direct launch through `am start -W -n com.shahilkhan001.touristsafety/.MainActivity` preserves the rotation setting.
+- Android verification therefore uses direct Activity launch rather than `monkey`.
+- Latest physical-device launches confirmed `accelerometer_rotation = 0` and `user_rotation = 0`.
+
+### Verification completed so far
+
+- Focused Android unit tests pass after the current authentication, safety-warning, Welcome, splash, and launcher work.
+- Full debug APK builds pass.
+- APK installation/update on the physical Android device passes.
+- Cold Activity launch through ADB passes.
+- Real Android login against the local Supabase/backend development environment was reverified successfully.
+- Safety-warning persistence behavior was manually verified on-device.
+- Welcome-screen composition was manually reviewed on-device and accepted for now.
+- Launcher icon and system splash branding were manually reviewed on-device and accepted for now.
+
+### Stage 13 work still remaining
+
+Stage 13 is **not complete**. The remaining native Tourist functionality includes the Android implementations of the planned Tourist capabilities, including:
+
+- Tourist profile;
+- emergency contacts;
+- core authenticated Tourist workspace/dashboard;
+- current-location acquisition and permission UX;
+- map/current-area context;
+- coverage and mapped-risk-zone presentation;
+- geofence/warning/advisory experience;
+- Core SOS submission with truthful persisted/transmitted/received state;
+- Tourist incident status/history;
+- responder-state visibility appropriate to the Tourist contract;
+- incident text communication;
+- private incident voice communication;
+- completed-incident behavior/feedback where applicable;
+- notification/privacy/device/session/account-management surfaces required by the native Tourist application;
+- background/location behavior required by the Stage 13 native experience without silently enabling permanent tracking.
+
+The Tourist Android experience must continue following the established action-first, low-cognitive-load product direction. Absence of mapped risk data must never be presented as proof that an area is safe, and SOS/emergency state wording must remain operationally truthful.
+
+### Stage boundary
+
+Stage 14 — Android Offline Reliability remains **NOT STARTED**.
+
+Room/WorkManager offline SOS queuing, automatic retry/recovery, and the full offline-reliability gate belong to Stage 14 and should not be pulled forward merely to close Stage 13 UI/functionality work.
+
+The current `apps/android` implementation is still local/untracked in Git at this checkpoint and has not yet been committed, pushed, or remotely CI-verified.
+
+### Exact next step
+
+Continue Stage 13 native Tourist functionality, beginning with the authenticated Tourist account experience already supported by backend APIs: **profile and emergency contacts**, then proceed into location/map/warnings and the emergency/incident workflow.
+
+Do not begin Stage 14 until the Stage 13 native application scope is functionally complete and has passed its required local/device verification.
+

@@ -140,7 +140,7 @@ export function ResendConfirmationButton() {
     <div className="auth-resend">
       {email ? (
         <p className="auth-confirmation-email">
-          We sent a confirmation link to{' '}
+          If confirmation is required, a link will be sent to{' '}
           <strong>{email}</strong>.
         </p>
       ) : null}

@@ -1,6 +1,5 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { resolveSignedInAccount } from '@/lib/api/accounts';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
 const acceptedOtpTypes = new Set<string>([
@@ -79,6 +78,20 @@ export async function GET(request: Request) {
     );
   }
 
+  if (flow === 'android-signup') {
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+      return NextResponse.redirect(
+        authErrorUrl(request, 'session-cleanup'),
+      );
+    }
+
+    return NextResponse.redirect(
+      new URL('/auth/verified/android', request.url),
+    );
+  }
+
   if (flow === 'recovery') {
     return NextResponse.redirect(
       new URL('/auth/reset-password', request.url),
@@ -86,18 +99,16 @@ export async function GET(request: Request) {
   }
 
   if (flow === 'signup') {
-    try {
-      await resolveSignedInAccount(accessToken);
-    } catch {
-      await client.auth.signOut();
+    const { error } = await client.auth.signOut();
 
+    if (error) {
       return NextResponse.redirect(
-        authErrorUrl(request, 'bootstrap'),
+        authErrorUrl(request, 'session-cleanup'),
       );
     }
 
     return NextResponse.redirect(
-      new URL('/tourist', request.url),
+      new URL('/auth/verified', request.url),
     );
   }
 
