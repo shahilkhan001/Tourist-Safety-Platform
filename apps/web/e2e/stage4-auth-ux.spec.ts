@@ -175,7 +175,7 @@ test('check-email page shows the pending signup destination and change-email act
     await expect(
       page.locator('.auth-confirmation-email'),
     ).toContainText(
-      'We sent a confirmation link to person@example.com.',
+      'If confirmation is required, a link will be sent to person@example.com.',
     );
 
     await expect(

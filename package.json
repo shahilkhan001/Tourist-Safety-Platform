@@ -27,6 +27,6 @@
     "unrs-resolver@1.12.2": true
   },
   "overrides": {
-    "multer": "2.3.0"
+    "multer": "2.5.0"
   }
 }
